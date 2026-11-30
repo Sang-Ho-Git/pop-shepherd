@@ -132,7 +132,7 @@ export function botShop(g: Game, opts: ShopOptions = {}): { bought: string[]; ev
     return botCardScore(it.card, g);
   };
   for (;;) {
-    // 무기 슬롯이 4칸이라 하나 사면 다른 '새 무기' 품목이 무효가 된다: 고르기 전에 갱신
+    // 앞서 산 것 때문에 쓸 수 없게 된 품목(만렙 무기 등)은 고르기 전에 갈아 둔다 (buy가 갱신하며 "바뀐 품목" 오류를 내지 않게)
     refreshShop(g, shop);
     const want = shop.items
       .map((it, i) => ({ it, i, s: score(it) }))

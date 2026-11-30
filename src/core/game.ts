@@ -99,8 +99,6 @@ export function createGame(cfg: GameConfig): Game {
       bombPops: 0,
       bombDrops: 0,
       wrapUpPopped: 0,
-      bladeVanished: 0,
-      clearXp: 0,
       vanished: 0,
       elitesSpawned: 0,
       elitesKilled: 0,
@@ -478,7 +476,7 @@ export function goalMet(g: Game): boolean {
 /**
  * 목표를 이루면 클리어. 11/24: 생존형도 처치형도 마무리 시간 없이 바로 끝난다
  * (피드백: 팝 목표가 없는 시간제한 스테이지에서 추가 시간은 플레이만 늘렸다). wrapUpSeconds를 0보다 크게 하면 예전 마무리 시간이 돌아온다.
- * 클리어할 때 남은 적은 사라지고, 그 적들 경험치의 clearXpRatio만큼을 받는다 (마무리 시간 팝 경험치를 대신한다).
+ * 클리어할 때 남은 적은 경험치 없이 사라진다 (11/30: 남은 적으로 주던 클리어 경험치는 없앴다 — 빙빙 돌며 피하기만 해도 경험치를 얻는 게 억지스럽다는 피드백).
  * 남은 골드 주머니·상자·우유병은 줍는 거리 ×clearPickupMul(1.1) 안의 것만 자동으로 줍는다 (보스 상자는 예외로 늘 챙긴다).
  */
 function advancePhase(g: Game): void {
@@ -510,16 +508,12 @@ function advancePhase(g: Game): void {
     }
     g.milks = [];
     const vanished = g.enemies.length;
-    let xp = 0;
-    for (const e of g.enemies) if (!e.dead && e.rank === "normal") xp += e.xp * RULES.stage.clearXpRatio;
-    g.stats.xp += xp;
-    g.stats.clearXp += xp;
     g.enemies = [];
     g.totems = [];
     g.stats.vanished = vanished;
     g.phase = "cleared";
-    g.events.push({ type: "stage-clear", vanished, xp });
-    // 클리어 경험치·보스 경험치로 오른 레벨업을 지금 처리한다 (예전에는 다음 스테이지 시작 직후에 창이 떴다)
+    g.events.push({ type: "stage-clear", vanished });
+    // 보스 경험치로 오른 레벨업을 지금 처리한다 (예전에는 다음 스테이지 시작 직후에 창이 떴다)
     if (g.leveling) checkLevelUp(g);
   }
 }

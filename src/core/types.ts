@@ -153,7 +153,7 @@ export interface Enemy {
   /** 같은 색 응집 끌림 벡터 (px/s, 틱마다 목표로 보간해 급하게 꺾이지 않게). RULES.cohesion.smooth일 때만 쓴다 */
   cohX?: number;
   cohY?: number;
-  /** 회오리 칼날에 맞은 횟수 (색 공 규칙: strikes번이면 사라진다) */
+  /** 회오리 칼날에 맞은 횟수 (7B 얼림이 몇 번째 일격인지 가리는 데 쓴다) */
   bladeHits?: number;
   /** 양몰이 개가 몰아세운 무리에 속해 있는 동안 (이 시각까지): 색 공으로 터뜨리면 보상 배율 (7B) */
   herdT?: number;
@@ -485,10 +485,8 @@ export type GameEvent =
   | { type: "player-revive" }
   | { type: "evolve"; weapon: string }
   | { type: "wrapup-start" }
-  /** 회오리 칼날에 strikes번 맞아 사라진 적 (점수 없음) */
-  | { type: "blade-vanish"; id: number; x: number; y: number; color: Color }
   | { type: "level-up"; level: number; picked: string }
-  | { type: "stage-clear"; vanished: number; xp: number }
+  | { type: "stage-clear"; vanished: number }
   | { type: "stall" };
 
 export interface Chest {
@@ -516,9 +514,7 @@ export interface Stats {
   /** 마무리 시간에 터뜨린 적 수 */
   wrapUpPopped: number;
   /** 회오리 칼날에 지워진 적 수 (색 공 규칙, 점수 없음) */
-  bladeVanished: number;
   /** 클리어할 때 남은 적에게서 받은 경험치 */
-  clearXp: number;
   /** 마무리 시간이 끝날 때 남아서 사라진 적 수 */
   vanished: number;
   elitesSpawned: number;

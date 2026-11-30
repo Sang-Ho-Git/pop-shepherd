@@ -17,7 +17,7 @@
       "from": 0.0,
       "to": 26.0,
       "interval": 1.17,
-      "speedMul": 2.49,
+      "speedMul": 2.45,
       "colors": [
         "red",
         "blue",
@@ -28,7 +28,7 @@
       "from": 26.0,
       "to": 52.0,
       "interval": 1.01,
-      "speedMul": 2.61,
+      "speedMul": 2.57,
       "colors": [
         "red",
         "blue",
@@ -40,7 +40,7 @@
       "from": 52.0,
       "to": 78.0,
       "interval": 0.85,
-      "speedMul": 2.74,
+      "speedMul": 2.7,
       "colors": [
         "red",
         "blue",
@@ -52,7 +52,7 @@
       "from": 78.0,
       "to": 104.0,
       "interval": 0.69,
-      "speedMul": 2.88,
+      "speedMul": 2.84,
       "colors": [
         "red",
         "blue",
@@ -64,7 +64,7 @@
       "from": 104.0,
       "to": 130,
       "interval": 0.54,
-      "speedMul": 2.97,
+      "speedMul": 2.93,
       "colors": [
         "red",
         "blue",

@@ -21,24 +21,23 @@ function game(manual: boolean) {
 }
 
 describe("클리어 뒤 레벨업 (11/25)", () => {
-  it("시뮬: 클리어 경험치로 오른 레벨업은 클리어하는 틱에 처리된다 (다음 스테이지로 넘기지 않음)", () => {
+  // 11/30: 남은 적으로 주던 클리어 경험치를 없앴다. 보스 처치 경험치처럼 클리어 직전·직후에 들어온 경험치로 쌓인 레벨업을 같은 방식으로 확인한다.
+  it("시뮬: 클리어 뒤 쌓인 레벨업은 다음 스테이지로 넘기지 않고 그 자리에서 처리된다", () => {
     const g = game(false);
-    // 남은 적 경험치가 클리어 때 들어와 두 레벨을 넘게
-    for (let k = 0; k < 60; k++) put(g, "red", 100 + (k % 10) * 40, 100 + Math.floor(k / 10) * 40);
-    g.stats.xp = xpTotalFor(g.player.level + 1) - 1;
     run(g, RULES.tickHz + 2);
     expect(g.phase).toBe("cleared");
+    g.stats.xp = xpTotalFor(g.player.level + 3) + 1;
+    run(g, 2);
     expect(g.stats.xp).toBeLessThan(xpTotalFor(g.player.level + 1));
     expect(g.player.level).toBeGreaterThan(1);
   });
 
   it("화면 모드: 클리어 뒤 쌓인 레벨업을 한 장씩 모두 고른 다음에야 선택지가 빈다", () => {
     const g = game(true);
-    for (let k = 0; k < 60; k++) put(g, "red", 100 + (k % 10) * 40, 100 + Math.floor(k / 10) * 40).xp = 10;
-    // 클리어 전에는 레벨업이 없고, 클리어 경험치(남은 적 60마리)로 두 레벨 이상 오르게
-    g.stats.xp = xpTotalFor(g.player.level + 1) - 1;
     run(g, RULES.tickHz + 2);
     expect(g.phase).toBe("cleared");
+    g.stats.xp = xpTotalFor(g.player.level + 3) + 1;
+    step(g, NO_INPUT);
     expect(g.choices.length).toBe(1);
     let picks = 0;
     for (let guard = 0; guard < 50; guard++) {

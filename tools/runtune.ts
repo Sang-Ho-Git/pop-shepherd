@@ -8,7 +8,7 @@ import { CAMPAIGN } from "../src/data/index.ts";
 import { runCampaign } from "../src/sim/campaign.ts";
 import { VARIANTS } from "./variants.ts";
 
-interface Row { ch: string; seed: number; won: boolean; reached: number; minutes: number; weapons: string; hooves: number; bladeVanished: number; clearPops: number }
+interface Row { ch: string; seed: number; won: boolean; reached: number; minutes: number; weapons: string; hooves: number; clearPops: number }
 
 function summarize(rows: Row[]): void {
   const n = rows.length;
@@ -39,8 +39,6 @@ function summarize(rows: Row[]): void {
   }
   const hv = rows.filter((r) => r.hooves > 0);
   console.log(`가벼운 발굽 가진 런 ${hv.length}/${n}, 평균 레벨 ${(hv.reduce((a, r) => a + r.hooves, 0) / Math.max(1, hv.length)).toFixed(1)}`);
-  const wv = rows.filter((r) => r.weapons.includes("whirlwind"));
-  console.log(`회오리 런 판당 삭제 ${(wv.reduce((a, r) => a + r.bladeVanished, 0) / Math.max(1, wv.length)).toFixed(0)}마리`);
 }
 
 const args = process.argv.slice(2);
@@ -63,7 +61,6 @@ if (args[0] === "--merge") {
         minutes: r.stages.reduce((a, x) => a + x.survived, 0) / 60,
         weapons: r.stages.map((x) => x.weapons).join(" "),
         hooves: Number(/swift_hooves(\d)/.exec(last.passives)?.[1] ?? 0),
-        bladeVanished: r.stages.reduce((a, x) => a + x.bladeVanished, 0),
         clearPops: 0,
       });
     }

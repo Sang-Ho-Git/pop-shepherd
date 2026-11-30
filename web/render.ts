@@ -239,16 +239,6 @@ function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: numbe
     ctx.stroke();
     ctx.setLineDash([]);
   }
-  if ((e.bladeHits ?? 0) > 0 && e.rank === "normal") {
-    // 회오리에 맞은 횟수: 머리 위 작은 점 (다 차면 사라진다)
-    ctx.fillStyle = "rgba(230,245,255,0.95)";
-    const n = e.bladeHits ?? 0;
-    for (let k = 0; k < n; k++) {
-      ctx.beginPath();
-      ctx.arc(x + (k - (n - 1) / 2) * 6 * v.scale, y - r - 6 * v.scale, 2.2 * v.scale, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
   if (e.trait === "spiky") {
     // 가시: 무기로 밀리지 않는다는 표시
     ctx.fillStyle = INK;
