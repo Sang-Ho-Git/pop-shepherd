@@ -1,3 +1,4 @@
+import { stageNo } from "../core/stageNo.ts";
 import { RULES } from "../core/rules.ts";
 import type { Card, Game, WeaponInstance } from "../core/types.ts";
 import { lp, PASSIVES, SHOP, WEAPONS } from "../data/index.ts";
@@ -6,7 +7,8 @@ import { addPassive } from "./passives.ts";
 
 /** 레벨 L에서 L+1로 가는 데 필요한 경험치 */
 export function xpToNext(level: number): number {
-  return RULES.xp.base + RULES.xp.growth * (level - 1);
+  // 11/25: 레벨 lateFrom 이후는 더 가파르게 (스테이지 6~14에서 레벨업이 스테이지당 7~11번으로 너무 잦았다)
+  return RULES.xp.base + RULES.xp.growth * (level - 1) + RULES.xp.lateGrowth * Math.max(0, level - RULES.xp.lateFrom);
 }
 
 /** 레벨 L에 도달하는 데 필요한 누적 경험치 */
@@ -42,7 +44,7 @@ export function candidates(g: Game): Record<"weaponUp" | "newWeapon" | "passiveU
       // Lv3 → Lv4 카드는 한 장이고, 고르는 순간 갈래 선택 창이 뜬다 (기획: 두 장이면 3칸 중 2칸을 차지한다)
       ups.push({ kind: "weaponUp", id: w.def.id });
     }
-    // 진화는 레벨업 카드가 아니라 정비 상점의 진화 상자로 받는다 (기획서)
+    // 진화는 레벨업 카드가 아니라 엘리트·보스의 보물 상자로 받는다 (기획서의 '정비 상점 진화 상자'에서 바뀜, progression/chest.ts)
   }
   return {
     weaponUp: ups,
@@ -164,6 +166,8 @@ export function botCardScore(c: Card, g: Game): number {
         const partner = g.weapons.some((w) => w.def.evolvesWith === c.id);
         // 털옷은 무기 강화보다 먼저 (생존의 바탕)
         if (c.id === "thick_fleece") return 105 - lv;
+        // 가벼운 발굽(이동 속도): 적이 빨라지는 뒤 스테이지(8~)에서는 진화 짝만큼, 앞에서는 낮게
+        if (c.id === "swift_hooves") return (stageNo(g) >= RULES.cards.botSpeedFrom ? 88 : 45) - lv;
         if (partner) return (c.kind === "newPassive" ? 95 : 85) - lv;
         return (c.kind === "newPassive" ? 50 : 60) - lv;
       }

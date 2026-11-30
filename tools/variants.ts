@@ -1,6 +1,7 @@
 /** 실험 조건: 데이터·규칙을 메모리에서만 바꾼다 (tools/probe.ts에서 쓴다) */
 import { RULES } from "../src/core/rules.ts";
-import { CHARACTERS, ENEMIES, SHOP, STAGES, WEAPONS } from "../src/data/index.ts";
+import { CHARACTERS, ENEMIES, PASSIVES, SHOP, STAGES, WEAPONS } from "../src/data/index.ts";
+import { BOT } from "../src/sim/bot.ts";
 
 const paint = RULES.paint as { push: boolean; dry: number; toBall: boolean };
 
@@ -79,6 +80,110 @@ function harder(contact: number, speed: number): void {
 
 export const VARIANTS: Record<string, () => void> = {
   base: () => {},
+  /** 11/24 보스: 봇이 돌진을 바위로 유인하지 않게 (유인 전 봇) */
+  noLure: () => {
+    BOT.lure = false;
+  },
+  /** 11/25 보스: 그로기를 못 쓰는 사람 (유인 없음 + 그로기 때도 평소처럼 약점 색 공만) */
+  noGroggy: () => {
+    BOT.lure = false;
+    BOT.groggyPunish = false;
+  },
+  /** 11/24 런 조정 비교: 회오리를 예전처럼 튕기게 */
+  legacyOrbit: () => {
+    (RULES.ball.orbit as { legacy: boolean }).legacy = true;
+  },
+  /** 회오리를 아예 뺀다 (카드·상점에 안 나옴) */
+  noWhirl: () => {
+    WEAPONS.whirlwind!.implemented = false;
+  },
+  /** 반사벽을 예전처럼 플레이어 앞에 세움 (방어 몫 비교) */
+  wallFront: () => {
+    (RULES.wall as { front: boolean }).front = true;
+  },
+  /** 공이 반사벽을 지나감 (벽이 공을 막는 손해 비교) */
+  wallBallPass: () => {
+    (RULES.wall as { ballPass: boolean }).ballPass = true;
+  },
+  /** 모든 캐릭터가 반사벽으로 시작 (반사벽 빌드만 따로 보기), 그 위에 front·ballPass */
+  allWall: () => {
+    for (const c of Object.values(CHARACTERS)) c.startWeapon = "reflect_wall";
+  },
+  allWallFront: () => {
+    for (const c of Object.values(CHARACTERS)) c.startWeapon = "reflect_wall";
+    (RULES.wall as { front: boolean }).front = true;
+  },
+  allWallPass: () => {
+    for (const c of Object.values(CHARACTERS)) c.startWeapon = "reflect_wall";
+    (RULES.wall as { ballPass: boolean }).ballPass = true;
+  },
+  /**
+   * 스테이지 4 손잡이 (11/24 밤): 환경 변수 ST4="spd=0.94,int=1.1,cap=75,noCham=1,con=1.36"
+   * spd: 마지막 구간 속도 배율에 곱, spdAll: 모든 구간, int: 소환 간격에 곱, cap: 적 상한, noCham: 85초 카멜레온 빼기, con: 접촉 배율
+   */
+  st4: () => {
+    const o: Record<string, number> = {};
+    for (const kv of (process.env.ST4 ?? "").split(",").filter(Boolean)) {
+      const [k, v] = kv.split("=");
+      o[k!] = Number(v);
+    }
+    const st = STAGES.stage04!;
+    const r2 = (x: number) => Math.round(x * 100) / 100;
+    st.spawn.forEach((ph, i) => {
+      const last = i === st.spawn.length - 1;
+      ph.speedMul = r2((ph.speedMul ?? 1) * (o.spdAll ?? 1) * (last ? (o.spd ?? 1) : 1));
+      ph.interval = r2(ph.interval * (o.int ?? 1));
+    });
+    if (o.cap) st.maxAlive = o.cap;
+    if (o.con) st.contactMul = o.con;
+    if (o.noCham) st.elites = (st.elites ?? []).filter((e) => e.kind !== "chameleon");
+    if (process.env.RAMP) ramp();
+  },
+  /** 경험치 곡선: 환경 변수 XPL="from=20,g=20" (lateFrom, lateGrowth) */
+  xpLate: () => {
+    const o = Object.fromEntries((process.env.XPL ?? "").split(",").filter(Boolean).map((kv) => kv.split("=")));
+    const x = RULES.xp as { lateFrom: number; lateGrowth: number };
+    if (o.from) x.lateFrom = Number(o.from);
+    if (o.g) x.lateGrowth = Number(o.g);
+    if (process.env.RAMP) ramp();
+  },
+  /** 예전 경험치 곡선 (늦은 가파름 없음) */
+  xpOld: () => {
+    (RULES.xp as { lateGrowth: number }).lateGrowth = 0;
+  },
+  /** 공 색: 근처에 없는 색도 예전처럼 가중치 1 */
+  absentBall1: () => {
+    (RULES.ball as { absentWeight: number }).absentWeight = 1;
+  },
+  /** 반사벽 예전 동작 비교: 벽이 여러 세트 남음 + 지속 6~7초 */
+  wallOld: () => {
+    (RULES.wall as { oneSet: boolean }).oneSet = false;
+    for (const l of WEAPONS.reflect_wall!.levels) (l.params as Record<string, number>).duration = l.lv === 1 || l.lv === 2 ? 6 : 7;
+  },
+  /** 반사벽을 아예 뺀다 */
+  noWall: () => {
+    WEAPONS.reflect_wall!.implemented = false;
+  },
+  /** 모든 캐릭터가 회오리로 시작 (회오리 빌드가 튀는지) */
+  allWhirl: () => {
+    for (const c of Object.values(CHARACTERS)) c.startWeapon = "whirlwind";
+  },
+  /** 이동 속도 패시브(가벼운 발굽) 빼기 */
+  noHooves: () => {
+    PASSIVES.swift_hooves!.implemented = false;
+  },
+  /** 예전 마무리 시간 10초 (+50% 팝 경험치), 클리어 경험치 없음 */
+  wrap10: () => {
+    (RULES.stage as { wrapUpSeconds: number; clearXpRatio: number }).wrapUpSeconds = 10;
+    (RULES.stage as { wrapUpSeconds: number; clearXpRatio: number }).clearXpRatio = 0;
+  },
+  /** 11/24 이전 상태 묶음 (반사벽 변경 31bc547만 들어간 상태와 같은 규칙): 예전 회오리 + 마무리 10초 + 발굽 없음 */
+  pre: () => {
+    (RULES.ball.orbit as { legacy: boolean }).legacy = true;
+    (RULES.stage as { wrapUpSeconds: number; clearXpRatio: number }).wrapUpSeconds = 10;
+    (RULES.stage as { wrapUpSeconds: number; clearXpRatio: number }).clearXpRatio = 0;
+    PASSIVES.swift_hooves!.implemented = false;
+  },
   ramp,
   /** 임시 난이도 후보 (강화 0 완주 약 20% 목표) */
   hardA: () => harder(1.25, 1.05),
@@ -86,6 +191,42 @@ export const VARIANTS: Record<string, () => void> = {
   hardC: () => harder(1.55, 1.1),
   /** 지금 쓰는 임시 난이도 (= hardB) */
   hard20: () => harder(1.4, 1.08),
+  /** 11/25 페인트 총·자석 토템 고레벨(Lv5 이상·진화) 하향 시험 (NERF="m=1,p=1"로 한쪽만) */
+  nerfPM: () => {
+    const o = Object.fromEntries((process.env.NERF ?? "m=1,p=1").split(",").map((kv) => kv.split("=")));
+    const hi = (lv: number | string) => lv === "evo" || Number(lv) >= 5;
+    const r2 = (x: number) => Math.round(x * 100) / 100;
+    if (o.m === "1")
+      for (const l of WEAPONS.magnet_totem!.levels) {
+        if (!hi(l.lv)) continue;
+        l.cooldown = r2(l.cooldown * Number(o.mcd ?? 1.2));
+        const pr = l.params as Record<string, number>;
+        pr.duration = Number(o.mdur ?? 3.5);
+        pr.pullSpeed = Number(o.mpull ?? 90);
+      }
+    if (o.p === "1")
+      for (const l of WEAPONS.paint_gun!.levels) {
+        if (!hi(l.lv)) continue;
+        l.cooldown = r2(l.cooldown * Number(o.pcd ?? 1.25));
+        const pr = l.params as Record<string, number>;
+        if (pr.projectiles && pr.projectiles > 3) pr.projectiles = 3;
+        if (pr.puddleRadius) pr.puddleRadius = 30;
+        if (pr.splashRadius) pr.splashRadius = 55;
+        if (pr.pierce && pr.pierce > 2) pr.pierce = 2;
+      }
+  },
+  /** 11/25 응집 가다듬기 전 동작 (부드럽게 끄기) */
+  cohOld: () => {
+    (RULES.cohesion as { smooth: boolean }).smooth = false;
+  },
+  /** 11/25 응집 시험안 (a): 같은 색 응집 없앰 */
+  cohNone: () => {
+    (RULES.cohesion as { speed: number }).speed = 0;
+  },
+  /** 11/25 응집 시험안 (b): 개별 끌림 대신 같이 소환된 짝이 무리로 함께 걷기 */
+  cohFlock: () => {
+    (RULES.cohesion as { mode: string }).mode = "flock";
+  },
   /** 스테이지 4 적 상한 112 → 85 */
   st4cap85: () => {
     STAGES.stage04!.maxAlive = 85;

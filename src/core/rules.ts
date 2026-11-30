@@ -45,6 +45,8 @@ export const RULES = {
     restitution: 0.3,
     /** 발사된 적이 울타리에 튕길 때 남는 속도 비율 */
     wallRestitution: 0.8,
+    /** 탄성 패시브·핀볼로 튕길 때 남는 속도 비율. 11/25 전에는 1(잃지 않음)이라 고레벨에서 너무 멀리 튀었다 (사용자 실플레이 피드백) */
+    elasticKeep: 0.92,
     /** 평소 상태 적끼리 겹침 해소 비율 (틱당) */
     separation: 0.5,
     /** 다른 색 충돌로 멈춘 적의 기절 시간 (s) */
@@ -54,8 +56,13 @@ export const RULES = {
   /**
    * 1.3 같은 색 응집: 평소 상태 적은 radius 안의 같은 색 쪽으로 speed만큼 끌린다 (추적 속도에 더해짐).
    * 뒤섞인 덩어리가 시간이 지나며 색 조각으로 나뉘어, 날려서 맞출 목표가 생긴다. 0이면 끈다.
+   * mode "flock" (11/25 시험안, 기본 아님): 개별 끌림 대신 같이 소환된 짝이 한 무리로 같은 방향으로 걷는다 (대형 유지).
+   *   무리 중심에서 flockLeave(px) 넘게 떨어진 적(날아갔다 내려앉은 적 등)이나 색이 바뀐 적은 무리를 떠나 혼자 걷는다.
+   * smooth (11/25 가다듬기, 기본): 이웃 방향 단위벡터를 항상 같은 세기로 더하면 붙은 뒤에도 방향이 틱마다 뒤집혀 비비는 움직임이 생긴다.
+   *   ① 이미 닿은 같은 색 이웃은 끌지 않는다 (떨어진 이웃은 그대로 끈다) ② 닿은 거리에서 ramp(px)에 걸쳐 0 → 1로 세지는 거리 가중 (가까울수록 약하게)
+   *   ③ 끌림 벡터를 틱마다 목표로 blend 비율만큼만 따라가게 보간 (급하게 꺾이지 않음). false면 예전 동작.
    */
-  cohesion: { radius: 130, speed: 35 },
+  cohesion: { radius: 130, speed: 35, mode: "pull" as "pull" | "flock", flockLeave: 70, smooth: true, ramp: 25, blend: 0.3 },
 
   /**
    * 큐 고유 특성 "쓰리쿠션": 큐의 무기로 날린 적에 맞아 날아간 적(캐롬)도 쿠션을 거친 샷으로 친다.
@@ -103,7 +110,8 @@ export const RULES = {
    * 스테이지 안 회복: 연쇄 2번째 팝부터(단계 1 이상) 우유병이 떨어진다. 잘 플레이한 보상으로만 회복된다.
    * 확률 × (1 + heal_find). 주우면 최대 체력의 healFrac 회복, lifetime초 뒤 사라짐.
    */
-  heal: { minChainDepth: 1, dropChance: 0.15, healFrac: 0.08, lifetime: 20, pickupRange: 40 },
+  /** lateFrom 스테이지부터 드롭 확률 ×lateDropMul, 회복량 ×lateHealMul (11/26: 후반이 너무 쉬워짐) */
+  heal: { minChainDepth: 1, dropChance: 0.15, healFrac: 0.08, lifetime: 20, pickupRange: 40, lateFrom: 10, lateDropMul: 0.6, lateHealMul: 0.7 },
 
   /**
    * 스테이지 클리어 (생존형): duration이 끝나면 wrapUpSeconds 동안 소환이 멈춘 "마무리 시간".
@@ -116,13 +124,25 @@ export const RULES = {
     popDamagePerEnemy: 12,
     weakMul: 2,
     /** 보스가 살아 있는 동안 일반 소환 간격 배율 */
-    spawnSlowdown: 2,
+    spawnSlowdown: 3,
     /** 소환한 졸개가 서는 거리 (보스 반지름 바깥) */
     summonGap: 30,
     /** 엘리트가 받는 출현 구간 속도 배율의 상한 (보스는 받지 않는다) */
     eliteSpeedCap: 1.3,
     /** 처치형 스테이지의 안전 시간 제한 (시뮬이 끝나지 않는 것을 막는다) */
     hardLimit: 900,
+    /** 그로기 동안 받는 피해 배율 (팝·약점 공 모두). 그로기 중에는 어느 색 공을 맞혀도 약점 직격으로 친다 */
+    groggyMul: 1.5,
+    /** 약점 공 직격 피해의 쿠션 보너스: 1 + 쿠션 수(최대 3) × 이 값 */
+    weakCushionBonus: 0.5,
+    /** 보호막은 이 시간이 지나면 저절로 풀린다 (그로기 없이). 못 깨도 판이 멈추지 않게 */
+    shieldTimeout: 25,
+    /** 공격 피해 배율 (기준: 적 params.hit × 스테이지 contactMul) */
+    attackMul: { slam: 1, dash: 1, fan: 0.45, splash: 0.9, tongue: 0.8 } as Record<string, number>,
+    /** 탄: 반지름, 속도(px/s), 수명(s) */
+    shotRadius: 11,
+    shotSpeed: 360,
+    shotLife: 2.2,
   },
   /**
    * 페인트 총 조정. 11/21 시뮬: 칠하고 밀어 넣으면 페인트 혼자 팝의 56~62%를 일으켜 플레이어 몫이 없었다.
@@ -133,7 +153,12 @@ export const RULES = {
    */
   paint: { push: false, dry: 0, toBall: true },
   /** 반사벽: 동시에 서 있는 벽 수 상한 (넘으면 오래된 벽부터 사라진다). 진화 만화경이 삼각형을 겹겹이 세워 화면을 덮던 문제 */
-  wall: { maxActive: 99 },
+  /** front·ballPass: 비교 실험용 (front = 예전처럼 플레이어 앞에 세움, ballPass = 공이 벽을 지나감). 게임에서는 둘 다 false */
+  /** oneSet: 새 벽을 세우면 같은 무기의 이전 벽을 치움 (11/24) */
+  /** areaCap: 벽 길이에 반영하는 무기 범위(area) 보너스 상한 (11/25: 프리즘 렌즈·영구 강화·캐릭터 범위가 곱해져 만화경 한 장이 500px을 넘어 화면을 가로질렀다) */
+  wall: { maxActive: 99, oneSet: true, front: false, ballPass: false, areaCap: 1.2 },
+  /** 자석 토템 영역 반경에 반영하는 무기 범위(area) 보너스 상한 (11/25: 범위 보너스가 크면 영역이 화면 절반을 덮었다. 반사벽 wall.areaCap과 같은 값) */
+  totem: { areaCap: 1.2 },
   /** 일반 적 기믹 */
   traits: { runnerFlee: 220 },
   /** 맵 기믹: 개울 안 걷는 속도 배율, 안개 시야 반경 (화면) */
@@ -166,25 +191,43 @@ export const RULES = {
     cushionBonus: [0, 0.3, 0.6, 1.2],
     /** 공 색 고르기: 근처에 같은 색끼리 닿은 짝 하나당 가중치 */
     pairWeight: 3,
+    /** 근처(600px)에 그 색 일반 적이 없을 때 가중치 (11/24 전에는 1). 적이 아예 없으면 모든 색이 같다 */
+    absentWeight: 0.15,
+    /**
+     * 색 공 규칙의 회오리 (11/24): 튕기지 않고 둔화·누적 삭제. minPeriod = 회전 주기 하한 (s, 무적 오라 방지),
+     * rehit = 같은 적을 다시 칠 수 있기까지 (s), legacy = 예전처럼 튕기기 (비교 실험용)
+     */
+    orbit: { minPeriod: 0.6, rehit: 0.8, legacy: false },
     /** 모자라서 붙은 공 젤리가 멈춰 있는 시간 (s) */
     stickStun: 1.5,
   },
   /** 드롭 (보물 상자, 골드 주머니) */
-  drops: { pickupRange: 70, goldLifetime: 20, chestPicksElite: 1, chestPicksBoss: 3, chestHealFrac: 0.3 },
-  stage: { wrapUpSeconds: 10, wrapUpXpBonus: 0.5, betweenHeal: 0 },
+  drops: { pickupRange: 70, goldLifetime: 20, chestPicksElite: 1, chestPicksBoss: 3, chestHealFrac: 0.15 },
+  /**
+   * 스테이지 클리어: 목표(시간·보스·엘리트)를 이루면 바로 클리어하고 남은 적은 사라진다.
+   * wrapUpSeconds: 예전 "마무리 시간" (소환이 멈추고 팝 경험치 +wrapUpXpBonus). 11/24에 0으로 없앰 —
+   *   시간제한 스테이지에서 10초 추가는 플레이 시간만 늘린다는 피드백. 마무리 경험치(스테이지 경험치의 약 8%)는
+   *   clearXpRatio로 대신 준다: 클리어 때 남은 일반 적 경험치 × clearXpRatio (1 = 남은 적을 맞혀 터뜨린 기본값만큼, 마무리 경험치의 약 60%).
+   *   clearPickupMul: 클리어 때 바닥 골드·상자·우유병은 줍는 거리의 이 배수 안에 있는 것만 챙긴다 (11/26 피드백).
+   */
+  stage: { wrapUpSeconds: 0, wrapUpXpBonus: 0.5, clearXpRatio: 1, clearPickupMul: 1.1, betweenHeal: 0 },
 
   /**
    * 2.1 런 안 성장. 레벨 L에서 L+1까지 필요한 경험치 = base + growth × (L - 1).
    * 카드 3장 중 1장. 가중치는 기획서 v2 (보유 무기 강화 35, 보유 패시브 강화 25, 새 무기 20, 새 패시브 20).
    * 고를 것이 없으면 채움 카드 (체력 회복).
    */
-  xp: { base: 80, growth: 4 },
+  /** lateFrom 레벨부터 레벨마다 lateGrowth씩 더 (11/25: 스테이지 6~14 레벨업이 너무 잦음). tools/growth.ts로 잰다 */
+  xp: { base: 80, growth: 4, lateFrom: 20, lateGrowth: 20 },
   cards: {
     count: 3,
     weaponSlots: 6,
     passiveSlots: 6,
+    /** 봇: 이 스테이지부터 이동 속도 패시브(가벼운 발굽)를 진화 짝만큼 높게 친다 */
+    botSpeedFrom: 8,
     weights: { weaponUp: 35, passiveUp: 25, newWeapon: 20, newPassive: 20 },
-    fillerHealFrac: 0.3,
+    /** 채움 카드(뽑을 카드가 없을 때)의 회복 비율. 11/26: 0.3 → 0.1 (빌드가 꽉 찬 뒤 레벨업마다 30%씩 회복해 후반이 너무 쉬웠다) */
+    fillerHealFrac: 0.1,
     /** Lv5 이상 무기의 진화 짝 패시브 카드 가중치 배율 */
     partnerMul: 2,
   },

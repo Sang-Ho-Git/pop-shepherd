@@ -1,6 +1,6 @@
 import { RULES } from "../core/rules.ts";
 import type { Card, Chest, Game } from "../core/types.ts";
-import { applyCard, botChooseCard, canEvolve, candidates, cardLabel } from "./levelup.ts";
+import { applyCard, botChooseCard, canEvolve, candidates, cardLabel, needsBranch } from "./levelup.ts";
 
 /**
  * 보물 상자 (엘리트·보스 드롭).
@@ -34,16 +34,50 @@ export function openChest(g: Game, chest: Chest): { evolved: string[]; picked: s
       cards.push(owned[i] as Card);
       owned.splice(i, 1);
     }
-    if (g.manualChoices) {
-      g.choices.push({ kind: "chest", cards });
-      picked.push("(선택)");
-      continue;
-    }
+    // 11/25: 화면 모드에서도 상자는 창을 띄우지 않고 바로 연다 (3장 중 봇 점수가 가장 높은 것).
+    // 보스 상자 3픽 + 보스 경험치 레벨업이 한꺼번에 창을 연달아 띄웠다 (실플레이 피드백). 보상은 화면에 목록으로 보여 준다.
     const card = cards[(g.chooseCard ?? botChooseCard)(cards, g)] ?? (cards[0] as Card);
-    applyCard(g, card);
+    // 화면 모드에서 Lv3→Lv4 무기 강화가 뽑혔으면 갈래를 자동으로 정하지 않고, 갈래 선택 창을 띄운다
+    if (g.manualChoices && needsBranch(g, card)) g.choices.push({ kind: "chest", cards: [card] });
+    else applyCard(g, card);
     picked.push(cardLabel(card));
   }
   g.stats.chestsOpened++;
   g.events.push({ type: "chest-open", kind: chest.kind, evolved, picked });
   return { evolved, picked };
+}
+
+/** 상자를 주웠다: 바로 열지 않고 모아 둔다 (화면 위쪽에 개수가 보이고, 스테이지가 끝나면 정비 상점 앞에서 연다) */
+export function collectChest(g: Game, chest: Chest): void {
+  g.held.push(chest.kind);
+  g.events.push({ type: "chest-pickup", kind: chest.kind, x: chest.x, y: chest.y, count: g.held.length });
+}
+
+/** 모아 둔 상자 하나를 연다 (맨 앞). 없으면 null */
+export function openHeldChest(g: Game): { kind: "elite" | "boss"; evolved: string[]; picked: string[] } | null {
+  const kind = g.held.shift();
+  if (!kind) return null;
+  return { kind, ...openChest(g, { x: g.player.x, y: g.player.y, kind }) };
+}
+
+/**
+ * 정비 상점에서 주는 진화 상자 (기획: 조건 충족 → 다음 정비 화면에서 진화 상자). 상자와 별개로 한 개:
+ * 진화할 수 있는 무기(Lv7 + 짝 패시브)가 아직 남아 있으면 하나를 진화시킨다. 없으면 null.
+ */
+export function grantEvolutionChest(g: Game): string | null {
+  const w = g.weapons.find((x) => canEvolve(g, x.def.id));
+  if (!w) return null;
+  applyCard(g, { kind: "evolve", id: w.def.id });
+  g.stats.evolutions++;
+  g.events.push({ type: "evolve", weapon: w.def.id });
+  return w.def.id;
+}
+
+/** 시뮬(봇): 모은 상자를 전부 열고 정비 상점의 진화 상자를 받는다. 진화한 무기 목록을 돌려준다. */
+export function settleChests(g: Game): string[] {
+  const evolved: string[] = [];
+  while (g.held.length > 0) evolved.push(...(openHeldChest(g)?.evolved ?? []));
+  const extra = grantEvolutionChest(g);
+  if (extra) evolved.push(extra);
+  return evolved;
 }

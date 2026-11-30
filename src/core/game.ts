@@ -1,14 +1,16 @@
 import { DT, RULES } from "./rules.ts";
 import { Rng } from "./rng.ts";
-import type { CharacterDef, EnemyDef, Game, Input, StageDef, WeaponInstance } from "./types.ts";
+import type { CharacterDef, Color, EnemyDef, Game, Input, StageDef, WeaponInstance } from "./types.ts";
 import { SpatialHash } from "../world/spatialHash.ts";
 import { collideRocks, integrate, MAX_ENEMY_RADIUS, separate } from "../world/physics.ts";
 import { resolveImpacts } from "../combat/impacts.ts";
 import { detonateBomb, shockwave } from "../combat/pops.ts";
+import { hurtPlayer } from "../combat/hurt.ts";
 import { tickSpawner } from "../combat/spawner.ts";
+import { milkHealMul } from "./stageNo.ts";
 import { fireWeapons, tickEffects, tickTotems, tickWalls } from "../weapons/weapons.ts";
-import { spawnScheduled, tickBosses } from "../combat/bosses.ts";
-import { openChest } from "../progression/chest.ts";
+import { spawnScheduled, tickBosses, tickHazards } from "../combat/bosses.ts";
+import { collectChest } from "../progression/chest.ts";
 import { initBall, tickBallThrow, tickBalls } from "../combat/ball.ts";
 import { checkLevelUp } from "../progression/levelup.ts";
 
@@ -67,6 +69,7 @@ export function createGame(cfg: GameConfig): Game {
     milks: [],
     effects: [],
     chests: [],
+    held: [],
     walls: [],
     view: { w: RULES.view.w, h: RULES.view.h },
     wind: { dx: 0, dy: 0, t: 0, cd: cfg.stage?.wind?.every ?? 0 },
@@ -74,6 +77,8 @@ export function createGame(cfg: GameConfig): Game {
     ball: null,
     balls: [],
     golds: [],
+    hazards: [],
+    shots: [],
     wrapUpAt: 0,
     stage: cfg.stage,
     phase: "play",
@@ -84,6 +89,7 @@ export function createGame(cfg: GameConfig): Game {
     chooseBranch: null,
     manualChoices: cfg.manualChoices ?? false,
     choices: [],
+    choiceWait: false,
     leveling: cfg.leveling ?? false,
     events: [],
     stats: {
@@ -92,6 +98,8 @@ export function createGame(cfg: GameConfig): Game {
       bombPops: 0,
       bombDrops: 0,
       wrapUpPopped: 0,
+      bladeVanished: 0,
+      clearXp: 0,
       vanished: 0,
       elitesSpawned: 0,
       elitesKilled: 0,
@@ -106,9 +114,15 @@ export function createGame(cfg: GameConfig): Game {
       popsBy: {},
       damageTaken: 0,
       damageFromSpecial: 0,
+      damageFromAttacks: 0,
+      weakHits: 0,
+      groggies: 0,
       evolutions: 0,
       specialDamage: 0,
       specialHits: 0,
+      bossDmgWeak: 0,
+      bossDmgPop: 0,
+      bossDmgGroggy: 0,
       goldDropped: 0,
       goldPicked: 0,
       milkDrops: 0,
@@ -204,20 +218,36 @@ function movePlayer(g: Game, input: Input): void {
 /** 평소 상태 적: 플레이어를 향해 걷고, 근처 같은 색 쪽으로 조금 끌린다 (1.3 같은 색 응집). */
 function chase(g: Game): void {
   const p = g.player;
-  const { radius: cr, speed: cs } = RULES.cohesion;
+  const { radius: cr, mode } = RULES.cohesion;
+  const flock = mode === "flock";
+  const cs = flock ? 0 : RULES.cohesion.speed;
+  const groups = flock ? flockCenters(g) : null;
   const buf: number[] = [];
   if (cs > 0) rebuildGrid(g);
   for (const e of g.enemies) {
+    if (e.slowT !== undefined && e.slowT > 0) e.slowT = Math.max(0, e.slowT - DT);
     if (e.dead || e.state !== "walk") continue;
     const dx = p.x - e.x;
     const dy = p.y - e.y;
     const d = Math.hypot(dx, dy);
     // 겁쟁이 양: 가까우면 도망간다
     const away = e.trait === "runner" && d < RULES.traits.runnerFlee ? -1 : 1;
-    const sp = e.speed * (inStream(g, e.y) ? RULES.terrain.streamSlow : 1);
+    const slowK = e.slowT ? 1 - (e.slowMul ?? 0) : 1;
+    const sp = e.speed * (inStream(g, e.y) ? RULES.terrain.streamSlow : 1) * slowK;
+    // 무리로 걷기: 무리 중심에서 플레이어 쪽 방향을 다 같이 쓴다 (대형이 그대로 옮겨 간다)
+    const gc = groups && e.groupId !== undefined ? groups.get(e.groupId) : undefined;
+    if (gc && gc.n > 1) {
+      const gx = p.x - gc.x;
+      const gy = p.y - gc.y;
+      const gd = Math.hypot(gx, gy);
+      e.vx = gd < 1e-9 ? 0 : ((away * gx) / gd) * sp;
+      e.vy = gd < 1e-9 ? 0 : ((away * gy) / gd) * sp;
+      continue;
+    }
     e.vx = d < 1e-9 ? 0 : ((away * dx) / d) * sp;
     e.vy = d < 1e-9 ? 0 : ((away * dy) / d) * sp;
     if (cs <= 0 || e.speed <= 0 || e.color === "gray" || e.rank !== "normal") continue;
+    const coh = RULES.cohesion;
     let sx = 0;
     let sy = 0;
     g.grid.query(e.x, e.y, cr, buf);
@@ -228,15 +258,71 @@ function chase(g: Game): void {
       const oy = o.y - e.y;
       const od = Math.hypot(ox, oy);
       if (od > cr || od < 1e-9) continue;
-      sx += ox / od;
-      sy += oy / od;
+      if (coh.smooth) {
+        // 닿은 거리(두 반지름 + 여유)에서 ramp에 걸쳐 0 → 1로 세지는 거리 가중
+        const reach = e.radius + o.radius + RULES.physics.contactSlack;
+        if (od <= reach) continue; // 이미 닿은 이웃은 끌지 않는다 (붙은 뒤 비비는 움직임 제거)
+        const w = Math.min(1, (od - reach) / coh.ramp);
+        sx += (ox / od) * w;
+        sy += (oy / od) * w;
+      } else {
+        sx += ox / od;
+        sy += oy / od;
+      }
     }
+    if (!coh.smooth) {
+      const sl = Math.hypot(sx, sy);
+      if (sl > 1e-9) {
+        e.vx += (sx / sl) * cs * slowK;
+        e.vy += (sy / sl) * cs * slowK;
+      }
+      continue;
+    }
+    // 닿지 않은 이웃들의 가중 합 (세기 최대 1)을 목표로
+    let tx = 0;
+    let ty = 0;
     const sl = Math.hypot(sx, sy);
     if (sl > 1e-9) {
-      e.vx += (sx / sl) * cs;
-      e.vy += (sy / sl) * cs;
+      const k = Math.min(1, sl) / sl;
+      tx = sx * k * cs;
+      ty = sy * k * cs;
     }
+    const cx = (e.cohX ?? 0) + (tx - (e.cohX ?? 0)) * coh.blend;
+    const cy = (e.cohY ?? 0) + (ty - (e.cohY ?? 0)) * coh.blend;
+    e.cohX = cx;
+    e.cohY = cy;
+    e.vx += cx * slowK;
+    e.vy += cy * slowK;
   }
+}
+
+/**
+ * 무리로 걷기(cohesion.mode "flock")용 무리 중심. 걷는 중이고 무리 색(첫 마리 색)과 같은 적만 센다.
+ * 중심에서 flockLeave보다 멀거나 색이 바뀐 적은 무리를 떠난다 (groupId를 지운다).
+ */
+function flockCenters(g: Game): Map<number, { x: number; y: number; n: number }> {
+  const acc = new Map<number, { x: number; y: number; n: number; color: Color }>();
+  for (const e of g.enemies) {
+    if (e.dead || e.state !== "walk" || e.groupId === undefined) continue;
+    const a = acc.get(e.groupId);
+    if (!a) acc.set(e.groupId, { x: e.x, y: e.y, n: 1, color: e.color });
+    else if (a.color === e.color) {
+      a.x += e.x;
+      a.y += e.y;
+      a.n++;
+    } else e.groupId = undefined;
+  }
+  for (const a of acc.values()) {
+    a.x /= a.n;
+    a.y /= a.n;
+  }
+  const leave = RULES.cohesion.flockLeave;
+  for (const e of g.enemies) {
+    if (e.dead || e.state !== "walk" || e.groupId === undefined) continue;
+    const a = acc.get(e.groupId)!;
+    if ((e.x - a.x) ** 2 + (e.y - a.y) ** 2 > leave * leave) e.groupId = undefined;
+  }
+  return acc;
 }
 
 /** 1.1 휘슬: 대형 충격파. 연쇄 단계 0, 직접 피해 없음. */
@@ -265,7 +351,8 @@ function contactDamage(g: Game): void {
   let fromSpecial = 0;
   for (const j of buf) {
     const e = g.enemies[j];
-    if (!e || e.dead || e.state !== "walk") continue;
+    // 그로기인 엘리트·보스는 닿아도 아프지 않다 (때릴 틈)
+    if (!e || e.dead || e.state !== "walk" || (e.boss && e.boss.groggy > 0)) continue;
     const reach = p.radius + e.radius + 2;
     const dx = e.x - p.x;
     const dy = e.y - p.y;
@@ -278,26 +365,8 @@ function contactDamage(g: Game): void {
   if (worst <= 0) return;
   // "worst": 닿은 적 중 가장 센 한 마리 피해. "sum": 닿은 적마다 피해 (포위가 위험해진다).
   const dmg = RULES.player.contactMode === "sum" ? sum : Math.max(1, worst - p.stats.armor);
-  p.hp -= dmg;
-  g.stats.damageTaken += dmg;
   g.stats.damageFromSpecial += RULES.player.contactMode === "sum" ? fromSpecial : 0;
-  p.iframes = RULES.player.iframes;
-  g.events.push({ type: "player-hit", damage: dmg, hp: p.hp });
-  if (p.hp <= 0 && p.revives > 0) {
-    // 두 번째 기회: 체력 절반으로 일어나며 주변 적을 밀어낸다
-    p.revives--;
-    p.hp = p.maxHp * RULES.player.reviveHpFrac;
-    p.iframes = RULES.player.reviveIframes;
-    shockwave(g, p.x, p.y, RULES.whistle.radius, RULES.whistle.knock, { chainDepth: 0, chainT: 0 });
-    g.events.push({ type: "player-revive" });
-    return;
-  }
-  if (p.hp <= 0) {
-    p.hp = 0;
-    p.dead = true;
-    g.phase = "failed";
-    g.events.push({ type: "player-dead" });
-  }
+  hurtPlayer(g, dmg);
 }
 
 function pickupBombs(g: Game): void {
@@ -319,7 +388,7 @@ function pickupMilks(g: Game): void {
   for (const m of g.milks) {
     m.t -= DT;
     if (Math.hypot(m.x - p.x, m.y - p.y) <= range) {
-      const heal = Math.min(p.maxHp - p.hp, p.maxHp * RULES.heal.healFrac);
+      const heal = Math.min(p.maxHp - p.hp, p.maxHp * RULES.heal.healFrac * milkHealMul(g));
       p.hp += heal;
       g.stats.milkPicked++;
       g.stats.healed += heal;
@@ -336,7 +405,7 @@ function pickupChests(g: Game): void {
   const range = RULES.drops.pickupRange * p.stats.pickup;
   const keep = [];
   for (const c of g.chests) {
-    if (Math.hypot(c.x - p.x, c.y - p.y) <= range) openChest(g, c);
+    if (Math.hypot(c.x - p.x, c.y - p.y) <= range) collectChest(g, c);
     else keep.push(c);
   }
   g.chests = keep;
@@ -389,10 +458,8 @@ function trackStall(g: Game): void {
 /**
  * 고정 틱 한 번. 순서가 결과를 정하므로 바꾸면 테스트의 재현 해시도 바뀐다.
  *  1 이동  2 소환  3 추적·토템  4 적분  5 공간 해시  6 무기·휘슬  7 충돌 매치  8 겹침 해소
- *  9 접촉 피해  10 폭탄  11 막힘  12 죽은 적 제거
+ *  9 접촉 피해·보스 공격 판정  10 폭탄  11 막힘  12 죽은 적 제거
  */
-/** 생존형 클리어: 시간이 끝나면 마무리 시간, 그것도 끝나면 남은 적을 지우고 클리어 */
-/** 이 스테이지의 목표를 이뤘는지: 생존형은 시간, 보스형은 보스 처치, 엘리트형은 엘리트 전부 처치 */
 export function goalMet(g: Game): boolean {
   const st = g.stage;
   if (!st) return false;
@@ -406,34 +473,65 @@ export function goalMet(g: Game): boolean {
   }
 }
 
+/**
+ * 목표를 이루면 클리어. 11/24: 생존형도 처치형도 마무리 시간 없이 바로 끝난다
+ * (피드백: 팝 목표가 없는 시간제한 스테이지에서 추가 시간은 플레이만 늘렸다). wrapUpSeconds를 0보다 크게 하면 예전 마무리 시간이 돌아온다.
+ * 클리어할 때 남은 적은 사라지고, 그 적들 경험치의 clearXpRatio만큼을 받는다 (마무리 시간 팝 경험치를 대신한다).
+ * 남은 골드 주머니·상자·우유병은 줍는 거리 ×clearPickupMul(1.1) 안의 것만 자동으로 줍는다 (보스 상자는 예외로 늘 챙긴다).
+ */
 function advancePhase(g: Game): void {
   const st = g.stage;
   if (!st) return;
   if (g.phase === "play" && goalMet(g)) {
     g.phase = "wrapup";
+    g.hazards = [];
+    g.shots = [];
     g.wrapUpAt = g.time;
-    g.events.push({ type: "wrapup-start" });
+    if (RULES.stage.wrapUpSeconds > 0) g.events.push({ type: "wrapup-start" });
   }
   if (g.phase === "wrapup" && g.time >= g.wrapUpAt + RULES.stage.wrapUpSeconds) {
-    // 마무리 시간이 끝날 때 남은 골드 주머니와 상자는 자동으로 줍는다
-    for (const gp of g.golds) collectGold(g, gp.amount);
+    // 클리어 때는 플레이어 줍는 거리의 clearPickupMul배 안에 있는 것만 챙긴다 (멀리 떨어진 것은 놓친다)
+    const pp = g.player;
+    const near = (o: { x: number; y: number }, base: number): boolean => Math.hypot(o.x - pp.x, o.y - pp.y) <= base * pp.stats.pickup * RULES.stage.clearPickupMul;
+    for (const gp of g.golds) if (near(gp, RULES.drops.pickupRange)) collectGold(g, gp.amount);
     g.golds = [];
-    for (const c of g.chests) openChest(g, c);
+    // 보스 상자(처치 보상)는 거리와 상관없이 챙긴다: 보스를 잡으면 바로 클리어라 멀리 떨어진 상자가 사라지지 않게
+    for (const c of g.chests) if (c.kind === "boss" || near(c, RULES.drops.pickupRange)) collectChest(g, c);
     g.chests = [];
+    // 가까이 남은 우유병은 마신다
+    for (const m of g.milks) {
+      if (!near(m, RULES.heal.pickupRange)) continue;
+      const heal = Math.min(g.player.maxHp - g.player.hp, g.player.maxHp * RULES.heal.healFrac * milkHealMul(g));
+      g.player.hp += heal;
+      g.stats.milkPicked++;
+      g.stats.healed += heal;
+    }
+    g.milks = [];
     const vanished = g.enemies.length;
+    let xp = 0;
+    for (const e of g.enemies) if (!e.dead && e.rank === "normal") xp += e.xp * RULES.stage.clearXpRatio;
+    g.stats.xp += xp;
+    g.stats.clearXp += xp;
     g.enemies = [];
     g.totems = [];
     g.stats.vanished = vanished;
     g.phase = "cleared";
-    g.events.push({ type: "stage-clear", vanished });
+    g.events.push({ type: "stage-clear", vanished, xp });
+    // 클리어 경험치·보스 경험치로 오른 레벨업을 지금 처리한다 (예전에는 다음 스테이지 시작 직후에 창이 떴다)
+    if (g.leveling) checkLevelUp(g);
   }
 }
 
 export function step(g: Game, input: Input): void {
   g.events = [];
-  if (g.player.dead || g.phase === "cleared" || g.phase === "failed") return;
+  if (g.player.dead || g.phase === "failed") return;
+  // 클리어한 뒤에도 쌓인 레벨업은 처리한다 (클리어 경험치로 오른 레벨을 상점 전에 고르게. 화면 모드는 한 장씩)
+  if (g.phase === "cleared") {
+    if (g.leveling && g.choices.length === 0) checkLevelUp(g);
+    return;
+  }
   // 사람이 고를 선택지가 남아 있으면 멈춘다 (화면 모드)
-  if (g.choices.length > 0) return;
+  if (g.choices.length > 0 && !g.choiceWait) return;
 
   movePlayer(g, input);
   if (g.ballMode) {
@@ -459,6 +557,7 @@ export function step(g: Game, input: Input): void {
   // 큰 무리(100마리 이상)는 한 번으로 겹침이 다 풀리지 않는다 (야간 점검: 160마리에서 깊은 겹침). 한 번 더 돈다.
   if (g.enemies.length >= 100) separate(g, []);
   contactDamage(g);
+  tickHazards(g);
   pickupBombs(g);
   pickupMilks(g);
   pickupChests(g);

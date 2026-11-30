@@ -5,6 +5,7 @@ import { MAX_ENEMY_RADIUS } from "../world/physics.ts";
 import { spawnEnemy } from "./spawner.ts";
 import { findCluster, touching } from "./match.ts";
 import { popCluster } from "./pops.ts";
+import { weakBallHit } from "./bosses.ts";
 
 /**
  * 색 공 던지기 (실험 규칙, g.ballMode).
@@ -18,7 +19,7 @@ import { popCluster } from "./pops.ts";
  * 길잡이 별(aim_assist)이 있으면 던질 때 조준 방향 둘레의 같은 색 무리 쪽으로 꺾어 준다.
  */
 
-/** 공 색 고르기: 플레이어 근처(600px) 색마다, 같은 색끼리 닿은 짝이 많을수록 더 자주 */
+/** 공 색 고르기: 플레이어 근처(600px) 색마다, 같은 색끼리 닿은 짝이 많을수록 더 자주. 근처에 없는 색은 absentWeight */
 export function rollBallColor(g: Game): MatchColor {
   const colors: MatchColor[] = g.stage?.colors.length ? [...g.stage.colors] : [...MATCH_COLORS];
   const p = g.player;
@@ -27,6 +28,8 @@ export function rollBallColor(g: Game): MatchColor {
     const mine = near.filter((e) => e.color === c);
     let pairs = 0;
     for (let i = 0; i < mine.length; i++) for (let j = i + 1; j < mine.length; j++) if (touching(mine[i]!, mine[j]!)) pairs++;
+    // 11/24: 근처에 그 색 일반 적이 하나도 없으면 거의 안 나오게 (쏠 데가 없는 공을 연달아 들고 몰리던 문제, 실시간 점검)
+    if (mine.length === 0) return RULES.ball.absentWeight;
     return 1 + mine.length + pairs * RULES.ball.pairWeight;
   });
   return g.rng.weighted(colors, w);
@@ -151,6 +154,8 @@ function hitRock(g: Game, ball: FlyingBall): { bumper: boolean } | null {
 /** 공이 반사벽(무기)에 닿고 벽 쪽으로 움직이면 거울 반사. 닿은 벽 (없으면 null) */
 function hitWall(g: Game, ball: FlyingBall): Game["walls"][number] | null {
   const r = RULES.ball.radius;
+  // 비교 실험(RULES.wall.ballPass): 공은 벽을 지나간다 (벽이 공을 막는 손해만 따로 보기)
+  if (RULES.wall.ballPass) return null;
   for (const wl of g.walls) {
     const vx = wl.x2 - wl.x1;
     const vy = wl.y2 - wl.y1;
@@ -299,6 +304,8 @@ function resolveBallHit(g: Game, ball: Game["balls"][number], hitIdx: number): b
     g.events.push({ type: "ball-stick", id: e.id, x: e.x, y: e.y });
     return false;
   }
+  // 엘리트·보스: 약점 색 공 직격·보호막 깎기 (bosses.ts). 공을 썼으면 끝, 아니면 아래처럼 맞고 튕긴다
+  if (e.rank !== "normal" && weakBallHit(g, e, ball.color, ball.bounces, ball.x, ball.y)) return false;
   if (!same) {
     // 다른 색: 적은 살짝 밀기만 한다 (날리지 않는다: 날아간 적이 뒤의 같은 색에 부딪혀 터지는 일이 없게)
     const sp = Math.max(1e-6, Math.hypot(ball.vx, ball.vy));

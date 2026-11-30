@@ -2,6 +2,8 @@ import { RULES } from "../core/rules.ts";
 import type { Color, Enemy, Game, MatchColor } from "../core/types.ts";
 import { launch, MAX_ENEMY_RADIUS } from "../world/physics.ts";
 import { SHOP } from "../data/index.ts";
+import { specialDamageMul } from "./bosses.ts";
+import { milkDropMul } from "../core/stageNo.ts";
 
 /** 연쇄 단계 depth의 경험치 배율 */
 export function chainMultiplier(depth: number): number {
@@ -86,7 +88,7 @@ export function popCluster(g: Game, indices: number[], trigger: Enemy, color: Ma
   dropGold(g, cx, cy, n * SHOP.goldPerPop * (1 + g.player.stats.gold_find) * bonus, n);
   recordPop(g, n, depth);
   g.stats.popsBy[by] = (g.stats.popsBy[by] ?? 0) + n;
-  g.events.push({ type: "pop", ids, size: n, color, chainDepth: depth, xp, cushion, cushions, x: cx, y: cy });
+  g.events.push({ type: "pop", ids, size: n, color, chainDepth: depth, xp, cushion, cushions, x: cx, y: cy, by });
 
   const radius = popShockRadius(n) * g.player.stats.chain_radius * (master ? 1 + RULES.threeCushion.shockBonus : 1) * popShockMul(g);
   // 엘리트·보스는 곁의 팝에 피해를 입는다 (충격파가 없는 압축 팝도 같은 반경으로 친다)
@@ -94,7 +96,7 @@ export function popCluster(g: Game, indices: number[], trigger: Enemy, color: Ma
   if (n >= RULES.match.shockwaveMin && opts.shock !== false) {
     shockwave(g, cx, cy, radius, RULES.match.shockKnock, { chainDepth: depth + 1, chainT: RULES.chain.window, by });
   }
-  if (depth >= RULES.heal.minChainDepth && g.rng.chance(RULES.heal.dropChance * (1 + g.player.stats.heal_find))) {
+  if (depth >= RULES.heal.minChainDepth && g.rng.chance(RULES.heal.dropChance * milkDropMul(g) * (1 + g.player.stats.heal_find))) {
     g.milks.push({ x: cx, y: cy, t: RULES.heal.lifetime });
     g.stats.milkDrops++;
     g.events.push({ type: "milk-drop", x: cx, y: cy });
@@ -123,7 +125,8 @@ function dropGold(g: Game, x: number, y: number, amount: number, n: number): voi
 /**
  * 곁의 팝이 엘리트·보스에 주는 피해 (기획: 팝 피해).
  * 터진 적 수 × popDamagePerEnemy × 연쇄 배율, 약점 색(몸 색)이면 ×weakMul.
- * 돌갑옷은 앞쪽(플레이어를 보는 쪽) frontHalfDeg 안에서 터진 팝을 frontMul만 받는다.
+ * 돌갑옷은 앞쪽(플레이어를 보는 쪽) frontHalfDeg 안에서 터진 팝을 frontMul만 받는다 (그로기 중에는 앞뒤가 없다).
+ * 그로기면 ×groggyMul, 보호막이 있으면 피해가 없다.
  */
 export function hitSpecials(g: Game, cx: number, cy: number, radius: number, n: number, color: Color, depth: number): void {
   for (const e of g.enemies) {
@@ -132,18 +135,26 @@ export function hitSpecials(g: Game, cx: number, cy: number, radius: number, n: 
     const dy = cy - e.y;
     const d = Math.hypot(dx, dy);
     if (d > radius + e.radius) continue;
-    let dmg = n * RULES.boss.popDamagePerEnemy * chainMultiplier(depth);
+    // popMul: 보스별 팝 피해 배율 (그로기 없이도 곁의 팝으로 꾸준히 깎이게)
+    let dmg = n * RULES.boss.popDamagePerEnemy * chainMultiplier(depth) * (e.boss?.params.popMul ?? 1);
     if (color === e.color) dmg *= RULES.boss.weakMul;
     const prm = e.boss?.params;
-    if (prm?.frontHalfDeg !== undefined && d > 1e-9) {
+    if (prm?.frontHalfDeg !== undefined && d > 1e-9 && !(e.boss!.groggy > 0)) {
       const px = g.player.x - e.x;
       const py = g.player.y - e.y;
       const pl = Math.hypot(px, py);
       const cos = pl > 1e-9 ? (dx * px + dy * py) / (d * pl) : -1;
       if (cos >= Math.cos((prm.frontHalfDeg * Math.PI) / 180)) dmg *= prm.frontMul ?? 1;
     }
+    const groggyNow = (e.boss?.groggy ?? 0) > 0;
+    dmg *= specialDamageMul(e);
+    if (dmg <= 0) continue;
     e.hp -= dmg;
     g.stats.specialDamage += dmg;
+    if (e.rank === "boss") {
+      if (groggyNow) g.stats.bossDmgGroggy += dmg;
+      else g.stats.bossDmgPop += dmg;
+    }
     g.stats.specialHits++;
     g.events.push({ type: "special-hit", id: e.id, damage: dmg, hp: e.hp });
     if (e.hp <= 0) killSpecial(g, e);
@@ -224,7 +235,7 @@ export function detonateBomb(g: Game, color: MatchColor, x = g.player.x, y = g.p
   recordPop(g, count, 0);
   g.stats.bombPops++;
   g.stats.popsBy.bomb = (g.stats.popsBy.bomb ?? 0) + count;
-  g.events.push({ type: "pop", ids, size: count, color: color as Color, chainDepth: 0, xp, cushion: false, cushions: 0, x: cx / count, y: cy / count });
+  g.events.push({ type: "pop", ids, size: count, color: color as Color, chainDepth: 0, xp, cushion: false, cushions: 0, x: cx / count, y: cy / count, by: "bomb" });
   return count;
 }
 
@@ -234,7 +245,7 @@ export function detonateBomb(g: Game, color: MatchColor, x = g.player.x, y = g.p
  */
 export function damage(g: Game, e: Enemy, amount: number): void {
   if (e.dead || amount <= 0) return;
-  e.hp -= amount * g.player.stats.direct_dmg;
+  e.hp -= amount * g.player.stats.direct_dmg * (e.rank !== "normal" ? specialDamageMul(e) : 1);
   g.stats.directHits++;
   if (e.hp > 0) return;
   if (e.rank !== "normal") return killSpecial(g, e);

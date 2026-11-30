@@ -4,6 +4,7 @@ import type { CharacterDef, Game } from "../core/types.ts";
 import { applyMeta, runCoins } from "../progression/meta.ts";
 import type { MetaProfile, MetaSpecials } from "../progression/meta.ts";
 import { botShop } from "../progression/shop.ts";
+import { settleChests } from "../progression/chest.ts";
 import { CAMPAIGN, character, ENEMIES, stage, weapon } from "../data/index.ts";
 import { recomputeStats } from "../progression/passives.ts";
 import { makeWeapon } from "../weapons/weapons.ts";
@@ -24,6 +25,8 @@ export interface Carry {
 
 export interface StageResult {
   stage: string;
+  /** 회오리 칼날에 지워진 적 (색 공 규칙, 점수 없음) */
+  bladeVanished: number;
   cleared: boolean;
   survived: number;
   /** 시작 / 끝 체력 비율 */
@@ -69,6 +72,8 @@ export interface StageResult {
   /** 엘리트·보스가 팝으로 입은 피해, 그런 팝 수 */
   specialDamage: number;
   specialHits: number;
+  /** 보스가 입은 피해의 출처 (약점 직격·곁의 팝·그로기 중) */
+  bossDmg: { weak: number; pop: number; groggy: number };
   /** 떨어진 골드 중 주운 비율 */
   goldPickRate: number;
   /** 처치형 스테이지가 시간 제한에 걸렸는지 */
@@ -186,6 +191,8 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
       step(g, botInput(g));
       hpMin = Math.min(hpMin, g.player.hp / g.player.maxHp);
     }
+    // 모아 둔 상자는 스테이지가 끝난 뒤 정비 상점 앞에서 연다 (+ 정비 상점의 진화 상자). 죽거나 시간 초과면 미개봉 상자는 사라진다.
+    const chestEvolved = g.phase === "cleared" ? settleChests(g) : [];
     const s = g.stats;
     out.push({
       stage: id,
@@ -209,10 +216,11 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
       gold: g.player.gold,
       goldEarned: g.player.gold - goldStart,
       bought: [],
-      evolved: [],
+      evolved: chestEvolved,
       revived: g.player.revives < revivesStart,
       elitesSpawned: s.elitesSpawned,
       elitesKilled: s.elitesKilled,
+      bladeVanished: s.bladeVanished,
       bossTime: s.bossKilled > 0 && g.stage!.boss ? s.bossKilledAt - g.stage!.boss.at : null,
       chests: s.chestsOpened,
       damageTaken: s.damageTaken,
@@ -226,6 +234,7 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
       })(),
       specialDamage: s.specialDamage,
       specialHits: s.specialHits,
+      bossDmg: { weak: s.bossDmgWeak, pop: s.bossDmgPop, groggy: s.bossDmgGroggy },
       goldPickRate: s.goldDropped > 0 ? s.goldPicked / s.goldDropped : 1,
       timedOut: !g.player.dead && g.phase !== "cleared",
     });
@@ -236,7 +245,7 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
       const res = botShop(g, meta ? { extraSlots: meta.specials.shopSlots, freeRerolls: meta.specials.freeRerolls } : {});
       const last = out[out.length - 1] as StageResult;
       last.bought = res.bought;
-      last.evolved = res.evolved;
+      last.evolved = [...chestEvolved, ...res.evolved];
     }
     carry = carryOf(g);
     opts.onCarry?.(i + 1, carry);
@@ -245,7 +254,7 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
   const poppedEnemies = out.reduce((a, r) => a + r.popped, 0);
   // 런이 끝날 때(완주·실패 모두) 남은 골드: 마지막으로 돌린 스테이지가 끝난 순간의 골드
   const goldLeft = out[out.length - 1]?.gold ?? 0;
-  const c = runCoins(reached, poppedEnemies, goldLeft);
+  const c = runCoins(reached, poppedEnemies, goldLeft, stages.length);
   return {
     seed,
     character: characterId,

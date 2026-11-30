@@ -19,13 +19,58 @@ export interface BossState {
   phase: 1 | 2;
   summonT: number;
   shiftT: number;
-  dashCd: number;
-  /** 돌진 예고 남은 시간, 돌진 남은 시간 */
-  windup: number;
-  dashT: number;
+  /** 돌진 속도 (px/s) */
   dashX: number;
   dashY: number;
-  blastT: number;
+  /** 약점 색: 이 색 공을 직접 맞히면 큰 피해 (null이면 약점 공 없음, 돌갑옷) */
+  weak: MatchColor | null;
+  /** 그로기 남은 시간: 멈추고 패턴을 쓰지 않으며 받는 피해 ×RULES.boss.groggyMul */
+  groggy: number;
+  /** 보호막: 남은 쿠션 수 (0이면 없음). 공이 거친 쿠션 수만큼 깎인다 */
+  shield: number;
+  /** 다음 공격 패턴까지 남은 시간, 지금까지 쓴 패턴 수 (순서대로 돌린다) */
+  atkCd: number;
+  atkN: number;
+  /** 돌진 남은 거리 (px), 돌진 중 몸통 피해 */
+  dashLeft: number;
+  dashDmg: number;
+  /** 보호막 저절로 풀리기까지 남은 시간, 지금까지 친 보호막 수 */
+  shieldT: number;
+  shields: number;
+}
+
+/**
+ * 바닥 경고 (보스·엘리트 공격 예고). t초 동안 경고만 보이고, 0이 되는 틱에 판정한다.
+ * - circle: (x, y) 반지름 r 안이면 맞는다
+ * - line: (x, y)에서 ang 방향 len 길이, 폭 2r (돌진 경로. 판정은 돌진하는 몸으로 한다)
+ * - cone: (x, y)에서 ang ± spread, 길이 len (부채꼴 탄막 예고. 판정은 탄으로 한다)
+ */
+export interface Hazard {
+  kind: "circle" | "line" | "cone";
+  /** 무엇의 예고인지: slam(내려찍기), dash(돌진), fan(탄막), splash(물감 웅덩이), tongue(혀) */
+  act: string;
+  owner: number;
+  x: number;
+  y: number;
+  r: number;
+  ang: number;
+  len: number;
+  spread: number;
+  t: number;
+  total: number;
+  dmg: number;
+}
+
+/** 보스 탄 (털뭉치·물감): 곧게 날아가 플레이어에 닿으면 피해, 울타리·바위에 닿으면 사라진다 */
+export interface Shot {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  t: number;
+  dmg: number;
+  color: Color;
 }
 
 export interface EnemyDef {
@@ -88,6 +133,8 @@ export interface Enemy {
   chainT: number;
   /** 이번 발사에서 울타리에 튕긴 횟수 (쿠션샷 판정) */
   wallBounces: number;
+  /** 같이 소환된 짝의 무리 번호 (첫 마리 id). RULES.cohesion.mode가 "flock"일 때 같이 걷는다 */
+  groupId?: number;
   /** 플레이어 무기로 날린 적인지 (큐의 쓰리쿠션 판정용). 팝 충격파·휘슬·당구로 날아간 적은 false */
   shot: boolean;
   /** 무기 갈래가 이번 발사에 붙인 효과. 착지·기절하면 사라진다. */
@@ -100,6 +147,14 @@ export interface Enemy {
   maxHp: number;
   /** 칠한 물감이 마르는 남은 시간 (s). 0보다 크면 매치에 끼지 않는다 */
   wetT: number;
+  /** 회오리(색 공 규칙) 둔화: 남은 시간 (s)과 줄이는 비율 (0.4 = 40% 느리게, 1 = 멈춤) */
+  slowT?: number;
+  slowMul?: number;
+  /** 같은 색 응집 끌림 벡터 (px/s, 틱마다 목표로 보간해 급하게 꺾이지 않게). RULES.cohesion.smooth일 때만 쓴다 */
+  cohX?: number;
+  cohY?: number;
+  /** 회오리 칼날에 맞은 횟수 (색 공 규칙: strikes번이면 사라진다) */
+  bladeHits?: number;
   boss: BossState | null;
   dead: boolean;
 }
@@ -122,7 +177,7 @@ export interface CharacterStats {
   heal_find: number;
   /** 골드 획득 배율 증가 (영구 강화 알뜰) */
   gold_find: number;
-  /** 무기로 날린 적이 울타리에서 속도를 잃지 않고 튕기는 횟수 (패시브 탄성) */
+  /** 무기로 날린 적이 울타리에서 속도를 덜 잃고(RULES.physics.elasticKeep) 튕기는 횟수 (패시브 탄성) */
   bounce: number;
   /** 짝마다 무지개 젤리가 함께 나올 확률 (패시브 무지개 잉크) */
   rainbow: number;
@@ -303,6 +358,8 @@ export interface WeaponInstance {
   angle?: number;
   spin?: number;
   lastHit?: Map<number, number>;
+  /** 회오리(색 공 규칙): 이번 바퀴에 친 적 수 (cap까지) */
+  bite?: number;
 }
 
 /** 반사벽 한 장 (선분) */
@@ -360,10 +417,14 @@ export interface Bomb {
 }
 
 export type GameEvent =
-  | { type: "pop"; ids: number[]; size: number; color: Color; chainDepth: number; xp: number; cushion: boolean; cushions: number; x: number; y: number }
+  | { type: "pop"; ids: number[]; size: number; color: Color; chainDepth: number; xp: number; cushion: boolean; cushions: number; x: number; y: number; by?: string }
   | { type: "kill"; id: number; xp: number }
   | { type: "bounce"; a: number; b: number }
   | { type: "stick"; a: number; b: number }
+  /** 화면 표시용 (11/26 연쇄 가시화, 시뮬 상태는 바꾸지 않음): 같은 색에 부딪혔지만 무리가 모자라 붙기만 함. chain: 팝 충격파로 날아간 연쇄 가능 적이었는지 */
+  | { type: "chain-miss"; id: number; x: number; y: number; size: number; need: number; color: MatchColor; chain: boolean }
+  /** 화면 표시용: 연쇄 가능 적이 다른 색·회색에 맞아 튕김 (연쇄가 이어지지 않은 이유) */
+  | { type: "chain-bounce"; id: number; x: number; y: number }
   | { type: "bomb-drop"; color: MatchColor; x: number; y: number }
   | { type: "bomb-pickup"; color: MatchColor; count: number }
   | { type: "milk-drop"; x: number; y: number }
@@ -372,8 +433,16 @@ export type GameEvent =
   | { type: "boss-spawn"; kind: string; id: number }
   | { type: "boss-phase"; id: number; phase: 2 }
   | { type: "special-hit"; id: number; damage: number; hp: number }
+  /** 약점 색 공 직격 (cushions: 공이 거친 쿠션 수) */
+  | { type: "weak-hit"; id: number; damage: number; cushions: number; x: number; y: number }
+  | { type: "groggy"; id: number; why: "crash" | "shield" }
+  | { type: "shield-up"; id: number; need: number }
+  | { type: "shield-chip"; id: number; left: number }
+  | { type: "telegraph"; act: string; id: number }
+  | { type: "hazard-hit"; act: string; damage: number }
   | { type: "special-killed"; id: number; kind: string; rank: EnemyRank }
   | { type: "chest-drop"; kind: "elite" | "boss"; x: number; y: number }
+  | { type: "chest-pickup"; kind: "elite" | "boss"; x: number; y: number; count: number }
   | { type: "chest-open"; kind: "elite" | "boss"; evolved: string[]; picked: string[] }
   | { type: "gold-pickup"; amount: number }
   | { type: "ball-throw"; color: MatchColor }
@@ -391,8 +460,10 @@ export type GameEvent =
   | { type: "player-revive" }
   | { type: "evolve"; weapon: string }
   | { type: "wrapup-start" }
+  /** 회오리 칼날에 strikes번 맞아 사라진 적 (점수 없음) */
+  | { type: "blade-vanish"; id: number; x: number; y: number; color: Color }
   | { type: "level-up"; level: number; picked: string }
-  | { type: "stage-clear"; vanished: number }
+  | { type: "stage-clear"; vanished: number; xp: number }
   | { type: "stall" };
 
 export interface Chest {
@@ -419,6 +490,10 @@ export interface Stats {
   bombDrops: number;
   /** 마무리 시간에 터뜨린 적 수 */
   wrapUpPopped: number;
+  /** 회오리 칼날에 지워진 적 수 (색 공 규칙, 점수 없음) */
+  bladeVanished: number;
+  /** 클리어할 때 남은 적에게서 받은 경험치 */
+  clearXp: number;
   /** 마무리 시간이 끝날 때 남아서 사라진 적 수 */
   vanished: number;
   elitesSpawned: number;
@@ -438,11 +513,19 @@ export interface Stats {
   /** 받은 접촉 피해 합계, 그중 엘리트·보스에게 받은 것 */
   damageTaken: number;
   damageFromSpecial: number;
+  /** 보스·엘리트 공격(경고 판정·탄·돌진)으로 받은 피해, 약점 공 직격 수, 그로기 수 */
+  damageFromAttacks: number;
+  weakHits: number;
+  groggies: number;
   /** 진화한 무기 수 */
   evolutions: number;
   /** 엘리트·보스가 팝으로 입은 피해 합계, 그런 팝의 수 */
   specialDamage: number;
   specialHits: number;
+  /** 보스가 입은 피해의 출처 (11/26): 약점 색 공 직격, 곁의 팝, 그로기 중(직격·팝 모두) */
+  bossDmgWeak: number;
+  bossDmgPop: number;
+  bossDmgGroggy: number;
   goldDropped: number;
   goldPicked: number;
   milkDrops: number;
@@ -496,8 +579,13 @@ export interface Game {
   balls: { x: number; y: number; vx: number; vy: number; color: MatchColor; travel: number; bounces: number; lastHit: number }[];
   /** 엘리트·보스가 떨어뜨린 보물 상자 */
   chests: Chest[];
+  /** 이번 스테이지에서 주워 모아 둔 상자 (스테이지가 끝난 뒤 정비 상점 앞에서 연다. 죽으면 사라진다) */
+  held: ("elite" | "boss")[];
   /** 팝 자리에 떨어진 골드 주머니 */
   golds: GoldPouch[];
+  /** 보스·엘리트 공격 예고와 탄 */
+  hazards: Hazard[];
+  shots: Shot[];
   /** 마무리 시간이 시작된 시각 */
   wrapUpAt: number;
   stage: StageDef | null;
@@ -511,6 +599,8 @@ export interface Game {
   manualChoices: boolean;
   /** 사람이 골라야 할 선택지 (앞에서부터). 비어 있지 않으면 진행을 멈춘다 */
   choices: PendingChoice[];
+  /** 화면 모드: true면 레벨업 창을 띄우기 전이라 시뮬을 멈추지 않고 계속 돈다 (연쇄가 끝나길 기다리는 동안). 시뮬은 안 쓴다. */
+  choiceWait: boolean;
   /** Lv4 갈래 선택 창 (null이면 봇 규칙) */
   chooseBranch: ((w: WeaponInstance, g: Game) => "A" | "B") | null;
   /** 레벨업 사용 여부. 무기 구성을 고정해 재는 측정(M1 시뮬, 보정)에서는 끈다. */
