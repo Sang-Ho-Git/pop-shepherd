@@ -16,7 +16,7 @@ import type { SaveData } from "../src/progression/save.ts";
 import { conditionProgress, isCharacterUnlocked, newlyUnlocked, statValue, UNLOCKS } from "../src/progression/unlocks.ts";
 import type { UnlockCondition } from "../src/progression/unlocks.ts";
 import { grantEvolutionChest, openChest, openHeldChest } from "../src/progression/chest.ts";
-import { buy, openShop, reroll } from "../src/progression/shop.ts";
+import { buy, openShop, refreshShop, reroll } from "../src/progression/shop.ts";
 import type { ShopState } from "../src/progression/shop.ts";
 import { carryOf, startStage } from "../src/sim/campaign.ts";
 import type { Carry } from "../src/sim/campaign.ts";
@@ -295,6 +295,9 @@ function beginStage(): void {
   if (!run) return;
   const id = CAMPAIGN[run.stageIndex] as string;
   g = startStage(run.seed + run.stageIndex * 7919, run.character, id, run.carry, run.meta, true, ballMode);
+  missAt.clear();
+  levelWait = null;
+  lastPopAt = -9;
   stageClosed = false;
   chestAck = false;
   chestSettled = false;
@@ -544,6 +547,7 @@ function renderSelect(): void {
 function renderShop(): void {
   if (!g || !shop || !run) return;
   const st = shop;
+  refreshShop(g, st); // 상자·선택으로 무기 레벨이 바뀌었으면 옛 품목을 바꾼다
   const items = row(
     st.items.map((it, i) => {
       const info = it.card.kind === "heal" ? { title: "체력 회복", body: `최대 체력의 ${Math.round(SHOP.healFrac * 100)}%`, tag: "회복" } : cardInfo(g!, it.card);
@@ -665,6 +669,33 @@ function renderMeta(characterId?: string): void {
     cols,
     row([button(`${chName}로 시작`, () => startRun(ch)), button("캐릭터 고르기", () => renderSelect(), "btn ghost"), button("처음으로", () => renderTitle(), "btn ghost")]),
   ]);
+}
+
+/**
+ * 레벨업 창은 연쇄가 끝난 뒤에 띄운다 (11/26: 터지는 중에 갑자기 창이 떠서 놀랐다). 경험치가 차는 순간 "LEVEL UP!"과 바 반짝임은 바로 보이고,
+ * 연쇄 인정 시간 중인 발사 적이 없고 마지막 팝 뒤 0.7초가 지나면 창을 띄운다. 길어져도 2초를 넘기지 않는다. 화면 전용 (시뮬은 그대로).
+ * 보스 상자·클리어 뒤 선택지는 기다리지 않는다.
+ */
+const LEVEL_WAIT_MAX = 2;
+const LEVEL_WAIT_QUIET = 0.7;
+let levelWait: number | null = null;
+let lastPopAt = -9;
+function waitingForChain(game: Game): boolean {
+  const ch = game.choices[0];
+  if (!ch || ch.kind !== "levelup" || game.phase !== "play") return false;
+  if (levelWait === null) {
+    levelWait = game.time;
+    fx.push({ kind: "text", x: game.player.x, y: game.player.y - 60, t: 0, life: 1.6, color: "#9fe3ff", text: "LEVEL UP!", size: 1.5 });
+    sfx.levelUp();
+    if (hudRefs) {
+      hudRefs.lv.root.classList.remove("flash");
+      void hudRefs.lv.root.offsetWidth;
+      hudRefs.lv.root.classList.add("flash");
+    }
+  }
+  if (game.time - levelWait >= LEVEL_WAIT_MAX) return false;
+  const chaining = game.enemies.some((e) => !e.dead && e.state === "launched" && e.chainT > 0);
+  return chaining || game.time - lastPopAt < LEVEL_WAIT_QUIET;
 }
 
 /** 생존형 스테이지 끝 카운트다운 (남은 5초부터 큰 숫자 5·4·3·2·1, 보스·엘리트형은 해당 없음) */
@@ -930,11 +961,15 @@ function autoLog(game: Game): void {
   }
 }
 
+/** "2/3" 표기를 마지막으로 띄운 때 (적 id → 게임 시간) */
+const missAt = new Map<number, number>();
+
 function handleEvents(game: Game): void {
   if (auto) autoLog(game);
   for (const e of game.events) {
     switch (e.type) {
       case "pop": {
+        lastPopAt = game.time;
         const color = PALETTE[e.color === "rainbow" ? "yellow" : e.color];
         const prevPop = lastPop;
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.45, color, radius: 60 + e.size * 12 });
@@ -971,7 +1006,14 @@ function handleEvents(game: Game): void {
       case "chain-miss": {
         // 같은 색에 맞았지만 무리가 모자라 붙기만 함: 왜 안 터졌는지 "2/3"으로 보여 준다
         const col = PALETTE[e.color];
-        fx.push({ kind: "text", x: e.x, y: e.y - 8, t: 0, life: 1.1, color: col, text: `${e.size}/${e.need}`, size: 0.85 });
+        // 꽃 범퍼 등에 튕겨 같은 적이 연달아 닿으면 같은 표기가 겹겹이 쌓인다: 같은 적은 1.2초에 한 번, 같은 자리의 같은 글자는 하나로 합친다
+        const last = missAt.get(e.id);
+        if (last !== undefined && game.time - last < 1.2) break;
+        missAt.set(e.id, game.time);
+        if (missAt.size > 300) for (const [k, t] of missAt) if (game.time - t > 1.2) missAt.delete(k);
+        const label = `${e.size}/${e.need}`;
+        if (fx.some((f) => f.kind === "text" && f.text === label && f.t < 0.8 && Math.hypot(f.x - e.x, f.y - (e.y - 8)) < 36)) break;
+        fx.push({ kind: "text", x: e.x, y: e.y - 8, t: 0, life: 1.1, color: col, text: label, size: 0.85 });
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.35, color: col, radius: 30 });
         break;
       }
@@ -1398,7 +1440,7 @@ function frame(now: number): void {
   clock += dt;
   if (g && screen === "play") {
     if (hitStop > 0) hitStop = Math.max(0, hitStop - dt);
-    else if (!paused && !freeze && g.choices.length === 0) {
+    else if (!paused && !freeze && (g.choices.length === 0 || (g.choiceWait = waitingForChain(g)))) {
       acc += dt * (auto?.speed ?? 1);
       let n = 0;
       const maxSteps = 5 * (auto?.speed ?? 1);
@@ -1409,7 +1451,11 @@ function frame(now: number): void {
         handleEvents(g);
         acc -= DT;
         n++;
-        if (g.choices.length > 0 || g.phase === "cleared" || g.phase === "failed") break;
+        if (g.choices.length > 0) {
+          g.choiceWait = waitingForChain(g);
+          if (!g.choiceWait) break;
+        }
+        if (g.phase === "cleared" || g.phase === "failed") break;
       }
       tSim = performance.now() - s0;
       perf.steps += n;
@@ -1419,7 +1465,9 @@ function frame(now: number): void {
     if (g.phase === "cleared" && clearHold > 0 && !paused) clearHold -= dt;
     const holding = g.phase === "cleared" && clearHold > 0;
     if (choiceHold > 0) choiceHold = Math.max(0, choiceHold - dt);
-    if (g.choices.length > 0 && !choiceShown && !paused && !holding && choiceHold <= 0) renderChoice();
+    if (g.choices.length === 0) levelWait = null;
+    else g.choiceWait = waitingForChain(g);
+    if (g.choices.length > 0 && !choiceShown && !paused && !holding && choiceHold <= 0 && !g.choiceWait) renderChoice();
     if (g.choices.length === 0 && !paused) {
       if (g.phase === "cleared") {
         if (!holding) endStage();

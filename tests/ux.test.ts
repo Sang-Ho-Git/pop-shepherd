@@ -167,3 +167,33 @@ describe("모아 둔 상자와 정비 상점의 진화 상자 (11/26)", () => {
     expect(settleChests(emptyGame({ weapons: [makeWeapon(weapon("kick"), 3)] }))).toEqual([]);
   });
 });
+
+describe("상점 품목 갱신 (11/26: 상자로 만렙이 된 뒤 상점이 옛 레벨을 보여 주던 버그)", () => {
+  it("상점을 연 뒤 무기가 Lv7이 되면 그 품목은 새 품목으로 바뀌고, 사는 데 오류가 없다", async () => {
+    const { openShop, refreshShop, buy } = await import("../src/progression/shop.ts");
+    const g = emptyGame({ weapons: [makeWeapon(weapon("kick"), 6, "A")] });
+    g.player.gold = 99999;
+    let shop = openShop(g);
+    for (let k = 0; k < 40 && !shop.items.some((it) => it.card.kind === "weaponUp"); k++) shop = openShop(g);
+    const idx = shop.items.findIndex((it) => it.card.kind === "weaponUp");
+    expect(idx).toBeGreaterThanOrEqual(0);
+    // 상자로 Lv7이 됨
+    g.weapons[0]!.level = (await import("../src/weapons/weapons.ts")).weaponLevel(weapon("kick"), 7, "A");
+    expect(refreshShop(g, shop)).toBeGreaterThanOrEqual(1);
+    for (const it of shop.items) expect(it.card.kind === "weaponUp" && it.card.id === "kick").toBe(false);
+    // 바뀐 품목을 포함해 어느 품목을 사도 던지지 않는다
+    expect(() => buy(g, shop, idx)).not.toThrow();
+  });
+});
+
+describe("레벨업 창 지연 (화면 전용 choiceWait)", () => {
+  it("선택지가 떠 있어도 choiceWait이면 시뮬이 계속 돌고, 아니면 멈춘다", () => {
+    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: null, manualChoices: true, weapons: [] });
+    g.choices.push({ kind: "levelup", cards: [{ kind: "heal" }], level: 2 });
+    run(g, 5);
+    expect(g.tick).toBe(0);
+    g.choiceWait = true;
+    run(g, 5);
+    expect(g.tick).toBe(5);
+  });
+});

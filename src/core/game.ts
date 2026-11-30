@@ -89,6 +89,7 @@ export function createGame(cfg: GameConfig): Game {
     chooseBranch: null,
     manualChoices: cfg.manualChoices ?? false,
     choices: [],
+    choiceWait: false,
     leveling: cfg.leveling ?? false,
     events: [],
     stats: {
@@ -530,7 +531,7 @@ export function step(g: Game, input: Input): void {
     return;
   }
   // 사람이 고를 선택지가 남아 있으면 멈춘다 (화면 모드)
-  if (g.choices.length > 0) return;
+  if (g.choices.length > 0 && !g.choiceWait) return;
 
   movePlayer(g, input);
   if (g.ballMode) {

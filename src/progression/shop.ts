@@ -65,6 +65,26 @@ export function rollItems(g: Game, slots: number): ShopItem[] {
   return cards.map((card) => ({ card, kind: kindOf(card), price: priceOf(g, kindOf(card)), sold: false }));
 }
 
+/**
+ * 품목이 지금 상태에서도 유효한지 확인하고, 무효인 것(이미 만렙·이미 가진 무기·패시브 한도 등)은 새 품목으로 바꾼다.
+ * 상점을 만든 뒤 상자·레벨업 등으로 무기 레벨이 바뀌면 옛 레벨을 보여 주고 눌러도 사지지 않던 문제 (11/26 피드백). 바꾼 품목 수를 돌려준다.
+ */
+export function refreshShop(g: Game, shop: ShopState): number {
+  let changed = 0;
+  for (const [i, it] of shop.items.entries()) {
+    if (it.sold) continue;
+    const pool = candidates(g);
+    const c = it.card;
+    const valid = c.kind === "heal" || pool[c.kind as keyof typeof pool]?.some((x) => "id" in x && "id" in c && x.id === c.id);
+    if (valid) continue;
+    const taken = new Set(shop.items.map((x) => ("id" in x.card ? `${x.card.kind}:${x.card.id}` : x.card.kind)));
+    const fresh = rollItems(g, 1).find((x) => x.card.kind !== "heal" && !taken.has(`${x.card.kind}:${"id" in x.card ? x.card.id : ""}`));
+    shop.items[i] = fresh ?? { card: { kind: "heal" }, kind: "heal", price: priceOf(g, "heal"), sold: false };
+    changed++;
+  }
+  return changed;
+}
+
 /** 상점을 연다: 품목을 뽑는다 (진화는 상자에서 받으므로 evolved는 늘 비어 있다) */
 export function openShop(g: Game, opts: ShopOptions = {}): ShopState {
   return { items: rollItems(g, SHOP.slots + (opts.extraSlots ?? 0)), freeRerolls: opts.freeRerolls ?? 0, evolved: [] };
@@ -73,6 +93,8 @@ export function openShop(g: Game, opts: ShopOptions = {}): ShopState {
 export function buy(g: Game, shop: ShopState, index: number): void {
   const item = shop.items[index];
   if (!item || item.sold) throw new Error("살 수 없는 품목");
+  refreshShop(g, shop);
+  if (shop.items[index] !== item) throw new Error("바뀐 품목");
   if (g.player.gold < item.price) throw new Error("골드가 모자람");
   g.player.gold -= item.price;
   g.player.purchases++;

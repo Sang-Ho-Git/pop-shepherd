@@ -599,6 +599,8 @@ export interface Game {
   manualChoices: boolean;
   /** 사람이 골라야 할 선택지 (앞에서부터). 비어 있지 않으면 진행을 멈춘다 */
   choices: PendingChoice[];
+  /** 화면 모드: true면 레벨업 창을 띄우기 전이라 시뮬을 멈추지 않고 계속 돈다 (연쇄가 끝나길 기다리는 동안). 시뮬은 안 쓴다. */
+  choiceWait: boolean;
   /** Lv4 갈래 선택 창 (null이면 봇 규칙) */
   chooseBranch: ((w: WeaponInstance, g: Game) => "A" | "B") | null;
   /** 레벨업 사용 여부. 무기 구성을 고정해 재는 측정(M1 시뮬, 보정)에서는 끈다. */
