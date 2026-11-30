@@ -1,7 +1,7 @@
 import { stageNo } from "../core/stageNo.ts";
 import { RULES } from "../core/rules.ts";
 import type { Card, Game, WeaponInstance } from "../core/types.ts";
-import { lp, PASSIVES, SHOP, WEAPONS } from "../data/index.ts";
+import { CHARACTERS, lp, passiveAllowed, PASSIVES, SHOP, weaponAllowed, WEAPONS } from "../data/index.ts";
 import { BRANCH_LEVEL, MAX_LEVEL, makeWeapon, weaponLevel } from "../weapons/weapons.ts";
 import { addPassive } from "./passives.ts";
 
@@ -51,7 +51,7 @@ export function candidates(g: Game): Record<"weaponUp" | "newWeapon" | "passiveU
     newWeapon:
       g.weapons.length < RULES.cards.weaponSlots
         ? Object.values(WEAPONS)
-            .filter((d) => d.implemented && !owned.has(d.id))
+            .filter((d) => d.implemented && !owned.has(d.id) && weaponAllowed(p.charId, d))
             .map((d) => ({ kind: "newWeapon", id: d.id }) as Card)
         : [],
     passiveUp: Object.entries(p.passives)
@@ -60,10 +60,23 @@ export function candidates(g: Game): Record<"weaponUp" | "newWeapon" | "passiveU
     newPassive:
       Object.keys(p.passives).length < RULES.cards.passiveSlots
         ? Object.values(PASSIVES)
-            .filter((d) => d.implemented && (!d.ballOnly || g.ballMode) && p.passives[d.id] === undefined)
+            .filter((d) => d.implemented && (!d.ballOnly || g.ballMode) && p.passives[d.id] === undefined && passiveAllowed(p.charId, d))
             .map((d) => ({ kind: "newPassive", id: d.id }) as Card)
         : [],
   };
+}
+
+/**
+ * 카드 하나의 뽑기 가중치 (같은 종류 안에서). 진화 직전 짝 패시브는 ×partnerMul,
+ * 짝 무기가 이 캐릭터의 무기 풀에 아예 없는 패시브는 ×0.5 (제외하지 않는다: 능력치는 쓸모가 있다. 11/30).
+ */
+export function cardWeight(g: Game, c: Card): number {
+  if (c.kind !== "newPassive" && c.kind !== "passiveUp") return 1;
+  if (c.kind === "newPassive" && needsPartner(g, c.id)) return RULES.cards.partnerMul;
+  const pool = CHARACTERS[g.player.charId]?.weaponPool;
+  const partners = Object.values(WEAPONS).filter((d) => d.evolvesWith === c.id);
+  if (pool && partners.length > 0 && !partners.some((d) => pool.includes(d.id))) return RULES.cards.deadPartnerMul;
+  return 1;
 }
 
 /** 카드 3장 뽑기: 종류를 가중치로 고르고 그 안에서 하나, 중복 없이. 후보가 모자라면 채움 카드(회복, 골드)로 채운다. */
@@ -82,7 +95,7 @@ export function drawCards(g: Game): Card[] {
     // Lv5 이상 무기의 진화 짝 패시브가 없으면 그 패시브 카드 가중치 2배 (진화 직전에 막히지 않게)
     const i = g.rng.weighted(
       list.map((_, j) => j),
-      list.map((c) => (c.kind === "newPassive" && needsPartner(g, c.id) ? RULES.cards.partnerMul : 1)),
+      list.map((c) => cardWeight(g, c)),
     );
     out.push(list[i] as Card);
     list.splice(i, 1);
@@ -158,7 +171,8 @@ export function botCardScore(c: Card, g: Game): number {
       case "newWeapon":
         // 무기는 4개까지 적극적으로, 그 뒤로는 패시브보다 뒤. 충격파(둘레를 밀어내는 방어)는 먼저.
         // 시뮬: 무기가 7종이 되자 봇이 충격파를 놓쳐 완주가 9/12 → 4/12로 떨어졌다.
-        return (g.weapons.length < BOT_WEAPON_TARGET ? 90 : 40) + (c.id === "shockwave" ? 15 : 0);
+        // 전용 무기는 가장 먼저 (캐릭터의 정체성)
+        return (g.weapons.length < BOT_WEAPON_TARGET ? 90 : 40) + (c.id === "shockwave" ? 15 : 0) + (WEAPONS[c.id]?.chars ? 20 : 0);
       case "passiveUp":
       case "newPassive": {
         const lv = g.player.passives[c.id] ?? 0;

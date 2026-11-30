@@ -2,7 +2,7 @@ import { RULES } from "../core/rules.ts";
 import type { Card, Game } from "../core/types.ts";
 import { SHOP } from "../data/index.ts";
 import type { ShopKind } from "../data/index.ts";
-import { applyCard, botCardScore, candidates } from "./levelup.ts";
+import { applyCard, botCardScore, candidates, cardWeight } from "./levelup.ts";
 
 /**
  * 2.2 정비 상점 (스테이지 사이).
@@ -56,7 +56,11 @@ export function rollItems(g: Game, slots: number): ShopItem[] {
     }
     const k = g.rng.weighted(live, live.map((x) => RULES.cards.weights[x]));
     const list = pool[k];
-    const i = Math.floor(g.rng.next() * list.length);
+    // 통일: 레벨업 카드와 같은 가중치 (짝 무기가 풀에 없는 패시브는 덜 나온다)
+    const i = g.rng.weighted(
+      list.map((_, j) => j),
+      list.map((c) => cardWeight(g, c)),
+    );
     cards.push(list[i] as Card);
     list.splice(i, 1);
   }

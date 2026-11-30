@@ -1,0 +1,23 @@
+{
+  "id": "herd_dog",
+  "name": "양몰이 개",
+  "behavior": "orbit",
+  "tags": ["herd", "pull"],
+  "evolvesWith": "swift_hooves",
+  "chars": ["olly"],
+  "implemented": true,
+  "levels": [
+    {"lv": 1, "branch": null, "knock": 0, "support": 300, "targets": 6.25, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"herd": 1, "dogs": 1, "range": 220, "speed": 70}, "note": "기본: 개가 가장 큰 같은 색 무리 둘레를 돌며 바깥의 같은 색 적을 무리 쪽으로 몰아넣음"},
+    {"lv": 2, "branch": null, "knock": 0, "support": 300, "targets": 7.31, "aim": 0.8, "cooldown": 2.7, "damage": 0, "params": {"herd": 1, "dogs": 1, "range": 260, "speed": 80}, "note": "몰이 범위 ↑, 속도 ↑"},
+    {"lv": 3, "branch": null, "knock": 0, "support": 300, "targets": 8.0, "aim": 0.8, "cooldown": 2.4, "damage": 0, "params": {"herd": 1, "dogs": 1, "range": 300, "speed": 90}, "note": "범위 ↑, 회전 ↑"},
+    {"lv": 4, "branch": "A", "knock": 0, "support": 300, "targets": 10.0, "aim": 0.8, "cooldown": 2.4, "damage": 0, "params": {"herd": 1, "dogs": 2, "range": 300, "speed": 90}, "note": "두 무리: 개 2마리가 서로 다른 두 색 무리를 동시에 몬다"},
+    {"lv": 4, "branch": "B", "knock": 0, "support": 300, "targets": 10.0, "aim": 0.8, "cooldown": 2.4, "damage": 0, "params": {"herd": 1, "dogs": 1, "range": 300, "speed": 90, "surround": 1, "stun": 1.0, "minCluster": 5}, "note": "포위: 무리가 5마리 이상이면 개가 몰아세워 1초간 꼼짝 못 하게 함"},
+    {"lv": 5, "branch": "A", "knock": 0, "support": 300, "targets": 11.0, "aim": 0.8, "cooldown": 2.2, "damage": 0, "params": {"herd": 1, "dogs": 2, "range": 340, "speed": 100}, "note": "몰이 범위 ↑, 속도 ↑"},
+    {"lv": 5, "branch": "B", "knock": 0, "support": 300, "targets": 11.0, "aim": 0.8, "cooldown": 2.2, "damage": 0, "params": {"herd": 1, "dogs": 1, "range": 340, "speed": 100, "surround": 1, "stun": 1.2, "minCluster": 5}, "note": "포위 시간 ↑, 범위 ↑"},
+    {"lv": 6, "branch": "A", "knock": 0, "support": 300, "targets": 12.08, "aim": 0.8, "cooldown": 2.0, "damage": 0, "params": {"herd": 1, "dogs": 2, "range": 380, "speed": 110}, "note": "범위 ↑, 속도 ↑"},
+    {"lv": 6, "branch": "B", "knock": 0, "support": 300, "targets": 12.08, "aim": 0.8, "cooldown": 2.0, "damage": 0, "params": {"herd": 1, "dogs": 1, "range": 380, "speed": 110, "surround": 1, "stun": 1.4, "minCluster": 5}, "note": "포위 시간 ↑, 범위 ↑"},
+    {"lv": 7, "branch": "A", "knock": 0, "support": 300, "targets": 12.75, "aim": 0.8, "cooldown": 1.8, "damage": 0, "params": {"herd": 1, "dogs": 3, "range": 380, "speed": 110}, "note": "완성: 개 3마리 (무리 셋을 동시에 몬다)"},
+    {"lv": 7, "branch": "B", "knock": 0, "support": 300, "targets": 12.75, "aim": 0.8, "cooldown": 1.8, "damage": 0, "params": {"herd": 1, "dogs": 1, "range": 380, "speed": 110, "surround": 1, "stun": 1.4, "minCluster": 5, "weakMul": 1.5}, "note": "완성: 몰아세운 무리를 색 공으로 터뜨리면 보상 ×1.5 (약점 무리)"},
+    {"lv": "evo", "branch": null, "knock": 0, "support": 300, "targets": 15.62, "aim": 0.8, "cooldown": 1.5, "damage": 0, "params": {"herd": 1, "dogs": 5, "range": 460, "speed": 150, "allColors": 1}, "note": "양몰이 개 떼 (Lv7 + 가벼운 발굽): 개가 5마리로 늘어 화면의 모든 색 무리를 동시에 몰고, 훨씬 빠르다"}
+  ]
+}

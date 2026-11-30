@@ -5,8 +5,8 @@ import { BALANCE, CHARACTERS, ENEMIES, lp, STAGES, targetLp, WEAPONS } from "../
 const LEVEL_KEYS = ["1", "2", "3", "4A", "4B", "5A", "5B", "6A", "6B", "7A", "7B", "evo"];
 
 describe("데이터: 무기 (밸런스 시트와 같은 값)", () => {
-  it("무기 7종이 있다", () => {
-    expect(Object.keys(WEAPONS).sort()).toEqual(["kick", "lasso", "magnet_totem", "paint_gun", "reflect_wall", "shockwave", "whirlwind"]);
+  it("무기 11종이 있다 (공용 7 + 캐릭터 전용 4)", () => {
+    expect(Object.keys(WEAPONS).sort()).toEqual(["break_shot", "color_puddle", "herd_dog", "hurdle", "kick", "lasso", "magnet_totem", "paint_gun", "reflect_wall", "shockwave", "whirlwind"]);
   });
 
   for (const w of Object.values(WEAPONS)) {

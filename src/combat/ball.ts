@@ -30,7 +30,9 @@ export function rollBallColor(g: Game): MatchColor {
     for (let i = 0; i < mine.length; i++) for (let j = i + 1; j < mine.length; j++) if (touching(mine[i]!, mine[j]!)) pairs++;
     // 11/24: 근처에 그 색 일반 적이 하나도 없으면 거의 안 나오게 (쏠 데가 없는 공을 연달아 들고 몰리던 문제, 실시간 점검)
     if (mine.length === 0) return RULES.ball.absentWeight;
-    return 1 + mine.length + pairs * RULES.ball.pairWeight;
+    // 색 웅덩이가 물들인 색은 다음 공 색으로 나오기 쉽다 (웅덩이마다 +4)
+    const puddle = g.totems.filter((t) => t.paintRate && t.color === c).length * 4;
+    return 1 + mine.length + pairs * RULES.ball.pairWeight + puddle;
   });
   return g.rng.weighted(colors, w);
 }
@@ -118,7 +120,7 @@ export function tickBallThrow(g: Game, input: Input): void {
   g.events.push({ type: "ball-throw", color: g.balls[g.balls.length - 1]!.color });
 }
 
-type FlyingBall = { x: number; y: number; vx: number; vy: number };
+type FlyingBall = { x: number; y: number; vx: number; vy: number; travel?: number };
 
 /** 굴러가는 공의 감속 계수 (1/s): 쿠션 없이 range만큼 가서 minSpeed가 된다 */
 export function ballDrag(): number {
@@ -151,12 +153,20 @@ function hitRock(g: Game, ball: FlyingBall): { bumper: boolean } | null {
   return null;
 }
 
+/** 막 던진 공이 들고 다니는 울타리를 지나가는 거리 (px) */
+const CARRIED_PASS = 220;
+/** 방금 공이 튕긴 반사벽 (울타리 7A 각도 보정에 쓴다) */
+let lastWall: Game["walls"][number] | null = null;
+
 /** 공이 반사벽(무기)에 닿고 벽 쪽으로 움직이면 거울 반사. 닿은 벽 (없으면 null) */
 function hitWall(g: Game, ball: FlyingBall): Game["walls"][number] | null {
   const r = RULES.ball.radius;
+  lastWall = null;
   // 비교 실험(RULES.wall.ballPass): 공은 벽을 지나간다 (벽이 공을 막는 손해만 따로 보기)
   if (RULES.wall.ballPass) return null;
   for (const wl of g.walls) {
+    // 들고 다니는 울타리(이동 울타리): 막 던진 공은 지나가고, 멀리 갔다 돌아온 공만 튕긴다 (조준선 미리보기는 무시)
+    if (wl.carried && (ball.travel ?? 0) < CARRIED_PASS) continue;
     const vx = wl.x2 - wl.x1;
     const vy = wl.y2 - wl.y1;
     const l2 = vx * vx + vy * vy;
@@ -175,6 +185,7 @@ function hitWall(g: Game, ball: FlyingBall): Game["walls"][number] | null {
     ball.vy -= 2 * vn * ny;
     ball.x = qx + nx * (r + 0.5);
     ball.y = qy + ny * (r + 0.5);
+    lastWall = wl;
     return wl;
   }
   return null;
@@ -208,7 +219,7 @@ export function moveBall(g: Game, ball: FlyingBall, dt: number): "fence" | "rock
 }
 
 /** 쿠션에서 튕긴 뒤 속도: 울타리·바위·벽은 조금 잃고, 범퍼는 빨라진다 (던질 때 속도를 넘지 않음) */
-function afterCushion(g: Game, ball: FlyingBall, kind: "fence" | "rock" | "bumper" | "wall"): void {
+export function afterCushion(g: Game, ball: FlyingBall, kind: "fence" | "rock" | "bumper" | "wall"): void {
   const k = kind === "bumper" ? RULES.ball.bumperBoost : railKeep(g);
   const sp = Math.hypot(ball.vx, ball.vy);
   const want = Math.min(RULES.ball.speed, sp * k);
@@ -266,6 +277,9 @@ export function tickBalls(g: Game): void {
       const kind = moveBall(g, ball, sub);
       if (kind) {
         afterCushion(g, ball, kind);
+        // 울타리 7A(각도 보정)·브레이크 샷 진화(쿠션마다 스스로 꺾임): 가까운 같은 색 무리 쪽으로
+        if (kind === "wall" && lastWall?.aimAssist) steerBall(g, ball, Math.PI / 7);
+        if (ball.steer) steerBall(g, ball, ball.steer);
         ball.bounces++;
         g.events.push({ type: "ball-cushion", x: ball.x, y: ball.y, n: ball.bounces });
       }
@@ -339,7 +353,9 @@ function resolveBallHit(g: Game, ball: Game["balls"][number], hitIdx: number): b
   const group = findCluster(g, hitIdx, hitIdx, ball.color).slice(1);
   if (group.length + 1 >= RULES.match.minSize) {
     g.stats.ballPops++;
-    popCluster(g, group, e, ball.color, { by: "ball", cushion: ball.bounces > 0, cushions: ball.bounces });
+    const herded = e.herdT !== undefined && e.herdT > g.time ? (g.weapons.find((w) => w.level.params.weakMul)?.level.params.weakMul ?? 1) : 1;
+    const bank = ball.xpMul && ball.bounces >= 3 ? ball.xpMul : 1;
+    popCluster(g, group, e, ball.color, { by: ball.by ?? "ball", cushion: ball.bounces > 0, cushions: ball.bounces, mul: herded * bank });
     return false;
   }
   // 모자람: 공이 그 자리에서 같은 색 젤리가 되어 붙는다 (맞은 적 쪽으로 반지름만큼 붙여 놓는다)
@@ -351,4 +367,110 @@ function resolveBallHit(g: Game, ball: Game["balls"][number], hitIdx: number): b
   g.stats.spawned--; // 소환 통계에는 넣지 않는다
   g.events.push({ type: "ball-stick", id: j.id, x: j.x, y: j.y });
   return false;
+}
+
+/** 공의 방향을 가장 가까운(700px 안) 같은 색 무리 쪽으로 최대 maxTurn 라디안 돌린다 */
+function steerBall(g: Game, ball: { x: number; y: number; vx: number; vy: number; color: MatchColor }, maxTurn: number): void {
+  let best: { x: number; y: number } | null = null;
+  let bestD = 700 * 700;
+  for (const c of readyClusters(g, ball.color, 1)) {
+    const d = (c.x - ball.x) ** 2 + (c.y - ball.y) ** 2;
+    if (d < bestD && d > 40 * 40) {
+      bestD = d;
+      best = c;
+    }
+  }
+  if (!best) return;
+  const sp = Math.hypot(ball.vx, ball.vy);
+  const cur = Math.atan2(ball.vy, ball.vx);
+  let diff = Math.atan2(best.y - ball.y, best.x - ball.x) - cur;
+  while (diff > Math.PI) diff -= 2 * Math.PI;
+  while (diff < -Math.PI) diff += 2 * Math.PI;
+  if (Math.abs(diff) > Math.PI / 2) return;
+  const a = cur + Math.max(-maxTurn, Math.min(maxTurn, diff));
+  ball.vx = Math.cos(a) * sp;
+  ball.vy = Math.sin(a) * sp;
+}
+
+/** 브레이크 샷이 노릴 수 있는 길 하나: 던질 각도, 처음 맞을 적의 색, 터질 무리 크기, 거친 쿠션 수 */
+export interface BankShot {
+  ang: number;
+  color: MatchColor;
+  size: number;
+  cushions: number;
+}
+
+/**
+ * 브레이크 샷 길 찾기: 플레이어 자리에서 72방향으로 공을 굴려 보아 (적은 처음 맞는 것만 본다),
+ * minC~maxC번 쿠션을 거쳐 같은 색 무리(3마리 이상 닿은)에 맞는 길을 모은다. 공 색은 처음 맞는 적의 색이다.
+ * 조준선 미리보기(predictBallPath)와 같은 물리를 쓰고, 쿠션이 많을수록 점수가 높다 (큐의 3쿠션).
+ */
+export function bankShots(g: Game, minC: number, maxC: number): BankShot[] {
+  const p = g.player;
+  const r = RULES.ball.radius;
+  const dt = 1 / 120;
+  const keep = Math.exp(-ballDrag() * dt);
+  const buf: number[] = [];
+  const out: BankShot[] = [];
+  const N = 72;
+  for (let a = 0; a < N; a++) {
+    const ang = (a * 2 * Math.PI) / N;
+    const ball = {
+      x: p.x + Math.cos(ang) * (p.radius + r),
+      y: p.y + Math.sin(ang) * (p.radius + r),
+      vx: Math.cos(ang) * RULES.ball.speed,
+      vy: Math.sin(ang) * RULES.ball.speed,
+      travel: 0,
+    };
+    let cushions = 0;
+    let hit = -1;
+    for (let i = 0; i < 120 * 3 && hit < 0; i++) {
+      const kind = moveBall(g, ball, dt);
+      ball.vx *= keep;
+      ball.vy *= keep;
+      ball.travel += Math.hypot(ball.vx, ball.vy) * dt;
+      if (kind) {
+        afterCushion(g, ball, kind);
+        if (++cushions > maxC) break;
+      }
+      g.grid.query(ball.x, ball.y, r + MAX_ENEMY_RADIUS, buf);
+      let bd = Infinity;
+      for (const j of buf) {
+        const e = g.enemies[j] as Enemy;
+        if (e.dead) continue;
+        const d = Math.hypot(e.x - ball.x, e.y - ball.y);
+        if (d <= e.radius + r && d < bd) {
+          bd = d;
+          hit = j;
+        }
+      }
+      if (Math.hypot(ball.vx, ball.vy) < RULES.ball.minSpeed) break;
+    }
+    if (hit < 0 || cushions < minC) continue;
+    const e = g.enemies[hit] as Enemy;
+    if (e.rank !== "normal" || e.color === "gray" || e.color === "rainbow") continue;
+    const size = findCluster(g, hit, hit, e.color).length;
+    if (size + 1 < RULES.match.minSize) continue;
+    out.push({ ang, color: e.color, size, cushions });
+  }
+  return out;
+}
+
+/** 무기가 보조 색 공 하나를 쏜다 (브레이크 샷) */
+export function launchAuxBall(g: Game, ang: number, color: MatchColor, by: string, xpMul: number, steer: number): void {
+  const p = g.player;
+  g.balls.push({
+    x: p.x + Math.cos(ang) * (p.radius + RULES.ball.radius),
+    y: p.y + Math.sin(ang) * (p.radius + RULES.ball.radius),
+    vx: Math.cos(ang) * RULES.ball.speed,
+    vy: Math.sin(ang) * RULES.ball.speed,
+    color,
+    travel: 0,
+    bounces: 0,
+    lastHit: -1,
+    by,
+    xpMul: xpMul > 1 ? xpMul : undefined,
+    steer: steer > 0 ? steer : undefined,
+  });
+  g.events.push({ type: "ball-throw", color });
 }

@@ -27,6 +27,10 @@ import lasso from "../../data/weapons/lasso.json" with { type: "json" };
 import paintGun from "../../data/weapons/paint_gun.json" with { type: "json" };
 import whirlwind from "../../data/weapons/whirlwind.json" with { type: "json" };
 import reflectWall from "../../data/weapons/reflect_wall.json" with { type: "json" };
+import hurdle from "../../data/weapons/hurdle.json" with { type: "json" };
+import herdDog from "../../data/weapons/herd_dog.json" with { type: "json" };
+import breakShot from "../../data/weapons/break_shot.json" with { type: "json" };
+import colorPuddle from "../../data/weapons/color_puddle.json" with { type: "json" };
 import type { CharacterDef, EnemyDef, PassiveDef, StageDef, WeaponDef, WeaponLevel } from "../core/types.ts";
 
 /** data/ 아래 JSON을 타입이 붙은 정의로 묶는다. 값 검증은 tests/data.test.ts가 한다. */
@@ -54,7 +58,7 @@ export const STAGES: Record<string, StageDef> = {
   m1_proving: m1Proving as StageDef,
 };
 export const WEAPONS: Record<string, WeaponDef> = Object.fromEntries(
-  [shockwave, kick, magnetTotem, lasso, paintGun, whirlwind, reflectWall].map((w) => [w.id, w as unknown as WeaponDef]),
+  [shockwave, kick, magnetTotem, lasso, paintGun, whirlwind, reflectWall, hurdle, herdDog, breakShot, colorPuddle].map((w) => [w.id, w as unknown as WeaponDef]),
 );
 
 export interface Balance {
@@ -171,4 +175,19 @@ export function stage(id: string): StageDef {
   const s = STAGES[id];
   if (!s) throw new Error(`알 수 없는 스테이지: ${id}`);
   return s;
+}
+
+/**
+ * 이 캐릭터가 얻을 수 있는 무기인가 (11/30 캐릭터 전용 무기 + 무기 풀 제한).
+ * 전용 무기(def.chars)는 그 캐릭터만, 그 밖에는 캐릭터의 무기 풀(weaponPool)에 들어 있는 것만. 풀이 없는 캐릭터(시험용)는 제한이 없다.
+ */
+export function weaponAllowed(characterId: string | undefined, def: WeaponDef): boolean {
+  if (def.chars && (!characterId || !def.chars.includes(characterId))) return false;
+  const pool = characterId ? CHARACTERS[characterId]?.weaponPool : undefined;
+  return !pool || pool.includes(def.id);
+}
+
+/** 이 캐릭터가 카드로 얻을 수 있는 패시브인가 (전용 패시브는 그 캐릭터만) */
+export function passiveAllowed(characterId: string | undefined, def: PassiveDef): boolean {
+  return !def.chars || (!!characterId && def.chars.includes(characterId));
 }

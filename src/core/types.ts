@@ -155,6 +155,8 @@ export interface Enemy {
   cohY?: number;
   /** 회오리 칼날에 맞은 횟수 (색 공 규칙: strikes번이면 사라진다) */
   bladeHits?: number;
+  /** 양몰이 개가 몰아세운 무리에 속해 있는 동안 (이 시각까지): 색 공으로 터뜨리면 보상 배율 (7B) */
+  herdT?: number;
   boss: BossState | null;
   dead: boolean;
 }
@@ -192,6 +194,8 @@ export interface PassiveDef {
   implemented: boolean;
   /** 색 공 규칙에서만 카드로 나온다 */
   ballOnly?: boolean;
+  /** 이 캐릭터들만 카드로 얻는다 (없으면 모두) */
+  chars?: string[];
   /** 레벨마다 더해지는 능력치 */
   perLevel: Partial<CharacterStats>;
   note: string;
@@ -201,6 +205,8 @@ export interface CharacterDef {
   id: string;
   name: string;
   startWeapon: string;
+  /** 얻을 수 있는 무기 (전용 무기 포함). 없으면 모든 무기 */
+  weaponPool?: string[];
   /** 고유 특성 id (예: three_cushion) */
   trait?: string;
   stats: CharacterStats;
@@ -227,6 +233,8 @@ export interface Player {
   passives: Record<string, number>;
   /** 캐릭터 고유 특성 id */
   trait: string | null;
+  /** 캐릭터 id (무기 풀·전용 패시브 판정) */
+  charId: string;
   /** 정비 상점에 쓰는 골드 (스테이지를 넘어 이어진다) */
   gold: number;
   /** 이번 런에 상점에서 산 횟수 (가격 인상) */
@@ -267,6 +275,8 @@ export interface WeaponDef {
   /** 이 무기의 동작 모듈이 구현되어 시뮬에 쓸 수 있는지 */
   /** 진화에 필요한 패시브 (Lv7에서 이 패시브를 가지고 있으면 진화 카드가 나온다) */
   evolvesWith?: string;
+  /** 이 캐릭터들만 얻는 전용 무기 (없으면 공용) */
+  chars?: string[];
   implemented: boolean;
   levels: WeaponLevel[];
 }
@@ -360,6 +370,12 @@ export interface WeaponInstance {
   lastHit?: Map<number, number>;
   /** 회오리(색 공 규칙): 이번 바퀴에 친 적 수 (cap까지) */
   bite?: number;
+  /** 양몰이 개: 개마다 지금 자리와 맡은 무리 중심 (화면용), 마지막 무리 계산 시각 */
+  dogs?: { x: number; y: number; cx: number; cy: number; color: MatchColor; r: number }[];
+  herdAt?: number;
+  herdClusters?: { color: MatchColor; x: number; y: number; ids: Set<number>; n: number; r: number }[];
+  /** 이동 울타리: 마지막으로 발사 횟수를 센 시각 */
+  hurdleAt?: number;
 }
 
 /** 반사벽 한 장 (선분) */
@@ -376,6 +392,8 @@ export interface Wall {
   aimAssist: boolean;
   /** 벽에 부딪힐 때 작은 충격파 반경 (7B) */
   shock: number;
+  /** 플레이어가 들고 다니는 울타리 (이동 울타리). 막 던진 공은 지나가고, 돌아오는 공만 튕긴다 */
+  carried?: boolean;
 }
 
 export type DelayedEffect =
@@ -401,6 +419,13 @@ export interface Totem {
   popShock?: boolean;
   /** 모든 색을 끌어와 이 색으로 칠함 (진화) */
   prism?: boolean;
+  /** 색 웅덩이: 안의 적을 초당 paintRate마리씩 이 색으로 칠한다 (paintAcc는 누적) */
+  paintRate?: number;
+  paintAcc?: number;
+  /** 색 웅덩이: 이 색이 아닌 모든 색을 칠함 (진화) / 느려지는 정도 / 칠한 무리가 붙으면 바로 팝 (예전 규칙) */
+  paintAll?: boolean;
+  slow?: number;
+  instantPop?: boolean;
 }
 
 export interface Milk {
@@ -576,7 +601,20 @@ export interface Game {
   ball: { current: MatchColor; next: MatchColor; cd: number } | null;
   /** 날아가는 색 공 */
   /** 굴러가는 색 공. bounces = 거친 쿠션 수, lastHit = 마지막으로 맞고 튕긴 적 (바로 또 맞지 않게) */
-  balls: { x: number; y: number; vx: number; vy: number; color: MatchColor; travel: number; bounces: number; lastHit: number }[];
+  balls: {
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    color: MatchColor;
+    travel: number;
+    bounces: number;
+    lastHit: number;
+    /** 무기가 쏜 보조 공 (브레이크 샷): 팝 기록에 쓸 무기 id, 3쿠션 이상 보상 배율, 쿠션마다 같은 색 쪽으로 꺾는 각도(라디안) */
+    by?: string;
+    xpMul?: number;
+    steer?: number;
+  }[];
   /** 엘리트·보스가 떨어뜨린 보물 상자 */
   chests: Chest[];
   /** 이번 스테이지에서 주워 모아 둔 상자 (스테이지가 끝난 뒤 정비 상점 앞에서 연다. 죽으면 사라진다) */

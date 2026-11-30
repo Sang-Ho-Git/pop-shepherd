@@ -52,6 +52,8 @@ export interface PopOptions {
   cushion?: boolean;
   /** 색 공이 거친 쿠션 수: 많을수록 경험치·골드 보너스 (RULES.ball.cushionBonus) */
   cushions?: number;
+  /** 보상(경험치·골드) 배율: 양몰이 개가 몰아세운 무리, 브레이크 샷의 3쿠션 */
+  mul?: number;
 }
 
 export function popCluster(g: Game, indices: number[], trigger: Enemy, color: MatchColor, opts: PopOptions = {}): void {
@@ -79,13 +81,14 @@ export function popCluster(g: Game, indices: number[], trigger: Enemy, color: Ma
   const cushions = opts.cushions ?? (cushion ? 1 : 0);
   const cb = RULES.ball.cushionBonus;
   const bonus = opts.cushions ? 1 + (cb[Math.min(opts.cushions, cb.length - 1)] ?? 0) * (1 + (g.player.cushionBonusUp ?? 0)) : 1;
-  xp *= bonus;
+  const mul = opts.mul ?? 1;
+  xp *= bonus * mul;
   if (opts.cushions) {
     g.stats.cushionPops++;
     if (opts.cushions >= 3) g.stats.threeCushions++;
   }
   g.stats.xp += xp;
-  dropGold(g, cx, cy, n * SHOP.goldPerPop * (1 + g.player.stats.gold_find) * bonus, n);
+  dropGold(g, cx, cy, n * SHOP.goldPerPop * (1 + g.player.stats.gold_find) * bonus * mul, n);
   recordPop(g, n, depth);
   g.stats.popsBy[by] = (g.stats.popsBy[by] ?? 0) + n;
   g.events.push({ type: "pop", ids, size: n, color, chainDepth: depth, xp, cushion, cushions, x: cx, y: cy, by });

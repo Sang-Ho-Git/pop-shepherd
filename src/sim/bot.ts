@@ -237,7 +237,8 @@ function botMove(g: Game): Input {
     if (best) return { moveX: best.x - p.x, moveY: best.y - p.y, whistle };
   }
 
-  const kick = g.weapons.find((w) => w.def.behavior === "directional");
+  // 킥, 또는 이동 울타리(앞으로 밀어 날린다): 대상 쪽으로 몸을 향한다
+  const kick = g.weapons.find((w) => w.def.behavior === "directional" || w.level.params.attach);
   if (kick && kick.cd <= 0.15 && surrounded < 4) {
     const target = bestKickTarget(g);
     if (target) return { moveX: target.x - p.x, moveY: target.y - p.y, whistle };

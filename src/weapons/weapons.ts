@@ -1,8 +1,9 @@
 import { DT, RULES } from "../core/rules.ts";
 import { MATCH_COLORS } from "../core/types.ts";
-import type { Enemy, Game, LaunchFx, MatchColor, Wall, WeaponDef, WeaponInstance, WeaponLevel } from "../core/types.ts";
+import type { Enemy, Game, LaunchFx, MatchColor, Totem, Wall, WeaponDef, WeaponInstance, WeaponLevel } from "../core/types.ts";
 import { damage, popCluster, shockwave } from "../combat/pops.ts";
 import { launch, MAX_ENEMY_RADIUS, WEAPON_LAUNCH } from "../world/physics.ts";
+import { bankShots, launchAuxBall, readyClusters } from "../combat/ball.ts";
 
 /**
  * 무기 정의에서 레벨 한 줄을 찾는다. Lv1~3은 branch 없음, Lv4~7은 "A"/"B".
@@ -764,8 +765,15 @@ function aimAtSameColor(g: Game, e: Enemy, maxTurn: number): void {
 export function fireWeapons(g: Game): void {
   const buf: number[] = [];
   for (const w of g.weapons) {
+    // 양몰이 개는 추적 AI보다 먼저 속도를 정해야 해서 tickHerds가 따로 돈다 (적분 앞)
+    if (w.level.params.herd) continue;
     if (w.def.behavior === "orbit") {
       tickOrbit(g, w, buf);
+      continue;
+    }
+    // 이동 울타리는 쿨다운 없이 늘 플레이어 앞에 있다
+    if (w.level.params.attach) {
+      tickHurdle(g, w, buf);
       continue;
     }
     w.cd = Math.max(0, w.cd - DT);
@@ -779,13 +787,13 @@ export function fireWeapons(g: Game): void {
         hits = fireDirectional(g, w, buf);
         break;
       case "zone":
-        hits = fireZone(g, w, buf);
+        hits = w.level.params.paint ? firePuddle(g, w, buf) : fireZone(g, w, buf);
         break;
       case "pull":
         hits = firePull(g, w, buf);
         break;
       case "projectile":
-        hits = fireProjectile(g, w, buf);
+        hits = w.level.params.bank ? fireBank(g, w) : fireProjectile(g, w, buf);
         break;
       case "wall":
         hits = fireWall(g, w, buf);
@@ -839,6 +847,8 @@ export function tickTotems(g: Game): void {
         t.pulled.add(e.id);
         if (t.weapon) t.weapon.hits++;
       }
+      // 색 웅덩이 A: 끌지 않는다 (색만 바꾼다)
+      if (t.pullSpeed <= 0) continue;
       if (d < pile) {
         e.vx = 0;
         e.vy = 0;
@@ -848,6 +858,7 @@ export function tickTotems(g: Game): void {
       }
     }
   }
+  for (const t of g.totems) if (t.paintRate) tickPuddle(g, t);
   // 압축: 끌려와 서로 닿은 같은 색 3마리 이상은 발사 없이 팝
   for (const t of g.totems) {
     if (!t.contact) continue;
@@ -877,6 +888,351 @@ export function tickEffects(g: Game): void {
       f.weapon.hits += hit.length;
     } else {
       shockwave(g, f.x, f.y, f.radius, f.knock, { chainDepth: 0, chainT: 0 });
+    }
+  }
+}
+
+
+/* ───────────────────────── 캐릭터 전용 무기 (11/30) ───────────────────────── */
+
+/** 같은 색 무리를 다시 찾는 간격 (s) */
+const HERD_RECALC = 0.3;
+/** 개가 무리 둘레를 도는 거리 = 무리 반지름 + 이 값 */
+const HERD_OFFSET = 36;
+
+/** 색마다 가장 큰 같은 색 무리 (2마리 이상), 큰 순서 */
+function herdClusters(g: Game): { color: MatchColor; x: number; y: number; ids: Set<number>; n: number; r: number }[] {
+  const out: { color: MatchColor; x: number; y: number; ids: Set<number>; n: number; r: number }[] = [];
+  for (const color of MATCH_COLORS) {
+    let best: { x: number; y: number; ids: number[] } | null = null;
+    for (const c of readyClusters(g, color, 2)) if (!best || c.ids.length > best.ids.length) best = c;
+    if (best) out.push({ color, x: best.x, y: best.y, ids: new Set(best.ids), n: best.ids.length, r: 18 + 8 * Math.sqrt(best.ids.length) });
+  }
+  return out.sort((a, b) => b.n - a.n || MATCH_COLORS.indexOf(a.color) - MATCH_COLORS.indexOf(b.color));
+}
+
+/**
+ * 양몰이 개 (orbit 모듈 재사용): 개가 가장 큰 같은 색 무리 둘레를 돌며, 무리 밖의 같은 색 적(range 안)을 무리 쪽으로 몰아넣는다.
+ * 추적 AI보다 먼저 속도를 덮어써야 해서 (토템과 같은 자리) step이 적분 앞에서 부른다.
+ * 색 공 규칙: 몰기만 한다 (터뜨리는 건 공). 예전 규칙: 개가 한 마리씩 물어 무리로 던져 부딪힌다 (올가미처럼).
+ * 갈래 B 포위: 무리가 minCluster마리 이상이면 개가 몰아세워 stun초 동안 멈춰 세운다 (3초 간격). 7B: 그 무리를 공으로 터뜨리면 보상 ×weakMul.
+ * 진화: allColors면 개가 모든 색 무리를 맡는다.
+ */
+export function tickHerds(g: Game): void {
+  for (const w of g.weapons) if (w.level.params.herd) tickHerd(g, w);
+}
+
+function tickHerd(g: Game, w: WeaponInstance): void {
+  const p = g.player;
+  const lv = w.level;
+  const period = Math.max(0.6, cooldownOf(g, lv));
+  const nDogs = Math.round(param(lv, "dogs", 1));
+  const range = param(lv, "range") * p.stats.area;
+  const speed = param(lv, "speed", 70);
+  w.angle = ((w.angle ?? 0) + (2 * Math.PI * DT) / period) % (2 * Math.PI);
+  w.cd = Math.max(0, w.cd - DT);
+  // 무리를 다시 찾아 개를 배정한다
+  if (w.herdAt === undefined || g.time - w.herdAt >= HERD_RECALC) {
+    w.herdAt = g.time;
+    const cl = herdClusters(g);
+    w.dogs = [];
+    if (cl.length > 0) {
+      for (let k = 0; k < nDogs; k++) {
+        const ci = k % cl.length;
+        const c = cl[ci] as (typeof cl)[number];
+        w.dogs.push({ x: c.x, y: c.y, cx: c.x, cy: c.y, color: c.color, r: c.r });
+      }
+    }
+    w.herdClusters = cl.slice(0, Math.max(1, Math.min(cl.length, nDogs)));
+    // 포위 (갈래 B): 큰 무리를 멈춰 세우고, 7B 약점 표시
+    const minC = lv.params.minCluster ?? 5;
+    for (const c of w.herdClusters) {
+      if (lv.params.weakMul) for (const e of g.enemies) if (c.ids.has(e.id)) e.herdT = g.time + 0.6;
+      if (lv.params.surround && c.n >= minC && w.cd <= 0) {
+        for (const e of g.enemies) if (c.ids.has(e.id) && e.rank === "normal") slowEnemy(e, 1, lv.params.stun ?? 1);
+        w.cd = 3;
+        w.fires++;
+      }
+    }
+  }
+  // 개 자리 (화면용): 무리 둘레를 돈다. 같은 무리에 여러 마리면 같은 간격으로
+  if (w.dogs) {
+    const seatCount = new Map<string, number>();
+    for (const d of w.dogs) seatCount.set(d.color, (seatCount.get(d.color) ?? 0) + 1);
+    const seen = new Map<string, number>();
+    for (const d of w.dogs) {
+      const i = seen.get(d.color) ?? 0;
+      seen.set(d.color, i + 1);
+      const a = (w.angle ?? 0) + (i / (seatCount.get(d.color) ?? 1)) * 2 * Math.PI;
+      d.x = d.cx + Math.cos(a) * (d.r + HERD_OFFSET);
+      d.y = d.cy + Math.sin(a) * (d.r + HERD_OFFSET);
+    }
+  }
+  const clusters = w.herdClusters ?? [];
+  if (clusters.length === 0) return;
+  // 몰이: 무리 밖의 같은 색 평소 상태 적을 무리 중심으로 (추적 AI보다 우선)
+  const biteDue = !g.ballMode && ((w.spin = (w.spin ?? 0) + DT) >= period / 2);
+  if (biteDue) w.spin = 0;
+  const bit = new Set<number>();
+  for (const c of clusters) {
+    for (const e of g.enemies) {
+      if (e.dead || e.state !== "walk" || e.rank !== "normal" || e.color !== c.color || e.trait === "spiky" || c.ids.has(e.id)) continue;
+      const dx = c.x - e.x;
+      const dy = c.y - e.y;
+      const d = Math.hypot(dx, dy);
+      if (d > range || d < 1e-6) continue;
+      e.cause = w.def.id;
+      if (d < c.r + e.radius + 4) {
+        e.vx = 0;
+        e.vy = 0;
+      } else {
+        e.vx = (dx / d) * speed;
+        e.vy = (dy / d) * speed;
+      }
+      if (!w.lastHit) w.lastHit = new Map();
+      if (!w.lastHit.has(e.id) || g.time - (w.lastHit.get(e.id) as number) > 3) {
+        w.lastHit.set(e.id, g.time);
+        w.hits++;
+      }
+      // 예전 규칙: 개가 가장 가까운 한 마리를 물어 무리 쪽으로 던진다 (올가미 도착 속도)
+      if (biteDue && !bit.has(c.ids.size) && d > TOUCH_SLACK * 2) {
+        bit.add(c.ids.size);
+        const near = g.enemies.find((o) => c.ids.has(o.id) && !o.dead);
+        if (near) {
+          const gap = Math.hypot(near.x - e.x, near.y - e.y) - e.radius - near.radius;
+          if (gap >= TOUCH_SLACK) launch(e, near.x - e.x, near.y - e.y, Math.min(w.level.support, speedToArrive(gap, LASSO_ARRIVE_SPEED)) * e.mass, WEAPON_LAUNCH);
+        }
+      }
+    }
+  }
+  if (w.lastHit && w.lastHit.size > 300) for (const [id, t] of w.lastHit) if (g.time - t > 3) w.lastHit.delete(id);
+  // 한 바퀴를 발사 1회로 센다 (포위가 이미 센 무기도 있다)
+  if (!lv.params.surround && (w.spin = (w.spin ?? 0) + (g.ballMode ? DT : 0)) >= period) {
+    w.spin = 0;
+    w.fires++;
+  }
+}
+
+/**
+ * 이동 울타리 (wall 모듈 재사용): 이동 방향 앞에 울타리를 들고 다닌다 (attach).
+ * 걸어오는 적은 울타리를 지나지 못하고(tickWalls의 blockWalker), 날아가는 적과 멀리 갔다 돌아온 색 공은 튕긴다 (쿠션 +1).
+ * 접촉 피해는 guard만큼 줄어든다 (game.contactDamage). 갈래 A: 양옆까지 ㄷ자, B 불도저: 앞으로 가며 닿은 적을 민다.
+ */
+function tickHurdle(g: Game, w: WeaponInstance, buf: number[]): void {
+  const p = g.player;
+  const lv = w.level;
+  g.walls = g.walls.filter((wl) => wl.weapon !== w);
+  const len = param(lv, "length") * Math.min(p.stats.area, RULES.wall.areaCap);
+  const fl = Math.hypot(p.faceX, p.faceY) || 1;
+  const fx = p.faceX / fl;
+  const fy = p.faceY / fl;
+  const dist = p.radius + 46;
+  const base = { t: 0.5, weapon: w, boost: lv.params.boost ?? 1, aimAssist: !!lv.params.aimAssist, shock: lv.params.wallShock ?? 0, carried: true };
+  const seg = (cx: number, cy: number, ax: number, ay: number, l: number): Wall => ({
+    ...base,
+    x1: cx + (ax * l) / 2,
+    y1: cy + (ay * l) / 2,
+    x2: cx - (ax * l) / 2,
+    y2: cy - (ay * l) / 2,
+  });
+  const cx = p.x + fx * dist;
+  const cy = p.y + fy * dist;
+  g.walls.push(seg(cx, cy, -fy, fx, len));
+  if (lv.params.sides) {
+    // ㄷ자: 앞 울타리 양끝에서 몸 뒤쪽으로 접은 두 장
+    const arm = len * 0.45;
+    for (const sgn of [1, -1]) {
+      const ex = cx + -fy * (len / 2) * sgn;
+      const ey = cy + fx * (len / 2) * sgn;
+      g.walls.push(seg(ex - fx * (arm / 2), ey - fy * (arm / 2), fx, fy, arm));
+    }
+  }
+  // 밀기: 앞 울타리에 닿은 적을 앞으로 날린다 (예전 규칙은 늘, 색 공 규칙은 무리가 흩어지지 않게 갈래 B 불도저만 살짝 민다).
+  // 불도저는 더 자주 민다.
+  const bull = !!lv.params.bulldoze;
+  if (bull || !g.ballMode) {
+    const push = knockOf(g, lv);
+    const half = len / 2;
+    const rehit = bull ? 0.5 : 1.2;
+    for (const e of enemiesWithin(g, cx, cy, half + 20, buf)) {
+      if (e.state !== "walk" || e.rank !== "normal" || e.trait === "spiky") continue;
+      const ox = e.x - cx;
+      const oy = e.y - cy;
+      const along = ox * fx + oy * fy;
+      const side = Math.abs(-ox * fy + oy * fx);
+      if (along < -10 || along > 36 || side > half) continue;
+      if (g.ballMode) {
+        e.x += fx * 90 * DT;
+        e.y += fy * 90 * DT;
+        e.cause = w.def.id;
+        continue;
+      }
+      w.lastHit ??= new Map();
+      const last = w.lastHit.get(e.id);
+      if (last !== undefined && g.time - last < rehit) continue;
+      w.lastHit.set(e.id, g.time);
+      const [dx, dy] = shoveDir(g, e, fx, fy);
+      launch(e, dx, dy, push, src(lv));
+      damage(g, e, lv.damage);
+      e.cause = w.def.id;
+      w.hits++;
+    }
+    if (w.lastHit && w.lastHit.size > 300) for (const [id, t] of w.lastHit) if (g.time - t > rehit) w.lastHit.delete(id);
+  }
+  // 발사 횟수 대신 3초마다 하나로 센다 (타격 수 = 튕김 수 / 발사)
+  if (w.hurdleAt === undefined || g.time - w.hurdleAt >= 3) {
+    w.hurdleAt = g.time;
+    w.fires++;
+  }
+}
+
+/** 예전 규칙의 밀기 방향: 앞 ±60°, 500px 안의 가장 가까운 같은 색 쪽 (없으면 앞). 같은 색 쪽으로 보내야 부딪혀 터진다 */
+function shoveDir(g: Game, e: Enemy, fx: number, fy: number): [number, number] {
+  let best: Enemy | null = null;
+  let bestD = 500;
+  for (const o of g.enemies) {
+    if (o === e || o.dead || o.rank !== "normal" || (o.color !== e.color && o.color !== "rainbow")) continue;
+    const dx = o.x - e.x;
+    const dy = o.y - e.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 1e-6 || d >= bestD || (dx * fx + dy * fy) / d < 0.5) continue;
+    best = o;
+    bestD = d;
+  }
+  return best ? [(best.x - e.x) / bestD, (best.y - e.y) / bestD] : [fx, fy];
+}
+
+/**
+ * 브레이크 샷 (projectile 모듈 재사용 + 색 공 물리): 주기마다 보조 색 공을 자동으로 쏜다.
+ * 길은 bankShots가 찾는다: 쿠션을 minCushions~cushions번 거쳐 같은 색 무리(3마리 이상)에 맞는 각도.
+ * 공 색은 맞출 적의 색이라 늘 터진다. balls개를 서로 다른 색·무리로 쏜다 (같은 색이면 20° 넘게 떨어진 길).
+ * 예전 규칙에서도 같다: 공이 맞은 무리는 바로 팝 (보조 공은 무기 효과다). 길이 없으면 쏘지 않고 기다린다.
+ */
+function fireBank(g: Game, w: WeaponInstance): number {
+  const lv = w.level;
+  const shots = bankShots(g, param(lv, "minCushions", 1), param(lv, "cushions", 2));
+  if (shots.length === 0) return -1;
+  // 쿠션이 많고 큰 무리일수록 좋다 (3쿠션은 보상이 크다)
+  shots.sort((a, b) => b.size * (1 + 0.35 * b.cushions) - a.size * (1 + 0.35 * a.cushions) || a.ang - b.ang);
+  const n = Math.round(param(lv, "balls", 1));
+  const picked: typeof shots = [];
+  for (const s of shots) {
+    if (picked.length >= n) break;
+    const dup = picked.some((o) => o.color === s.color && Math.abs(Math.atan2(Math.sin(o.ang - s.ang), Math.cos(o.ang - s.ang))) < (20 * Math.PI) / 180);
+    const sameColor = n > 1 && picked.some((o) => o.color === s.color);
+    if (dup || sameColor) continue;
+    picked.push(s);
+  }
+  if (picked.length === 0) picked.push(shots[0] as (typeof shots)[number]);
+  for (const s of picked) launchAuxBall(g, s.ang, s.color, w.def.id, lv.params.xpMul ?? 1, lv.params.steer ?? 0);
+  firedIds = [];
+  return picked.length;
+}
+
+/**
+ * 색 웅덩이 (zone 모듈 재사용): 노릴 색(가장 많은 색, 동률이면 다음 공 색)의 무리 한가운데에 웅덩이를 만든다.
+ * 웅덩이 안의 다른 색 적이 초당 rate마리씩 그 색으로 물든다 (tickPuddle). puddles개면 서로 다른 색 무리마다 하나씩.
+ * 갈래 B: pullSpeed로 같은 색을 모으고 느리게 한다. 7B: 한가운데 적 한 마리를 무지개로 (rainbowSeed).
+ * 근처(420px)에 평소 상태 적이 4마리 이상이고, 칠할 다른 색이 2마리 이상 있을 때만 만든다.
+ */
+function firePuddle(g: Game, w: WeaponInstance, buf: number[]): number {
+  const p = g.player;
+  const lv = w.level;
+  const near = enemiesWithin(g, p.x, p.y, 420, buf).filter((e) => e.rank === "normal" && e.state === "walk" && e.color !== "rainbow" && e.trait !== "spiky");
+  if (near.length < 4) return -1;
+  const next = g.ball?.next;
+  const colors = MATCH_COLORS.map((c) => ({ c, n: near.filter((e) => e.color === c).length }))
+    .filter((x) => x.n >= 1)
+    .sort((a, b) => b.n - a.n || (a.c === next ? -1 : b.c === next ? 1 : 0));
+  const radius = param(lv, "radius") * Math.min(p.stats.area, RULES.totem.areaCap);
+  let made = 0;
+  for (const { c } of colors) {
+    if (made >= param(lv, "puddles", 1)) break;
+    const own = near.filter((e) => e.color === c);
+    const at = { x: own.reduce((a, e) => a + e.x, 0) / own.length, y: own.reduce((a, e) => a + e.y, 0) / own.length };
+    const others = near.filter((e) => e.color !== c && Math.hypot(e.x - at.x, e.y - at.y) <= radius + e.radius);
+    if (others.length < 2) continue;
+    g.totems.push({
+      x: at.x,
+      y: at.y,
+      radius,
+      color: c,
+      t: param(lv, "duration"),
+      pullSpeed: lv.params.pullSpeed ?? 0,
+      pulled: new Set(),
+      weapon: w,
+      paintRate: param(lv, "rate"),
+      paintAcc: 1,
+      paintAll: !!lv.params.paintAll,
+      slow: lv.params.slow,
+      instantPop: !!lv.params.instantPop,
+    });
+    if (lv.params.rainbowSeed) {
+      const seed = [...own, ...others].filter((e) => Math.hypot(e.x - at.x, e.y - at.y) <= radius).sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y))[0];
+      if (seed) {
+        seed.color = "rainbow";
+        seed.wetT = RULES.paint.dry;
+      }
+    }
+    made++;
+  }
+  if (made === 0) return -1;
+  firedIds = [];
+  return made;
+}
+
+/** 웅덩이 한 틱: 중심에서 가까운 다른 색 적부터 초당 paintRate마리씩 이 색으로 칠한다 */
+function tickPuddle(g: Game, t: Totem): void {
+  const w = t.weapon;
+  t.paintAcc = (t.paintAcc ?? 0) + (t.paintRate ?? 0) * DT;
+  while (t.paintAcc >= 1) {
+    let best: Enemy | null = null;
+    let bestD = Infinity;
+    for (const e of g.enemies) {
+      if (e.dead || e.state !== "walk" || e.rank !== "normal" || e.color === t.color || e.color === "rainbow" || e.trait === "spiky") continue;
+      const d = Math.hypot(e.x - t.x, e.y - t.y);
+      if (d > t.radius + e.radius || d >= bestD) continue;
+      best = e;
+      bestD = d;
+    }
+    if (!best) {
+      t.paintAcc = Math.min(t.paintAcc, 1);
+      break;
+    }
+    t.paintAcc -= 1;
+    best.color = t.color;
+    best.wetT = RULES.paint.dry;
+    if (w) {
+      best.cause = w.def.id;
+      w.hits++;
+    }
+    // 예전 규칙: 칠한 적은 같은 색 무리 쪽으로 밀려 부딪친다 (페인트 총과 같다). 색 공 규칙은 색만 바꾼다 (터뜨리는 건 공)
+    if (!g.ballMode && w) {
+      let mate: Enemy | null = null;
+      let md = 320;
+      for (const o of g.enemies) {
+        if (o === best || o.dead || o.rank !== "normal" || o.color !== t.color) continue;
+        const d = Math.hypot(o.x - best.x, o.y - best.y);
+        if (d < md) {
+          md = d;
+          mate = o;
+        }
+      }
+      if (mate) {
+        const gap = md - best.radius - mate.radius;
+        if (gap >= TOUCH_SLACK) launch(best, mate.x - best.x, mate.y - best.y, Math.min(w.level.support, speedToArrive(gap, LASSO_ARRIVE_SPEED)) * best.mass, WEAPON_LAUNCH);
+      }
+    }
+    // 7A: 칠한 색이 3마리 이상 닿으면 바로 팝 (예전 규칙)
+    if (t.instantPop) {
+      const grp = touchingGroup(g.enemies, [best], RULES.physics.contactSlack);
+      if (grp.length >= RULES.match.minSize) popNow(g, grp, best, { by: w?.def.id ?? "color_puddle" });
+    }
+  }
+  if (t.slow) {
+    for (const e of g.enemies) {
+      if (e.dead || e.state !== "walk" || e.rank !== "normal") continue;
+      if (Math.hypot(e.x - t.x, e.y - t.y) <= t.radius + e.radius) slowEnemy(e, t.slow, 0.3);
     }
   }
 }

@@ -2,7 +2,7 @@
   "shepherd": {
     "id": "shepherd",
     "name": "양치기 (튼튼함)",
-    "startWeapon": "kick",
+    "startWeapon": "hurdle",
     "stats": {
       "max_hp": 135,
       "move_speed": 1.1,
@@ -20,12 +20,20 @@
       "bounce": 0,
       "rainbow": 0,
       "aim_assist": 0
-    }
+    },
+    "weaponPool": [
+      "hurdle",
+      "kick",
+      "lasso",
+      "reflect_wall",
+      "shockwave",
+      "whirlwind"
+    ]
   },
   "cue": {
     "id": "cue",
     "name": "큐 (당구사)",
-    "startWeapon": "kick",
+    "startWeapon": "break_shot",
     "stats": {
       "max_hp": 125,
       "move_speed": 1.2,
@@ -44,12 +52,20 @@
       "rainbow": 0,
       "aim_assist": 0
     },
-    "trait": "three_cushion"
+    "trait": "three_cushion",
+    "weaponPool": [
+      "break_shot",
+      "kick",
+      "lasso",
+      "paint_gun",
+      "magnet_totem",
+      "reflect_wall"
+    ]
   },
   "olly": {
     "id": "olly",
     "name": "올리 (목동)",
-    "startWeapon": "lasso",
+    "startWeapon": "herd_dog",
     "stats": {
       "max_hp": 130,
       "move_speed": 0.9,
@@ -67,12 +83,20 @@
       "bounce": 0,
       "rainbow": 0,
       "aim_assist": 0
-    }
+    },
+    "weaponPool": [
+      "herd_dog",
+      "kick",
+      "lasso",
+      "magnet_totem",
+      "reflect_wall",
+      "shockwave"
+    ]
   },
   "pale": {
     "id": "pale",
     "name": "팔레 (화가)",
-    "startWeapon": "paint_gun",
+    "startWeapon": "color_puddle",
     "stats": {
       "max_hp": 100,
       "move_speed": 1,
@@ -90,6 +114,14 @@
       "bounce": 0,
       "rainbow": 0,
       "aim_assist": 0
-    }
+    },
+    "weaponPool": [
+      "color_puddle",
+      "paint_gun",
+      "lasso",
+      "magnet_totem",
+      "shockwave",
+      "whirlwind"
+    ]
   }
 }

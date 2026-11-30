@@ -221,7 +221,8 @@ export const RULES = {
   xp: { base: 80, growth: 4, lateFrom: 20, lateGrowth: 20 },
   cards: {
     count: 3,
-    weaponSlots: 6,
+    /** 11/30 무기 슬롯 6 → 4 (캐릭터 전용 무기 + 무기 풀 6종: 6칸이면 후반에 결국 풀을 다 쓴다) */
+    weaponSlots: 4,
     passiveSlots: 6,
     /** 봇: 이 스테이지부터 이동 속도 패시브(가벼운 발굽)를 진화 짝만큼 높게 친다 */
     botSpeedFrom: 8,
@@ -230,6 +231,8 @@ export const RULES = {
     fillerHealFrac: 0.1,
     /** Lv5 이상 무기의 진화 짝 패시브 카드 가중치 배율 */
     partnerMul: 2,
+    /** 짝 무기가 캐릭터의 무기 풀에 없는 패시브 카드의 가중치 배율 (11/30) */
+    deadPartnerMul: 0.5,
   },
 
   /** 1.6 막힘 방지 */

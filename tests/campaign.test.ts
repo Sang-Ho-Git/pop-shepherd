@@ -27,9 +27,11 @@ describe("캠페인 (스테이지 1~15)", () => {
   });
 
   it("캐릭터마다 자기 시작 무기로 시작한다", () => {
-    expect(startWeapon("shepherd")).toBe("kick");
-    expect(startWeapon("olly")).toBe("lasso");
-    expect(startWeapon("pale")).toBe("paint_gun");
+    // 11/30: 모든 캐릭터가 자기 전용 무기로 시작한다
+    expect(startWeapon("shepherd")).toBe("hurdle");
+    expect(startWeapon("olly")).toBe("herd_dog");
+    expect(startWeapon("cue")).toBe("break_shot");
+    expect(startWeapon("pale")).toBe("color_puddle");
   });
 
   it("다음 스테이지는 레벨·경험치·패시브·무기·체력을 이어 받는다", () => {

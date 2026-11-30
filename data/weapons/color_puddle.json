@@ -1,0 +1,23 @@
+{
+  "id": "color_puddle",
+  "name": "색 웅덩이",
+  "behavior": "zone",
+  "tags": ["paint", "place"],
+  "evolvesWith": "mixing_palette",
+  "chars": ["pale"],
+  "implemented": true,
+  "levels": [
+    {"lv": 1, "branch": null, "knock": 0, "support": 600, "targets": 7.29, "aim": 0.8, "cooldown": 7.0, "damage": 0, "params": {"paint": 1, "duration": 5, "pullSpeed": 0, "radius": 130, "rate": 1.0, "puddles": 1}, "note": "기본: 웅덩이 안 적들이 가장 많은 색으로 하나씩 물든다 (다음 공 색과 같은 색을 우선)"},
+    {"lv": 2, "branch": null, "knock": 0, "support": 600, "targets": 8.8, "aim": 0.8, "cooldown": 6.5, "damage": 0, "params": {"paint": 1, "duration": 5, "pullSpeed": 0, "radius": 150, "rate": 1.2, "puddles": 1}, "note": "반경 ↑, 물드는 속도 ↑"},
+    {"lv": 3, "branch": null, "knock": 0, "support": 600, "targets": 10.0, "aim": 0.8, "cooldown": 6.0, "damage": 0, "params": {"paint": 1, "duration": 6, "pullSpeed": 0, "radius": 150, "rate": 1.5, "puddles": 1}, "note": "지속 ↑, 속도 ↑"},
+    {"lv": 4, "branch": "A", "knock": 0, "support": 600, "targets": 12.5, "aim": 0.8, "cooldown": 6.0, "damage": 0, "params": {"paint": 1, "duration": 6, "pullSpeed": 0, "radius": 150, "rate": 1.5, "puddles": 2}, "note": "쌍웅덩이: 웅덩이 2개 (서로 다른 색 무리 위에)"},
+    {"lv": 4, "branch": "B", "knock": 0, "support": 600, "targets": 12.5, "aim": 0.8, "cooldown": 6.0, "damage": 0, "params": {"paint": 1, "duration": 6, "pullSpeed": 45, "radius": 150, "rate": 1.5, "puddles": 1, "slow": 0.5}, "note": "끈끈이: 웅덩이 위 적이 느려지고 같은 색끼리 뭉침"},
+    {"lv": 5, "branch": "A", "knock": 0, "support": 600, "targets": 14.0, "aim": 0.8, "cooldown": 5.6, "damage": 0, "params": {"paint": 1, "duration": 6, "pullSpeed": 0, "radius": 170, "rate": 2.0, "puddles": 2}, "note": "반경 ↑, 속도 ↑"},
+    {"lv": 5, "branch": "B", "knock": 0, "support": 600, "targets": 14.0, "aim": 0.8, "cooldown": 5.6, "damage": 0, "params": {"paint": 1, "duration": 6, "pullSpeed": 55, "radius": 170, "rate": 2.0, "puddles": 1, "slow": 0.5}, "note": "반경 ↑, 속도 ↑"},
+    {"lv": 6, "branch": "A", "knock": 0, "support": 600, "targets": 15.71, "aim": 0.8, "cooldown": 5.2, "damage": 0, "params": {"paint": 1, "duration": 7, "pullSpeed": 0, "radius": 170, "rate": 2.5, "puddles": 2}, "note": "지속 ↑, 속도 ↑"},
+    {"lv": 6, "branch": "B", "knock": 0, "support": 600, "targets": 15.71, "aim": 0.8, "cooldown": 5.2, "damage": 0, "params": {"paint": 1, "duration": 7, "pullSpeed": 65, "radius": 170, "rate": 2.5, "puddles": 1, "slow": 0.5}, "note": "지속 ↑, 속도 ↑"},
+    {"lv": 7, "branch": "A", "knock": 0, "support": 600, "targets": 17.0, "aim": 0.8, "cooldown": 4.8, "damage": 0, "params": {"paint": 1, "duration": 7, "pullSpeed": 60, "radius": 170, "rate": 3.0, "puddles": 2, "instantPop": 1}, "note": "완성: 물든 무리가 3마리 이상 붙으면 즉시 팝 (예전 규칙. 색 공 규칙은 물드는 속도 ↑)"},
+    {"lv": 7, "branch": "B", "knock": 0, "support": 600, "targets": 17.0, "aim": 0.8, "cooldown": 4.8, "damage": 0, "params": {"paint": 1, "duration": 7, "pullSpeed": 65, "radius": 170, "rate": 3.0, "puddles": 1, "slow": 0.5, "rainbowSeed": 1}, "note": "완성: 웅덩이 한가운데 적 한 마리가 무지개로 변해 다른 색 무리를 이어 준다"},
+    {"lv": "evo", "branch": null, "knock": 0, "support": 600, "targets": 16.67, "aim": 1, "cooldown": 4.0, "damage": 0, "params": {"paint": 1, "duration": 7, "pullSpeed": 0, "radius": 300, "rate": 6.0, "puddles": 1, "paintAll": 1}, "note": "혼색 대폭발 (Lv7 + 혼색 팔레트): 웅덩이가 화면 절반 크기로 커지고 물드는 속도 2배"}
+  ]
+}
