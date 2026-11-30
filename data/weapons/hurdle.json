@@ -7,17 +7,17 @@
   "chars": ["shepherd"],
   "implemented": true,
   "levels": [
-    {"lv": 1, "branch": null, "knock": 500, "support": 600, "targets": 1.7, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 140, "guard": 0.15}, "note": "기본: 이동 방향 앞에 울타리를 들고 다님. 닿은 적을 앞으로 밀어 날리고 접촉 피해 -15%, 멀리 갔다 돌아온 색 공은 쿠션으로 튕김"},
-    {"lv": 2, "branch": null, "knock": 500, "support": 600, "targets": 2.22, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 170, "guard": 0.2}, "note": "길이 ↑, 피해 감소 ↑"},
-    {"lv": 3, "branch": null, "knock": 500, "support": 600, "targets": 2.73, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 200, "guard": 0.25}, "note": "길이 ↑, 피해 감소 ↑"},
-    {"lv": 4, "branch": "A", "knock": 500, "support": 600, "targets": 3.41, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 200, "guard": 0.35, "sides": 1}, "note": "양옆 울타리: 몸 양옆까지 ㄷ자로 둘러 막는다"},
-    {"lv": 4, "branch": "B", "knock": 750, "support": 600, "targets": 2.78, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 200, "guard": 0.2, "bulldoze": 1}, "note": "불도저: 닿은 적을 더 자주, 더 세게 밀어 날림 (색 공 규칙에서도)"},
-    {"lv": 5, "branch": "A", "knock": 500, "support": 600, "targets": 4.09, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 230, "guard": 0.4, "sides": 1}, "note": "길이 ↑, 피해 감소 ↑"},
-    {"lv": 5, "branch": "B", "knock": 750, "support": 600, "targets": 3.33, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 230, "guard": 0.25, "bulldoze": 1}, "note": "길이 ↑, 밀어붙이는 힘 ↑"},
-    {"lv": 6, "branch": "A", "knock": 500, "support": 600, "targets": 4.94, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 255, "guard": 0.45, "sides": 1}, "note": "길이 ↑, 피해 감소 ↑"},
-    {"lv": 6, "branch": "B", "knock": 750, "support": 600, "targets": 4.03, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 255, "guard": 0.3, "bulldoze": 1}, "note": "길이 ↑, 밀어붙이는 힘 ↑"},
-    {"lv": 7, "branch": "A", "knock": 500, "support": 600, "targets": 5.8, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 255, "guard": 0.5, "sides": 1, "aimAssist": 1}, "note": "완성: 울타리에 맞고 튕긴 공이 가장 가까운 같은 색 무리 쪽으로 꺾임"},
-    {"lv": 7, "branch": "B", "knock": 750, "support": 600, "targets": 4.72, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 255, "guard": 0.3, "bulldoze": 1, "wallShock": 90}, "note": "완성: 밀려난 적이 다른 적에 부딪힐 때 소형 충격파"},
-    {"lv": "evo", "branch": null, "knock": 800, "support": 600, "targets": 5.36, "aim": 1, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 320, "guard": 0.6, "sides": 1, "wallShock": 90}, "note": "목책 요새 (Lv7 + 튼튼한 털옷): 몸 둘레를 크게 감싸는 목책. 피해 -60%"}
+    {"lv": 1, "branch": null, "knock": 500, "support": 600, "targets": 1.7, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 161, "guard": 0.3}, "note": "기본: 이동 방향 앞에 울타리를 들고 다님. 닿은 적을 앞으로 밀어 날리고 접촉 피해 -15%, 멀리 갔다 돌아온 색 공은 쿠션으로 튕김"},
+    {"lv": 2, "branch": null, "knock": 500, "support": 600, "targets": 2.22, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 195, "guard": 0.35}, "note": "길이 ↑, 피해 감소 ↑"},
+    {"lv": 3, "branch": null, "knock": 500, "support": 600, "targets": 2.73, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 230, "guard": 0.4}, "note": "길이 ↑, 피해 감소 ↑"},
+    {"lv": 4, "branch": "A", "knock": 500, "support": 600, "targets": 3.41, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 230, "guard": 0.5, "sides": 1}, "note": "양옆 울타리: 몸 양옆까지 ㄷ자로 둘러 막는다"},
+    {"lv": 4, "branch": "B", "knock": 750, "support": 600, "targets": 2.78, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 230, "guard": 0.35, "bulldoze": 1}, "note": "불도저: 닿은 적을 더 자주, 더 세게 밀어 날림 (색 공 규칙에서도)"},
+    {"lv": 5, "branch": "A", "knock": 500, "support": 600, "targets": 4.09, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 264, "guard": 0.55, "sides": 1}, "note": "길이 ↑, 피해 감소 ↑"},
+    {"lv": 5, "branch": "B", "knock": 750, "support": 600, "targets": 3.33, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 264, "guard": 0.4, "bulldoze": 1}, "note": "길이 ↑, 밀어붙이는 힘 ↑"},
+    {"lv": 6, "branch": "A", "knock": 500, "support": 600, "targets": 4.94, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 293, "guard": 0.6, "sides": 1}, "note": "길이 ↑, 피해 감소 ↑"},
+    {"lv": 6, "branch": "B", "knock": 750, "support": 600, "targets": 4.03, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 293, "guard": 0.45, "bulldoze": 1}, "note": "길이 ↑, 밀어붙이는 힘 ↑"},
+    {"lv": 7, "branch": "A", "knock": 500, "support": 600, "targets": 5.8, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 293, "guard": 0.65, "sides": 1, "aimAssist": 1}, "note": "완성: 울타리에 맞고 튕긴 공이 가장 가까운 같은 색 무리 쪽으로 꺾임"},
+    {"lv": 7, "branch": "B", "knock": 750, "support": 600, "targets": 4.72, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 293, "guard": 0.45, "bulldoze": 1, "wallShock": 90}, "note": "완성: 밀려난 적이 다른 적에 부딪힐 때 소형 충격파"},
+    {"lv": "evo", "branch": null, "knock": 800, "support": 600, "targets": 5.36, "aim": 1, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 368, "guard": 0.75, "sides": 1, "wallShock": 90}, "note": "목책 요새 (Lv7 + 튼튼한 털옷): 몸 둘레를 크게 감싸는 목책. 피해 -60%"}
   ]
 }
