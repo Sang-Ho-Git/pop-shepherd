@@ -132,6 +132,8 @@ export function botShop(g: Game, opts: ShopOptions = {}): { bought: string[]; ev
     return botCardScore(it.card, g);
   };
   for (;;) {
+    // 무기 슬롯이 4칸이라 하나 사면 다른 '새 무기' 품목이 무효가 된다: 고르기 전에 갱신
+    refreshShop(g, shop);
     const want = shop.items
       .map((it, i) => ({ it, i, s: score(it) }))
       .filter((x) => !x.it.sold && x.s > 0 && x.it.price <= g.player.gold)

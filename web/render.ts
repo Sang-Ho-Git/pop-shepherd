@@ -546,6 +546,24 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     ctx.fill();
     ctx.stroke();
     ctx.setLineDash([]);
+    if (t.paintRate) {
+      // 색 웅덩이: 안이 물감으로 가득 찬 얼룩 (막대 없이). 사라지기 전에 옅어진다
+      ctx.globalAlpha = Math.min(1, t.t / 0.6) * 0.55;
+      ctx.fillStyle = PALETTE[t.color];
+      ctx.beginPath();
+      ctx.arc(x, y, t.radius * v.scale * 0.92, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "#fff8";
+      ctx.lineWidth = 2 * v.scale;
+      for (let k = 0; k < 3; k++) {
+        const a = time * 0.8 + k * 2.1;
+        ctx.beginPath();
+        ctx.arc(x + Math.cos(a) * t.radius * 0.35 * v.scale, y + Math.sin(a) * t.radius * 0.35 * v.scale, t.radius * 0.14 * v.scale, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      continue;
+    }
     ctx.fillStyle = "#e9d8a6";
     ctx.fillRect(x - 5 * v.scale, y - 22 * v.scale, 10 * v.scale, 30 * v.scale);
     ctx.fillStyle = PALETTE[t.color];
@@ -557,9 +575,9 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   for (const w of g.walls) {
     const [x1, y1] = toScreen(v, w.x1, w.y1);
     const [x2, y2] = toScreen(v, w.x2, w.y2);
-    const core = w.boost > 1 ? "#ff9f43" : "#9fe3ff";
+    const core = w.carried ? "#e9c46a" : w.boost > 1 ? "#ff9f43" : "#9fe3ff";
     // 사라지기 0.5초 전부터 깜빡인다 (언제 공 길이 열리는지 보이게)
-    ctx.globalAlpha = w.t < 0.5 ? (Math.floor(w.t * 12) % 2 === 0 ? 0.25 : 0.9) : 1;
+    ctx.globalAlpha = w.carried ? 1 : w.t < 0.5 ? (Math.floor(w.t * 12) % 2 === 0 ? 0.25 : 0.9) : 1;
     ctx.lineCap = "round";
     ctx.strokeStyle = INK;
     ctx.lineWidth = 14 * v.scale;
@@ -671,6 +689,42 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     }
   }
 
+  // 양몰이 개: 무리 둘레를 도는 개 (무리 색의 목줄), 맡은 무리와 이어 주는 점선
+  for (const w of g.weapons) {
+    for (const d of w.dogs ?? []) {
+      const [dx, dy] = toScreen(v, d.x, d.y);
+      const [cx, cy] = toScreen(v, d.cx, d.cy);
+      ctx.setLineDash([4 * v.scale, 6 * v.scale]);
+      ctx.strokeStyle = PALETTE[d.color] + "88";
+      ctx.lineWidth = 2 * v.scale;
+      ctx.beginPath();
+      ctx.moveTo(dx, dy);
+      ctx.lineTo(cx, cy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const r = 13 * v.scale;
+      ctx.fillStyle = "#f4efe1";
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.5 * v.scale;
+      ctx.beginPath();
+      ctx.arc(dx, dy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // 귀 둘, 목줄
+      ctx.fillStyle = "#6b4f3a";
+      for (const sgn of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(dx + sgn * r * 0.75, dy - r * 0.6, r * 0.35, r * 0.55, sgn * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = PALETTE[d.color];
+      ctx.lineWidth = 3 * v.scale;
+      ctx.beginPath();
+      ctx.arc(dx, dy + r * 0.2, r * 0.7, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+    }
+  }
+
   // 날아가는 색 공
   for (const b of g.balls) {
     const [x, y] = toScreen(v, b.x, b.y);
@@ -692,6 +746,14 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     ctx.lineWidth = 2 * v.scale;
     ctx.stroke();
     glyph(ctx, b.color, x, y, RULES.ball.radius * v.scale);
+    // 브레이크 샷이 쏜 보조 공: 금빛 테두리
+    if (b.by) {
+      ctx.strokeStyle = "#ffd166";
+      ctx.lineWidth = 3 * v.scale;
+      ctx.beginPath();
+      ctx.arc(x, y, RULES.ball.radius * 1.5 * v.scale, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   }
 
   // 플레이어

@@ -68,10 +68,10 @@ const CHAR_ORDER = ["olly", "shepherd", "cue", "pale"];
 const CHAR_NAME: Record<string, string> = { shepherd: "양치기", cue: "큐", olly: "올리", pale: "팔레" };
 /** 캐릭터 소개. 숫자는 쓰지 않는다 (능력치 줄이 data/characters.json에서 만든다: 예전에 소개의 체력·쿨다운이 데이터와 어긋났다) */
 const CHAR_BLURB: Record<string, string> = {
-  olly: "목동. 튼튼하고 단단하다. 올가미로 떨어진 양을 짝에게 끌어다 붙인다. 처음이라면 올리.",
-  shepherd: "튼튼한 기준 캐릭터. 킥으로 이동 방향의 적을 정확히 날린다.",
-  cue: "당구사. 조준선이 늘 보이고 3쿠션까지 꺾여 보인다. 쿠션에서 속도를 덜 잃고, 공끼리 맞은 것도 쿠션으로 친다.",
-  pale: "화가. 터질 때 연쇄가 멀리 번진다. 페인트 총으로 옆 무리의 색을 칠한다.",
+  olly: "목동. 느리지만 단단하다. 양몰이 개가 같은 색을 한 무리로 몰아 주어, 한 방에 크게 터뜨린다. 처음이라면 올리.",
+  shepherd: "튼튼한 탱커. 이동 울타리를 앞세워 적을 막고 밀어낸다. 공은 울타리에서 쿠션이 된다.",
+  cue: "당구사. 조준선이 늘 보이고 쿠션에서 속도를 덜 잃는다. 브레이크 샷이 쿠션 길을 계산해 보조 공을 쏜다.",
+  pale: "화가. 터질 때 연쇄가 멀리 번진다. 색 웅덩이로 주변을 한 색으로 칠해 큰 무리를 만든다.",
 };
 /** 기본값(1, 쿨다운은 0)과 다른 능력치 (선택 화면의 둘째 능력치 줄) */
 const STAT_NAME: [keyof CharacterDef["stats"], string][] = [
@@ -181,7 +181,7 @@ function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string 
     }
     case "newWeapon": {
       const def = WEAPONS[c.id]!;
-      return { title: def.name, body: def.levels[0]!.note, tag: "새 무기" };
+      return { title: def.name, body: def.levels[0]!.note, tag: def.chars ? "새 무기 · 전용" : "새 무기" };
     }
     case "passiveUp": {
       const def = PASSIVES[c.id]!;
@@ -510,7 +510,9 @@ function renderSelect(): void {
       const open = isCharacterUnlocked(save, id);
       const b = button("", () => startRun(id), open ? "char" : "char locked");
       const s = ch.stats;
-      b.append(el("strong", "", `${open ? "" : "🔒 "}${CHAR_NAME[id] ?? id}`), el("span", "weapon", `시작 무기 · ${weaponName(ch.startWeapon)}`), el("span", "", CHAR_BLURB[id] ?? ""));
+      b.append(el("strong", "", `${open ? "" : "🔒 "}${CHAR_NAME[id] ?? id}`), el("span", "weapon", `전용 무기 · ${weaponName(ch.startWeapon)} (시작)`), el("span", "", CHAR_BLURB[id] ?? ""));
+      // 얻을 수 있는 무기 풀: 슬롯 4칸에 이 6종 중에서 고른다
+      if (ch.weaponPool) b.append(el("span", "pool", `무기 풀 · ${ch.weaponPool.filter((w) => w !== ch.startWeapon).map(weaponName).join(" · ")}`));
       b.append(el("span", "stats", `체력 ${s.max_hp} · 방어 ${s.armor} · 속도 ${Math.round(s.move_speed * 100)}%`));
       const extra = statExtras(s);
       if (extra) b.append(el("span", "stats", extra));
@@ -1626,6 +1628,11 @@ interface PopDebug {
   /** 반사벽 중 가장 빨리 사라지는 벽의 남은 시간 (없으면 −1), 게임 단계 (스크린샷 시점 고르기용) */
   wallT: number;
   phase: string;
+  /** 점검용(스크린샷 시점): 양몰이 개 수, 들고 다니는 울타리 수, 보조 공 수, 색 웅덩이 수 */
+  dogs?: number;
+  carried?: number;
+  aux?: number;
+  puddle?: number;
   /** 점검용: 지금 판에 무기를 준다 (스크린샷용, 예: give("whirlwind", 6, "A")) */
   give: (id: string, lv: number | "evo", branch?: string | null) => void;
   /** 점검용: 플레이어 무기 범위(area) 배율을 바꾼다 (범위 상한 확인용) */
@@ -1788,6 +1795,10 @@ function autoTick(dt: number): void {
     dbg.balls = g.balls.length;
     dbg.hazards = g.hazards.length;
     dbg.wallT = g.walls.length ? Math.min(...g.walls.map((w) => w.t)) : -1;
+    dbg.dogs = g.weapons.reduce((a, w) => a + (w.dogs?.length ?? 0), 0);
+    dbg.carried = g.walls.filter((w) => w.carried).length;
+    dbg.aux = g.balls.filter((b) => b.by).length;
+    dbg.puddle = g.totems.filter((t) => t.paintRate).length;
     dbg.phase = g.phase;
     const bs = g.enemies.find((e) => e.rank === "boss" && !e.dead)?.boss;
     dbg.boss = !bs ? "" : bs.groggy > 0 ? "groggy" : bs.shield > 0 ? "shield" : "walk";
