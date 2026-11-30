@@ -1813,6 +1813,12 @@ function autoTick(dt: number): void {
     return;
   }
   if (screen === "shop") {
+    // 상점 앞 상자 화면: 상자를 다 열고 정비 상점(마지막이면 결과)으로 넘어간다
+    const chestBtn = overlayButton((b) => /^(상자 열기|정비 상점으로|결과로)/.test(b.textContent ?? ""));
+    if (chestBtn) {
+      chestBtn.click();
+      return;
+    }
     // 시뮬의 봇 상점과 같은 점수로 고른다 (체력이 60% 아래면 회복부터). 살 것이 없으면 다음 스테이지로
     if (g && shop) {
       const sc = (i: number): number => {
