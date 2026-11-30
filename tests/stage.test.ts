@@ -28,16 +28,15 @@ describe("스테이지 클리어 (생존형, 11/24부터 마무리 시간 없음
     expect(g.time).toBeCloseTo(2, 1);
   });
 
-  it("클리어 때 남은 일반 적 경험치의 clearXpRatio를 받는다 (마무리 경험치 대신)", () => {
+  it("클리어 때 남은 적은 경험치 없이 사라진다 (11/30: 클리어 경험치 제거)", () => {
     const g = gameOn(shortStage(1));
-    const a = put(g, "red", 200, 200);
-    const b = put(g, "blue", 300, 300);
-    const want = (a.xp + b.xp) * RULES.stage.clearXpRatio;
+    put(g, "red", 200, 200);
+    put(g, "blue", 300, 300);
     const before = g.stats.xp;
     const events = run(g, RULES.tickHz + 2);
     expect(g.phase).toBe("cleared");
-    expect(g.stats.xp - before).toBeCloseTo(want);
-    expect(events.find((e) => e.type === "stage-clear")).toMatchObject({ vanished: 2, xp: want });
+    expect(g.stats.xp).toBe(before);
+    expect(events.find((e) => e.type === "stage-clear")).toEqual({ type: "stage-clear", vanished: 2 });
   });
 
   it("클리어할 때 바닥에 남은 우유병도 마신다", () => {

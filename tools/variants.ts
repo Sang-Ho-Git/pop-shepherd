@@ -172,16 +172,14 @@ export const VARIANTS: Record<string, () => void> = {
   noHooves: () => {
     PASSIVES.swift_hooves!.implemented = false;
   },
-  /** 예전 마무리 시간 10초 (+50% 팝 경험치), 클리어 경험치 없음 */
+  /** 예전 마무리 시간 10초 (+50% 팝 경험치) */
   wrap10: () => {
-    (RULES.stage as { wrapUpSeconds: number; clearXpRatio: number }).wrapUpSeconds = 10;
-    (RULES.stage as { wrapUpSeconds: number; clearXpRatio: number }).clearXpRatio = 0;
+    (RULES.stage as { wrapUpSeconds: number }).wrapUpSeconds = 10;
   },
   /** 11/24 이전 상태 묶음 (반사벽 변경 31bc547만 들어간 상태와 같은 규칙): 예전 회오리 + 마무리 10초 + 발굽 없음 */
   pre: () => {
     (RULES.ball.orbit as { legacy: boolean }).legacy = true;
-    (RULES.stage as { wrapUpSeconds: number; clearXpRatio: number }).wrapUpSeconds = 10;
-    (RULES.stage as { wrapUpSeconds: number; clearXpRatio: number }).clearXpRatio = 0;
+    (RULES.stage as { wrapUpSeconds: number }).wrapUpSeconds = 10;
     PASSIVES.swift_hooves!.implemented = false;
   },
   ramp,

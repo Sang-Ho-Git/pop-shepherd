@@ -570,7 +570,6 @@ function renderShop(): void {
   rr.disabled = st.freeRerolls <= 0 && g.player.gold < SHOP.rerollCost;
   show([
     el("p", "eyebrow", `스테이지 ${run.stageIndex + 1} 클리어`),
-    ...(g.stats.vanished > 0 ? [el("p", "small", `남은 적 ${g.stats.vanished}마리가 흩어지며 경험치 +${Math.round(g.stats.clearXp)}`)] : []),
     el("h2", "", "정비 상점"),
     el("p", "lede", `골드 ${Math.floor(g.player.gold)} · 체력 ${Math.ceil(g.player.hp)}/${g.player.maxHp}`),
     el("p", "small", `남은 골드는 런이 끝나면 영구 강화 코인이 된다. 멀리 갈수록 비율이 오른다 (지금 끝나면 코인 +${runCoins(run.stageIndex + 1, 0, g.player.gold).fromGold})`),
@@ -1094,7 +1093,7 @@ function handleEvents(game: Game): void {
         sfx.clear();
         clearHold = CLEAR_HOLD;
         const clearKind = game.stage?.clear ?? "survive";
-        banner = { text: clearKind === "boss" ? "보스 처치!" : clearKind === "elites" ? "엘리트 전부 처치!" : "스테이지 클리어", sub: e.vanished > 0 ? `남은 양 ${e.vanished}마리가 흩어진다 · 경험치 +${Math.round(e.xp)}` : "", t: CLEAR_HOLD + 0.2 };
+        banner = { text: clearKind === "boss" ? "보스 처치!" : clearKind === "elites" ? "엘리트 전부 처치!" : "스테이지 클리어", sub: e.vanished > 0 ? `남은 양 ${e.vanished}마리가 흩어진다` : "", t: CLEAR_HOLD + 0.2 };
         // 남은 적은 흰 연기로 흩어진다 (터지는 팝과 구별, 많으면 일부만)
         const left = prevEnemies.filter((x) => !x.dead);
         const stride = Math.max(1, Math.ceil(left.length / 120));
@@ -1103,16 +1102,6 @@ function handleEvents(game: Game): void {
           fx.push({ kind: "ring", x: x.x, y: x.y, t: 0, life: 0.5 + Math.random() * 0.4, color: "rgba(235,240,245,0.75)", radius: x.radius + 10 });
           const a = Math.random() * Math.PI * 2;
           fx.push({ kind: "spark", x: x.x, y: x.y, t: 0, life: 0.8, color: x.color === "rainbow" ? "#ffffff" : PALETTE[x.color] + "aa", radius: x.radius * 0.6, vx: Math.cos(a) * 40, vy: Math.sin(a) * 40 - 30 });
-        }
-        break;
-      }
-      case "blade-vanish": {
-        // 회오리에 여러 번 맞아 사라진 적: 터지는 팝과 구별되게 회색 연기만 (점수 없음)
-        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.4, color: "rgba(220,225,230,0.7)", radius: 22 });
-        for (let k = 0; k < 5; k++) {
-          const a = Math.random() * Math.PI * 2;
-          const sp = 25 + Math.random() * 30;
-          fx.push({ kind: "spark", x: e.x, y: e.y, t: 0, life: 0.6 + Math.random() * 0.3, color: "rgba(200,205,212,0.8)", radius: 5 + Math.random() * 4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20 });
         }
         break;
       }

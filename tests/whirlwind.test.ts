@@ -6,12 +6,12 @@ import { character, ENEMIES, weapon } from "../src/data/index.ts";
 import { makeWeapon } from "../src/weapons/weapons.ts";
 import { put, run } from "./helpers.ts";
 
-/** 색 공 규칙 게임 (회오리는 색 공 규칙에서만 둔화·삭제로 동작한다) */
+/** 색 공 규칙 게임 (회오리는 둔화로 동작한다) */
 function ballGame(weapons: WeaponInstance[]) {
   return createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: null, ballMode: true, weapons });
 }
 
-describe("회오리 (색 공 규칙, 11/24): 튕기지 않고 둔화, 여러 번 맞으면 사라짐", () => {
+describe("회오리: 튕기지 않고 둔화만 (11/24, 11/30 삭제 제거)", () => {
   it("칼날에 닿은 적은 날아가지 않고 둔화된다", () => {
     const w = makeWeapon(weapon("whirlwind"), 1);
     const g = ballGame([w]);
@@ -34,21 +34,16 @@ describe("회오리 (색 공 규칙, 11/24): 튕기지 않고 둔화, 여러 번
     expect(Math.hypot(e.vx, e.vy)).toBeLessThan(free * 0.7);
   });
 
-  it("같은 적이 strikes번 맞으면 사라진다: 경험치·골드·팝 없음", () => {
+  it("여러 번 맞아도 사라지지 않는다: 둔화만 (11/30: 삭제 제거)", () => {
     const w = makeWeapon(weapon("whirlwind"), 1);
     const g = ballGame([w]);
     const e = put(g, "red", g.player.x + 80, g.player.y + 10);
     const xp = g.stats.xp;
-    const gold = g.player.gold;
-    const strikes = w.level.params.strikes!;
     const period = Math.max(RULES.ball.orbit.minPeriod, w.level.cooldown);
-    const events = run(g, Math.ceil(period * 60 * strikes) + 5);
-    expect(e.dead).toBe(true);
-    expect(g.stats.bladeVanished).toBe(1);
-    expect(events.some((x) => x.type === "blade-vanish" && x.id === e.id)).toBe(true);
+    run(g, Math.ceil(period * 60 * 8) + 5);
+    expect(e.bladeHits ?? 0).toBeGreaterThanOrEqual(5);
+    expect(e.dead).toBe(false);
     expect(g.stats.xp).toBe(xp);
-    expect(g.player.gold).toBe(gold);
-    expect(g.stats.pops).toBe(0);
     expect(g.stats.killedEnemies).toBe(0);
   });
 

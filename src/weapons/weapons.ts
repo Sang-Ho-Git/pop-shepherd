@@ -513,11 +513,11 @@ function tickOrbit(g: Game, w: WeaponInstance, buf: number[]): void {
 
 /**
  * 색 공 규칙의 회오리: 칼날에 닿은 적을 튕기지 않고 slowSec초 동안 slow만큼 느리게 한다 (무리 모양이 그대로 남는다).
- * 같은 적이 strikes번 맞으면 연기로 사라진다 — 경험치·골드·점수는 없다 (터뜨린 게 아니다).
  * 무적 오라가 되지 않게: 한 바퀴에 칠 수 있는 적은 cap마리 (다 쓰면 칼날이 무뎌져 다음 바퀴까지 쉰다),
  * 회전 주기는 RULES.ball.orbitMinPeriod보다 빠르지 않고, 같은 적은 orbitRehit초 안에 다시 맞지 않는다.
- * 엘리트·보스는 둔화만 절반 (지우지 않는다). 강풍(push)은 바깥으로 살짝만 민다.
- * freeze(7B 완성): 마지막 일격 바로 앞의 일격은 1초 동안 멈춰 세운다.
+ * 둔화만 한다 (11/30: 여러 번 맞으면 사라지던 삭제는 없앴다 — 빙빙 돌며 지우는 것이 억지스럽다는 피드백).
+ * 엘리트·보스는 둔화만 절반. 강풍(push)은 바깥으로 살짝만 민다.
+ * freeze(7B 완성): 같은 적을 freeze번째로 칠 때 1초 동안 멈춰 세운다.
  */
 function tickOrbitBall(g: Game, w: WeaponInstance, buf: number[]): void {
   const p = g.player;
@@ -529,7 +529,6 @@ function tickOrbitBall(g: Game, w: WeaponInstance, buf: number[]): void {
   const bladeR = BLADE_RADIUS * p.stats.area;
   const slow = param(lv, "slow", 0.4);
   const slowSec = param(lv, "slowSec", 1.5);
-  const strikes = param(lv, "strikes", 4);
   const cap = param(lv, "cap", 3);
   const push = lv.params.push ?? 0;
   w.angle = ((w.angle ?? 0) + (2 * Math.PI * DT) / period) % (2 * Math.PI);
@@ -553,13 +552,7 @@ function tickOrbitBall(g: Game, w: WeaponInstance, buf: number[]): void {
         continue;
       }
       e.bladeHits = (e.bladeHits ?? 0) + 1;
-      if (e.bladeHits >= strikes) {
-        e.dead = true;
-        g.stats.bladeVanished++;
-        g.events.push({ type: "blade-vanish", id: e.id, x: e.x, y: e.y, color: e.color });
-        continue;
-      }
-      if (lv.params.freeze && e.bladeHits === strikes - 1) slowEnemy(e, 1, 1);
+      if (lv.params.freeze && e.bladeHits === lv.params.freeze) slowEnemy(e, 1, 1);
       else slowEnemy(e, slow, slowSec);
       if (push > 0) {
         const dx = e.x - p.x;
