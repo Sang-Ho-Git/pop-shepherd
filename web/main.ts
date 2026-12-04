@@ -454,8 +454,8 @@ function row(children: HTMLElement[], cls = "row"): HTMLElement {
   return r;
 }
 
-/** 게임 제목 (제목 화면·탭 이름). 새 제목이 정해지면 여기와 web/index.html의 <title>만 바꾼다 */
-const GAME_TITLE = "팝 셰퍼드";
+/** 게임 제목 (제목 화면·탭 이름). 12/4 "팝 셰퍼드" → "팡클럽". 바꿀 때는 여기와 web/index.html의 <title>·aria-label을 함께 바꾼다 */
+const GAME_TITLE = "팡클럽";
 
 /** 제목 글자: 글자마다 사탕색을 돌려 칠하고 조금씩 기울인다 (방울 아케이드 간판) */
 function logoEl(text: string): HTMLElement {
