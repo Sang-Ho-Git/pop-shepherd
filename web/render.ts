@@ -665,23 +665,37 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.fill();
       continue;
     }
-    // 바위: 보랏빛 조약돌 (눈이 없어 적 방울과 구분된다)
-    ctx.fillStyle = "#565b93";
-    ctx.beginPath();
-    ctx.arc(x, y, rk.r * v.scale, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#7479b8";
-    ctx.beginPath();
-    ctx.arc(x - rk.r * 0.22 * v.scale, y - rk.r * 0.22 * v.scale, rk.r * 0.62 * v.scale, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,0.35)";
-    ctx.beginPath();
-    ctx.ellipse(x - rk.r * 0.4 * v.scale, y - rk.r * 0.45 * v.scale, rk.r * 0.22 * v.scale, rk.r * 0.12 * v.scale, -0.6, 0, Math.PI * 2);
+    // 바위: 각진 보랏빛 블록 (팔각 기둥. 충돌은 원이라 원에 거의 맞는 팔각형으로 그린다. 방울과 헷갈리지 않게 둥근 윤기 없음)
+    const R = rk.r * v.scale;
+    const oct = (rad: number, dx: number, dy: number): void => {
+      ctx.beginPath();
+      for (let k = 0; k < 8; k++) {
+        const a = Math.PI / 8 + (k / 8) * Math.PI * 2;
+        ctx.lineTo(x + dx + Math.cos(a) * rad, y + dy + Math.sin(a) * rad);
+      }
+      ctx.closePath();
+    };
+    ctx.lineJoin = "miter";
+    // 옆면(짙은 색) → 윗면(밝은 색, 위로 살짝 올려 입체감) → 윗면 왼쪽 위 모서리 밝은 줄
+    ctx.fillStyle = "#3f437a";
+    oct(R * 1.04, 0, 0);
     ctx.fill();
     ctx.strokeStyle = INK;
     ctx.lineWidth = 4 * v.scale;
+    ctx.stroke();
+    ctx.fillStyle = "#6b70b3";
+    oct(R * 0.8, 0, -R * 0.12);
+    ctx.fill();
+    ctx.lineWidth = 2.5 * v.scale;
+    ctx.stroke();
+    ctx.strokeStyle = "#a9aeea";
+    ctx.lineWidth = 3 * v.scale;
+    ctx.lineCap = "butt";
     ctx.beginPath();
-    ctx.arc(x, y, rk.r * v.scale, 0, Math.PI * 2);
+    for (const k of [4, 5, 6]) {
+      const a = Math.PI / 8 + (k / 8) * Math.PI * 2;
+      ctx.lineTo(x + Math.cos(a) * R * 0.66, y - R * 0.12 + Math.sin(a) * R * 0.66);
+    }
     ctx.stroke();
   }
   // 토템 범위
