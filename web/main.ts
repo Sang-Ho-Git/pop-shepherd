@@ -65,13 +65,13 @@ function setBallMode(on: boolean): void {
 }
 
 const CHAR_ORDER = ["olly", "shepherd", "cue", "pale"];
-const CHAR_NAME: Record<string, string> = { shepherd: "양치기", cue: "큐", olly: "올리", pale: "팔레" };
+const CHAR_NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록" };
 /** 캐릭터 소개. 숫자는 쓰지 않는다 (능력치 줄이 data/characters.json에서 만든다: 예전에 소개의 체력·쿨다운이 데이터와 어긋났다) */
 const CHAR_BLURB: Record<string, string> = {
-  olly: "목동. 느리지만 단단하다. 양몰이 개가 같은 색을 한 무리로 몰아 주어, 한 방에 크게 터뜨린다. 처음이라면 올리.",
-  shepherd: "튼튼한 탱커. 이동 울타리를 앞세워 적을 막고 밀어낸다. 공은 울타리에서 쿠션이 된다.",
-  cue: "당구사. 조준선이 늘 보이고 쿠션에서 속도를 덜 잃는다. 브레이크 샷이 쿠션 길을 계산해 보조 공을 쏜다.",
-  pale: "화가. 터질 때 연쇄가 멀리 번진다. 색 웅덩이로 주변을 한 색으로 칠해 큰 무리를 만든다.",
+  olly: "모으기 달인. 느리지만 단단하다. 짝꿍 방울이 같은 색을 한 무리로 모아 주어, 한 방에 크게 터뜨린다. 처음이라면 몽글.",
+  shepherd: "튼튼한 방패지기. 범퍼 방패를 앞세워 방울을 막고 밀어낸다. 공은 방패에서 쿠션이 된다.",
+  cue: "당구 고수. 조준선이 늘 보이고 쿠션에서 속도를 덜 잃는다. 브레이크 샷이 쿠션 길을 계산해 보조 공을 쏜다.",
+  pale: "물감 장인. 터질 때 연쇄가 멀리 번진다. 색 웅덩이로 주변을 한 색으로 물들여 큰 무리를 만든다.",
 };
 /** 기본값(1, 쿨다운은 0)과 다른 능력치 (선택 화면의 둘째 능력치 줄) */
 const STAT_NAME: [keyof CharacterDef["stats"], string][] = [
@@ -192,7 +192,7 @@ function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string 
       return { title: def.name, body: def.note, tag: "새 패시브" };
     }
     case "heal":
-      return { title: "물 한 모금", body: `체력 ${Math.round(RULES.cards.fillerHealFrac * 100)}% 회복`, tag: "채움" };
+      return { title: "소다 한 모금", body: `체력 ${Math.round(RULES.cards.fillerHealFrac * 100)}% 회복`, tag: "채움" };
     case "gold":
       return { title: "골드 주머니", body: `골드 +${SHOP.fillerGold}`, tag: "채움" };
     case "evolve":
@@ -264,14 +264,14 @@ const HINTS_BALL: [number, string][] = [
   [7, "같은 색 무리에 맞혀 공까지 3마리가 되면 터진다. 바닥이 빛나는 무리가 지금 공으로 터뜨릴 수 있는 곳"],
   [14, "같은 색이 하나뿐이면 공이 그 옆에 붙는다. 다음 공으로 터뜨리면 된다"],
   [22, COARSE ? "오른쪽 아래 '바꾸기'로 지금 공과 다음 공을 바꾼다" : "오른쪽 클릭이나 Q로 지금 공과 다음 공을 바꾼다"],
-  [30, "공은 당구공처럼 굴러가다 멈춘다. 울타리·바위·반사벽(쿠션)에서 튕기고, 다른 색에 맞으면 맞고 튕긴다"],
+  [30, "공은 당구공처럼 굴러가다 멈춘다. 벽·블록·반사벽(쿠션)에서 튕기고, 다른 색에 맞으면 맞고 튕긴다"],
   [38, "쿠션을 거쳐 터뜨리면 보너스: 1쿠션 +30%, 2쿠션 +60%, 3쿠션 이상 +120%. 조준선이 꺾이는 길을 보여 준다"],
-  [46, "터질 때 나오는 충격파가 옆 무리를 날려 연쇄가 된다. Space는 휘슬 (주변을 밀어낸다)"],
+  [46, "터질 때 나오는 충격파가 옆 무리를 날려 연쇄가 된다. Space는 입바람 (주변 방울을 후 불어 밀어낸다)"],
 ];
 const HINTS_OLD: [number, string][] = [
-  [1, "무기가 자동으로 적을 날린다. 날아간 적이 같은 색에 세게 부딪혀 3마리가 되면 터진다"],
+  [1, "무기가 자동으로 방울을 날린다. 날아간 방울이 같은 색에 세게 부딪혀 3마리가 되면 터진다"],
   [9, "천천히 닿거나 걸어와 붙은 무리는 터지지 않는다. 다음 한 방을 기다리는 짝이다"],
-  [18, "Space는 휘슬: 주변을 한 번에 밀어낸다 (재사용 60초)"],
+  [18, "Space는 입바람: 주변 방울을 한 번에 불어 밀어낸다 (재사용 60초)"],
 ];
 const HINT_KEY = "pop-shepherd-hints-seen";
 function hintsLeft(): number {
@@ -311,7 +311,7 @@ function beginStage(): void {
   hideOverlay();
   const st = stage(id);
   const goal = st.clear === "boss" ? "보스를 쓰러뜨려라" : st.clear === "elites" ? `엘리트 ${st.elites?.length ?? 0}마리를 쓰러뜨려라` : goalTime(st.duration);
-  banner = { text: `스테이지 ${run.stageIndex + 1} · ${st.name}`, sub: goal, t: 3 };
+  banner = { text: `STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}`, t: 3 };
   hint = null;
   hintQueue = run.stageIndex === 0 && hintsLeft() > 0 ? [...(ballMode ? HINTS_BALL : HINTS_OLD)] : [];
   if (hintQueue.length > 0) {
@@ -384,7 +384,7 @@ function renderChestScreen(): void {
     } else renderChestScreen();
   };
   show([
-    el("p", "eyebrow", `스테이지 ${run.stageIndex + 1} 클리어`),
+    el("p", "eyebrow", `STAGE ${run.stageIndex + 1} CLEAR!`),
     el("h2", "", n > 0 ? `모은 상자 ${n}개` : "받은 보상"),
     ...(n > 0 ? [icons] : []),
     ...chestLog.map((t) => el("p", "lede", t)),
@@ -434,14 +434,14 @@ function finishRun(won: boolean): void {
   const played = run.character;
   const name = CHAR_NAME[played] ?? played;
   show([
-    el("p", "eyebrow", won ? "런 완주" : `스테이지 ${run.stageIndex + 1}에서 쓰러짐`),
-    el("h1", "", won ? "목장을 지켰다" : "양 떼에 묻혔다"),
-    el("p", "lede", `${name} · Lv${g.player.level} · 클리어 ${reached}/${CAMPAIGN.length} · 터뜨린 적 ${run.popped}`),
+    el("p", "eyebrow", won ? "ALL CLEAR · 런 완주" : `STAGE ${run.stageIndex + 1}에서 쓰러짐`),
+    el("h1", "", won ? "방울 나라를 지켰다!" : "GAME OVER"),
+    el("p", "lede", `${name} · Lv${g.player.level} · 클리어 ${reached}/${CAMPAIGN.length} · 터뜨린 방울 ${run.popped}`),
     el("p", "small", `가장 긴 연쇄 ${run.bestChain}${g.ball ? ` · 쿠션 팝 ${run.cushionPops} · 3쿠션 이상 ${run.threeCushions}` : ""}`),
     // 코인 줄은 짧게, 내역은 따로 (폰에서 "보유"가 두 줄로 갈라지던 것)
     el("p", "coins", run.dev ? "시험 판이라 기록과 코인에 넣지 않았다" : `코인 +${coins}`),
     // 코인 내역: 스테이지 보상(뒤 스테이지일수록 큼) · 완주 보너스 · 남은 골드(깊이 간 만큼 비율이 오름)
-    ...(run.dev ? [] : [el("p", "small", [`스테이지 ${rc.fromStages}`, ...(rc.fromWin > 0 ? [`완주 ${rc.fromWin}`] : []), ...(rc.fromPops > 0 ? [`터뜨린 적 ${rc.fromPops}`] : []), ...(rc.fromGold > 0 ? [`남은 골드 ${Math.floor(goldLeft)} → ${rc.fromGold}`] : []), `보유 ${save.coins}`].join(" · "))]),
+    ...(run.dev ? [] : [el("p", "small", [`스테이지 ${rc.fromStages}`, ...(rc.fromWin > 0 ? [`완주 ${rc.fromWin}`] : []), ...(rc.fromPops > 0 ? [`터뜨린 방울 ${rc.fromPops}`] : []), ...(rc.fromGold > 0 ? [`남은 골드 ${Math.floor(goldLeft)} → ${rc.fromGold}`] : []), `보유 ${save.coins}`].join(" · "))]),
     ...fresh.map((id) => el("p", "unlock-new", `새로 열림: ${CHAR_NAME[id] ?? id}`)),
     row([button(`${name} 영구 강화${affordable(played) > 0 ? ` · ${affordable(played)}개 살 수 있음` : ""}`, () => renderMeta(played)), button(fresh.length > 0 ? "캐릭터 고르기" : "다시 하기", () => renderSelect(), "btn ghost")]),
   ]);
@@ -453,6 +453,9 @@ function row(children: HTMLElement[], cls = "row"): HTMLElement {
   for (const c of children) r.append(c);
   return r;
 }
+
+/** 게임 제목 (제목 화면·탭 이름). 새 제목이 정해지면 여기와 web/index.html의 <title>만 바꾼다 */
+const GAME_TITLE = "팝 셰퍼드";
 
 /** 제목 글자: 글자마다 사탕색을 돌려 칠하고 조금씩 기울인다 (방울 아케이드 간판) */
 function logoEl(text: string): HTMLElement {
@@ -480,9 +483,9 @@ function renderTitle(): void {
   g = null;
   show(
     [
-      el("p", "eyebrow", "색깔 몰이 서바이벌"),
-      logoEl("팝 셰퍼드"),
-      el("p", "lede", "같은 색 양을 셋 이상 부딪히면 터진다. 날리고, 몰고, 연쇄로 목장을 지켜라."),
+      el("p", "eyebrow", "색깔 방울 서바이벌"),
+      logoEl(GAME_TITLE),
+      el("p", "lede", "같은 색 방울 셋이 모이면 팡! 날리고, 모으고, 연쇄로 방울 나라의 밤을 버텨라."),
       row([button("시작", () => renderSelect()), button("영구 강화", () => renderMeta(), "btn ghost"), button("스테이지 시험", () => renderDevPick(), "btn ghost"), button("테스트 설정", () => renderTestSave(), "btn ghost")]),
       row([
         button(`색 공 던지기 규칙: ${ballMode ? "켜짐" : "꺼짐"}`, () => {
@@ -500,8 +503,8 @@ function renderTitle(): void {
       el("p", "small", `영구 강화 · ${CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id)).map((id) => `${CHAR_NAME[id] ?? id} ${Math.round(treeProgress(save, id) * 100)}%`).join(" · ")}`),
       // 터치 화면이면 손가락 조작을 알려 준다 (폰에서 WASD·마우스 안내가 나오던 것)
       el("p", "small keys", COARSE
-        ? `이동 누르고 끌기 · ${ballMode ? "던지기 톡 · 공 바꾸기 '바꾸기' 버튼 · " : ""}휘슬 '휘슬' 버튼`
-        : `이동 WASD/방향키 · ${ballMode ? "조준 마우스 · 던지기 클릭 · 공 바꾸기 오른쪽 클릭/Q · " : ""}휘슬 Space · 일시정지 Esc · 카드 1/2/3`),
+        ? `이동 누르고 끌기 · ${ballMode ? "던지기 톡 · 공 바꾸기 '바꾸기' 버튼 · " : ""}입바람 '후!' 버튼`
+        : `이동 WASD/방향키 · ${ballMode ? "조준 마우스 · 던지기 클릭 · 공 바꾸기 오른쪽 클릭/Q · " : ""}입바람 Space · 일시정지 Esc · 카드 1/2/3`),
     ],
     "panel title",
   );
@@ -512,7 +515,7 @@ const STAT_LABEL: Record<string, string> = {
   reached: "클리어 스테이지",
   cushionPops: "쿠션 팝",
   threeCushions: "3쿠션 팝",
-  poppedEnemies: "터뜨린 적",
+  poppedEnemies: "터뜨린 방울",
   maxChain: "연쇄",
   runs: "판",
 };
@@ -558,7 +561,7 @@ function renderSelect(): void {
   const locked = CHAR_ORDER.filter((id) => CHARACTERS[id] && !isCharacterUnlocked(save, id)).length;
   show([
     el("p", "eyebrow", "캐릭터"),
-    el("h2", "", "누구로 몰까"),
+    el("h2", "", "누구로 터뜨릴까"),
     cards,
     ...(locked > 0 ? [el("p", "small", "잠긴 캐릭터는 런 기록으로 열린다. 스테이지 시험에서는 모든 캐릭터를 써 볼 수 있다 (기록에 남지 않음).")] : []),
     row([button("뒤로", () => renderTitle(), "btn ghost")]),
@@ -590,7 +593,7 @@ function renderShop(): void {
   }, "btn ghost");
   rr.disabled = st.freeRerolls <= 0 && g.player.gold < SHOP.rerollCost;
   show([
-    el("p", "eyebrow", `스테이지 ${run.stageIndex + 1} 클리어`),
+    el("p", "eyebrow", `STAGE ${run.stageIndex + 1} CLEAR!`),
     el("h2", "", "정비 상점"),
     el("p", "lede", `골드 ${Math.floor(g.player.gold)} · 체력 ${Math.ceil(g.player.hp)}/${g.player.maxHp}`),
     el("p", "small", `남은 골드는 런이 끝나면 영구 강화 코인이 된다. 멀리 갈수록 비율이 오른다 (지금 끝나면 코인 +${runCoins(run.stageIndex + 1, 0, g.player.gold).fromGold})`),
@@ -705,7 +708,12 @@ function waitingForChain(game: Game): boolean {
   if (!ch || ch.kind !== "levelup" || game.phase !== "play") return false;
   if (levelWait === null) {
     levelWait = game.time;
-    fx.push({ kind: "text", x: game.player.x, y: game.player.y - 60, t: 0, life: 1.6, color: "#9fe3ff", text: "LEVEL UP!", size: 1.5 });
+    fx.push({ kind: "text", x: game.player.x, y: game.player.y - 60, t: 0, life: 1.6, color: "#7ee8ff", text: "LEVEL UP!", size: 1.5 });
+    // 레벨업 별: 머리 위로 별 여덟 개가 퍼진다
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      fx.push({ kind: "star", x: game.player.x, y: game.player.y, t: 0, life: 0.8, color: k % 2 ? "#ffe14d" : "#7ee8ff", radius: 9, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130 - 30 });
+    }
     sfx.levelUp();
     if (hudRefs) {
       hudRefs.lv.root.classList.remove("flash");
@@ -780,7 +788,7 @@ function renderChoice(): void {
   // 한꺼번에 오른 레벨업이 몇 번 더 남았는지 (보스 경험치 등)
   let more = 0;
   while (ch.kind === "levelup" && g.stats.xp >= xpTotalFor(g.player.level + 1 + more)) more++;
-  show([el("p", "eyebrow", ch.kind === "chest" ? "보물 상자" : `레벨 ${ch.level}${more > 0 ? ` · 레벨업 ${more}번 더` : ""}`), el("h2", "", ch.kind === "chest" ? "상자에서 하나" : "하나를 고른다"), cards]);
+  show([el("p", "eyebrow", ch.kind === "chest" ? "보물 상자" : `LEVEL UP · Lv${ch.level}${more > 0 ? ` · 레벨업 ${more}번 더` : ""}`), el("h2", "", ch.kind === "chest" ? "상자에서 하나" : "하나를 고른다"), cards]);
 }
 
 /** 상점에서 Lv4가 되는 무기를 살 때의 갈래 선택 */
@@ -831,7 +839,7 @@ function branchScreen(c: Card, onPick: (b: "A" | "B") => void, onBack?: () => vo
 
 function renderPause(): void {
   paused = true;
-  show([el("h2", "", "일시정지"), row([button("계속", () => resume()), button("포기하고 결과로", () => finishRun(false), "btn ghost")])]);
+  show([el("p", "eyebrow", "일시정지"), el("h2", "", "PAUSE"), row([button("계속", () => resume()), button("포기하고 결과로", () => finishRun(false), "btn ghost")])]);
 }
 
 function resume(): void {
@@ -1000,6 +1008,12 @@ function handleEvents(game: Game): void {
           const sp = 120 + Math.random() * 260;
           fx.push({ kind: "spark", x: e.x, y: e.y, t: 0, life: 0.5 + Math.random() * 0.3, color, radius: 3 + Math.random() * 3, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp });
         }
+        // 반짝 별: 방울이 터지는 느낌 (큰 팝일수록 많이)
+        for (let k = 0; k < Math.min(4, 1 + Math.floor(e.size / 3)); k++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 50 + Math.random() * 110;
+          fx.push({ kind: "star", x: e.x, y: e.y, t: 0, life: 0.55 + Math.random() * 0.25, color: k % 2 ? "#ffe14d" : "#fff8e7", radius: 7 + Math.random() * 5, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40 });
+        }
         // 무기가 날려서 터진 팝은 어떤 무기인지 알린다 (공·폭탄·원인 없음 제외)
         if (e.by && e.by !== "ball" && e.by !== "bomb" && e.by !== "none") {
           fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.6, color: "#ffffff", radius: 40 + e.size * 8 });
@@ -1012,7 +1026,7 @@ function handleEvents(game: Game): void {
         if (e.chainDepth >= 1) {
           // 연쇄: 앞 팝에서 이 팝으로 빛줄기를 잇고, 단계가 오를수록 글자가 커지고 더 흔들린다
           if (prevPop && game.time - prevPop.t < RULES.chain.window + 0.6) fx.push({ kind: "line", x: prevPop.x, y: prevPop.y, x2: e.x, y2: e.y, t: 0, life: 0.45, color, radius: 6 + Math.min(6, e.chainDepth * 2) });
-          fx.push({ kind: "text", x: e.x, y: e.y, t: 0, life: 1.0, color: "#fff3c4", text: `연쇄 ${e.chainDepth + 1}!`, size: Math.min(1.9, 1.15 + e.chainDepth * 0.2) });
+          fx.push({ kind: "text", x: e.x, y: e.y, t: 0, life: 1.0, color: "#fff3c4", text: `CHAIN ×${e.chainDepth + 1}!`, size: Math.min(1.9, 1.15 + e.chainDepth * 0.2) });
           shake = Math.min(18, shake + 2 + e.chainDepth);
         }
         else if (e.cushions >= 3) {
@@ -1064,9 +1078,9 @@ function handleEvents(game: Game): void {
         // 무기 발사선: 올가미는 줄, 킥·페인트는 짧은 선, 충격파는 고리
         const p = game.player;
         const look: Record<string, { color: string; w: number }> = {
-          lasso: { color: "#e9c46a", w: 4 },
-          kick: { color: "#f4efe1", w: 6 },
-          paint_gun: { color: "#ff8fd8", w: 3 },
+          lasso: { color: "#ff8fd8", w: 5 },
+          kick: { color: "#fff8e7", w: 6 },
+          paint_gun: { color: "#c9b6ff", w: 3 },
         };
         if (e.hits > 0 && e.weapon !== "shockwave") fx.push({ kind: "text", x: p.x, y: p.y + 48, t: 0, life: 0.5, color: "#d9e4ea", text: weaponName(e.weapon) });
         const st = look[e.weapon];
@@ -1116,21 +1130,21 @@ function handleEvents(game: Game): void {
         sfx.clear();
         clearHold = CLEAR_HOLD;
         const clearKind = game.stage?.clear ?? "survive";
-        banner = { text: clearKind === "boss" ? "보스 처치!" : clearKind === "elites" ? "엘리트 전부 처치!" : "스테이지 클리어", sub: e.vanished > 0 ? `남은 양 ${e.vanished}마리가 흩어진다` : "", t: CLEAR_HOLD + 0.2 };
-        // 남은 적은 흰 연기로 흩어진다 (터지는 팝과 구별, 많으면 일부만)
+        banner = { text: clearKind === "boss" ? "BOSS CLEAR!" : clearKind === "elites" ? "ELITE CLEAR!" : "STAGE CLEAR!", sub: e.vanished > 0 ? `남은 방울 ${e.vanished}마리가 둥실 흩어진다` : "", t: CLEAR_HOLD + 0.2 };
+        // 남은 방울은 작은 빈 방울이 되어 둥실 떠오르며 흩어진다 (터지는 팝과 구별, 많으면 일부만)
         const left = prevEnemies.filter((x) => !x.dead);
         const stride = Math.max(1, Math.ceil(left.length / 120));
         for (let k = 0; k < left.length; k += stride) {
           const x = left[k]!;
           fx.push({ kind: "ring", x: x.x, y: x.y, t: 0, life: 0.5 + Math.random() * 0.4, color: "rgba(235,240,245,0.75)", radius: x.radius + 10 });
           const a = Math.random() * Math.PI * 2;
-          fx.push({ kind: "spark", x: x.x, y: x.y, t: 0, life: 0.8, color: x.color === "rainbow" ? "#ffffff" : PALETTE[x.color] + "aa", radius: x.radius * 0.6, vx: Math.cos(a) * 40, vy: Math.sin(a) * 40 - 30 });
+          fx.push({ kind: "bubble", x: x.x, y: x.y, t: 0, life: 0.9 + Math.random() * 0.4, color: x.color === "rainbow" ? "#ffffff" : PALETTE[x.color], radius: x.radius * 0.7, vx: Math.cos(a) * 30, vy: -50 - Math.random() * 40 });
         }
         break;
       }
       case "wind-start": {
         const dir = Math.abs(e.dx) > Math.abs(e.dy) ? (e.dx > 0 ? "→" : "←") : e.dy > 0 ? "↓" : "↑";
-        banner = { text: `돌풍 ${dir}`, sub: "날아가는 공과 양이 바람에 휜다", t: 1.6 };
+        banner = { text: `돌풍 ${dir}`, sub: "날아가는 공과 방울이 바람에 휜다", t: 1.6 };
         break;
       }
       case "ball-swap":
@@ -1151,27 +1165,34 @@ function handleEvents(game: Game): void {
         break;
       case "whistle":
         sfx.whistle();
-        fx.push({ kind: "ring", x: game.player.x, y: game.player.y, t: 0, life: 0.5, color: "#f4efe1", radius: RULES.whistle.radius });
+        fx.push({ kind: "ring", x: game.player.x, y: game.player.y, t: 0, life: 0.5, color: "#bfefff", radius: RULES.whistle.radius });
+        // 입바람: 후 불어 낸 작은 방울들이 사방으로 퍼진다
+        for (let k = 0; k < 18; k++) {
+          const a = (k / 18) * Math.PI * 2 + Math.random() * 0.3;
+          const sp = RULES.whistle.radius * (1.0 + Math.random() * 0.7);
+          fx.push({ kind: "bubble", x: game.player.x, y: game.player.y, t: 0, life: 0.5 + Math.random() * 0.25, color: "#ffffff", radius: 5 + Math.random() * 8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp });
+        }
         break;
       case "boss-spawn": {
         sfx.boss();
-        const wool = game.enemies.find((x) => x.id === e.id)?.kind === "wool_giant";
-        banner = wool
-          ? { text: "양털 거인", sub: "빨간 바닥을 피하고, 머리 위 색 공을 맞혀라 · 돌진은 바위로 유인", t: 3.5 }
-          : { text: "무지개 양치기", sub: "머리 위 색 공을 맞혀라 · 보호막은 쿠션 공으로 깬다", t: 3.5 };
+        const bossKind = game.enemies.find((x) => x.id === e.id)?.kind ?? "";
+        const bossName = game.enemyDefs[bossKind]?.name ?? "보스";
+        banner = bossKind === "wool_giant"
+          ? { text: `BOSS · ${bossName}`, sub: "빨간 바닥을 피하고, 머리 위 색 공을 맞혀라 · 돌진은 블록으로 유인", t: 3.5 }
+          : { text: `BOSS · ${bossName}`, sub: "머리 위 색 공을 맞혀라 · 보호막은 쿠션 공으로 깬다", t: 3.5 };
         break;
       }
       case "elite-spawn": {
         const sub: Record<string, string> = {
           chief_jelly: "내려찍기를 피하고, 몸 색 공을 맞혀라",
-          chameleon: "혀를 피하고, 몸 색 공을 맞혀라 (색이 바뀐다)",
-          armored: "돌진을 바위로 유인해 기절시켜라",
+          chameleon: "물줄기를 피하고, 몸 색 공을 맞혀라 (색이 바뀐다)",
+          armored: "돌진을 블록으로 유인해 기절시켜라",
         };
-        banner = { text: "엘리트 등장", sub: sub[e.kind] ?? "곁에서 터뜨리면 보물 상자", t: 2.5 };
+        banner = { text: `ELITE · ${game.enemyDefs[e.kind]?.name ?? "엘리트"}`, sub: sub[e.kind] ?? "곁에서 터뜨리면 보물 상자", t: 2.5 };
         break;
       }
       case "boss-phase":
-        banner = { text: "2단계", sub: "공격이 빨라진다", t: 2 };
+        banner = { text: "PHASE 2", sub: "공격이 빨라진다", t: 2 };
         break;
       case "weak-hit":
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.45, color: "#ffcf5a", radius: 70 });
@@ -1189,7 +1210,7 @@ function handleEvents(game: Game): void {
         break;
       }
       case "shield-up":
-        banner = { text: "무지개 보호막", sub: `울타리에 튕긴 공으로 쿠션 ${e.need}개를 채워 깨라`, t: 2.5 };
+        banner = { text: "무지개 보호막", sub: `벽에 튕긴 공으로 쿠션 ${e.need}개를 채워 깨라`, t: 2.5 };
         break;
       case "shield-chip": {
         const t = game.enemies.find((x) => x.id === e.id);
@@ -1222,10 +1243,10 @@ function handleEvents(game: Game): void {
         bossDown = "";
         break;
       case "evolve":
-        banner = { text: `${weaponName(e.weapon)} 진화`, sub: "", t: 2.5 };
+        banner = { text: "EVOLVE!", sub: `${weaponName(e.weapon)} 진화`, t: 2.5 };
         break;
       case "player-revive":
-        banner = { text: "두 번째 기회", sub: "", t: 2 };
+        banner = { text: "ONE MORE!", sub: "두 번째 기회", t: 2 };
         break;
     }
   }
@@ -1293,11 +1314,11 @@ function renderHud(game: Game): void {
   else if (st.clear === "boss") {
     const boss = game.enemies.find((e) => e.rank === "boss");
     goal = boss
-      ? `보스 ${Math.ceil(Math.max(0, boss.hp))}/${boss.maxHp}`
+      ? `BOSS ${Math.ceil(Math.max(0, boss.hp))}/${boss.maxHp}`
       : game.stats.bossKilled > 0
-        ? "보스 처치!"
-        : `보스 등장까지 ${Math.max(0, Math.ceil((st.boss?.at ?? 0) - game.time))}초`;
-  } else if (st.clear === "elites") goal = `엘리트 ${game.stats.elitesKilled}/${st.elites?.length ?? 0}`;
+        ? "BOSS CLEAR!"
+        : `BOSS 등장까지 ${Math.max(0, Math.ceil((st.boss?.at ?? 0) - game.time))}초`;
+  } else if (st.clear === "elites") goal = `ELITE ${game.stats.elitesKilled}/${st.elites?.length ?? 0}`;
   else goal = `${Math.floor(Math.max(0, st.duration - game.time) / 60)}:${String(Math.floor(Math.max(0, st.duration - game.time) % 60)).padStart(2, "0")}`;
   const boss = game.enemies.find((e) => e.rank === "boss");
   const weaponTexts = game.weapons.map((w) => `${ownedName(w)} ${w.level.lv === "evo" ? "진화" : `Lv${w.level.lv}`}`);
@@ -1305,11 +1326,11 @@ function renderHud(game: Game): void {
   const hpText = `${Math.ceil(Math.max(0, p.hp))}/${p.maxHp}`;
   const lvFrac = (game.stats.xp - lvFrom) / Math.max(1, lvTo - lvFrom);
   const bossColor = boss ? PALETTE[boss.color === "rainbow" ? "yellow" : boss.color] : "";
-  const whistleText = p.whistleCd > 0 ? `휘슬 ${Math.ceil(p.whistleCd)}초` : "휘슬 준비";
+  const whistleText = p.whistleCd > 0 ? `입바람 ${Math.ceil(p.whistleCd)}초` : "입바람 준비";
   const goldText = `골드 ${Math.floor(p.gold)}`;
   if (!hudRefs || hudRefs.sig !== sig || !hud.firstChild) {
     const top = el("div", "top");
-    const hp = bar("체력", p.hp / p.maxHp, "#ff5470", hpText);
+    const hp = bar("HP", p.hp / p.maxHp, "#ff5470", hpText);
     const goalEl = el("div", "goal", goal);
     const goldEl = el("span", "", goldText);
     const chestsEl = el("span", "chests-hud", "");
@@ -1317,7 +1338,7 @@ function renderHud(game: Game): void {
     right.append(chestsEl, goldEl);
     top.append(hp.root, goalEl, right);
     const bottom = el("div", "bottom");
-    const bossBar = boss ? bar("보스", boss.hp / boss.maxHp, bossColor, "") : null;
+    const bossBar = boss ? bar("BOSS", boss.hp / boss.maxHp, bossColor, "") : null;
     if (bossBar) bottom.append(bossBar.root);
     const lv = bar(`Lv${p.level}`, lvFrac, "#7ee8ff", "");
     bottom.append(lv.root);
@@ -1341,14 +1362,14 @@ function renderHud(game: Game): void {
     document.documentElement.style.setProperty("--hud-bottom", `${Math.ceil(innerHeight - bottom.getBoundingClientRect().top)}px`);
   }
   const r = hudRefs;
-  setBar(r.hp, p.hp / p.maxHp, `체력 ${hpText}`);
+  setBar(r.hp, p.hp / p.maxHp, `HP ${hpText}`);
   setText(r.goal, goal);
   setText(r.gold, goldText);
   const heldBoss = game.held.filter((k) => k === "boss").length;
   const heldElite = game.held.length - heldBoss;
   setText(r.chests, game.held.length > 0 ? `🎁×${heldElite > 0 ? heldElite : ""}${heldBoss > 0 ? `${heldElite > 0 ? " " : ""}★보스×${heldBoss}` : ""}  ` : "");
   r.chests.classList.toggle("has-boss", heldBoss > 0);
-  if (r.boss && boss) setBar(r.boss, boss.hp / boss.maxHp, "보스 ", bossColor);
+  if (r.boss && boss) setBar(r.boss, boss.hp / boss.maxHp, "BOSS ", bossColor);
   setBar(r.lv, lvFrac, `Lv${p.level} `);
   setText(r.whistle, whistleText);
   if (game.ball && r.cur && r.next) {
@@ -1991,14 +2012,14 @@ function renderTestSave(): void {
     el("p", "small", `코인 ${save.coins} · 열린 캐릭터 ${save.unlocked.length}/${Object.keys(CHARACTERS).length} · 기록 ${save.runs}런`),
     row([
       button("세이브 초기화", () => {
-        if (confirm("세이브를 처음 상태로 되돌릴까? (올리만 열림, 코인 0, 트리·기록 비움)")) {
+        if (confirm("세이브를 처음 상태로 되돌릴까? (몽글만 열림, 코인 0, 트리·기록 비움)")) {
           testChar = "olly";
           setSave(TS.resetSave(), "초기화했다");
         }
       }, "btn ghost"),
       button("캐릭터 모두 열기", () => setSave(TS.unlockAll(save), "모두 열었다")),
     ]),
-    el("p", "small", "캐릭터 해금 (누르면 열기/잠그기, 올리는 늘 열림. 잠가도 기록이 조건을 채우면 다시 열린다)"),
+    el("p", "small", "캐릭터 해금 (누르면 열기/잠그기, 몽글은 늘 열림. 잠가도 기록이 조건을 채우면 다시 열린다)"),
     chars,
     el("p", "small", "코인"),
     row([coinInput, button("지정", apply, "btn ghost"), button("+500", () => setSave(TS.addCoins(save, 500)), "btn ghost"), button("+5000", () => setSave(TS.addCoins(save, 5000)), "btn ghost")]),

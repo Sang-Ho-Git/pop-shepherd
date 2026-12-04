@@ -17,18 +17,18 @@
     "perLevel": {
       "area": 0.08
     },
-    "note": "무기 범위 +8% / 레벨 (진화: 자석 토템)"
+    "note": "무기 범위 +8% / 레벨 (진화: 자석 막대사탕)"
   },
   "shepherd_bell": {
     "id": "shepherd_bell",
-    "name": "목동의 종",
+    "name": "딸랑 방울",
     "maxLevel": 5,
     "implemented": true,
     "perLevel": {
       "pickup": 0.2,
       "heal_find": 0.1
     },
-    "note": "줍는 거리 +20%, 우유 드롭 +10% / 레벨 (진화: 올가미)"
+    "note": "줍는 거리 +20%, 체리 드롭 +10% / 레벨 (진화: 풍선껌 채찍)"
   },
   "centrifuge": {
     "id": "centrifuge",
@@ -52,14 +52,14 @@
   },
   "thick_fleece": {
     "id": "thick_fleece",
-    "name": "튼튼한 털옷",
+    "name": "두꺼운 방울막",
     "maxLevel": 5,
     "implemented": true,
     "perLevel": {
       "max_hp": 15,
       "armor": 1
     },
-    "note": "최대 체력 +15, 방어 +1 / 레벨 (진화: 이동 울타리)"
+    "note": "최대 체력 +15, 방어 +1 / 레벨 (진화: 범퍼 방패)"
   },
   "elasticity": {
     "id": "elasticity",
@@ -69,7 +69,7 @@
     "perLevel": {
       "bounce": 1
     },
-    "note": "무기로 날린 적이 울타리에서 속도를 덜 잃고(92% 유지) 튕기는 횟수 +1 / 레벨 (진화: 킥)"
+    "note": "무기로 날린 방울이 벽에서 속도를 덜 잃고(92% 유지) 튕기는 횟수 +1 / 레벨 (진화: 킥)"
   },
   "rainbow_ink": {
     "id": "rainbow_ink",
@@ -79,7 +79,7 @@
     "perLevel": {
       "rainbow": 0.05
     },
-    "note": "짝마다 무지개 젤리가 함께 나올 확률 +5% / 레벨 (진화: 페인트 총)"
+    "note": "짝마다 무지개 방울이 함께 나올 확률 +5% / 레벨 (진화: 페인트 총)"
   },
   "guiding_star": {
     "id": "guiding_star",
@@ -94,13 +94,13 @@
   },
   "swift_hooves": {
     "id": "swift_hooves",
-    "name": "가벼운 발굽",
+    "name": "날쌘 운동화",
     "maxLevel": 5,
     "implemented": true,
     "perLevel": {
       "move_speed": 0.08
     },
-    "note": "이동 속도 +8% / 레벨 (뒤 스테이지의 빠른 양을 따돌리는 선택지) (진화: 양몰이 개)"
+    "note": "이동 속도 +8% / 레벨 (뒤 스테이지의 빠른 방울을 따돌리는 선택지) (진화: 짝꿍 방울)"
   },
   "mixing_palette": {
     "id": "mixing_palette",

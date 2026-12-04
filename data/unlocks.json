@@ -18,7 +18,7 @@
       "any": [
         { "kind": "total", "stat": "poppedEnemies", "n": 30000 }
       ],
-      "text": "적 누적 30000마리 터뜨리기"
+      "text": "방울 누적 30000마리 터뜨리기"
     }
   }
 }
