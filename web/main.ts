@@ -13,7 +13,8 @@ import { addPassive } from "../src/progression/passives.ts";
 import * as TS from "../src/progression/testsave.ts";
 import { acknowledgeRefund, browserStore, loadSave, parseSave, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
-import { conditionProgress, isCharacterUnlocked, newlyUnlocked, statValue, UNLOCKS } from "../src/progression/unlocks.ts";
+import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, statValue, UNLOCKS } from "../src/progression/unlocks.ts";
+import { hardCoins } from "../src/progression/hard.ts";
 import type { UnlockCondition } from "../src/progression/unlocks.ts";
 import { grantEvolutionChest, openChest, openHeldChest } from "../src/progression/chest.ts";
 import { buy, openShop, refreshShop, reroll } from "../src/progression/shop.ts";
@@ -55,6 +56,23 @@ let ballMode = (() => {
     return true;
   }
 })();
+/** 하드 모드 (12/4): 완주 1번에 열린다. 켜고 끈 것을 브라우저에 기억한다. 처음에는 꺼져 있다. */
+const HARD_KEY = "pop-shepherd-hard";
+let hardMode = (() => {
+  try {
+    return localStorage.getItem(HARD_KEY) === "on";
+  } catch {
+    return false;
+  }
+})();
+function setHardMode(on: boolean): void {
+  hardMode = on;
+  try {
+    localStorage.setItem(HARD_KEY, on ? "on" : "off");
+  } catch {
+    // 기억하지 못해도 이번 판에는 적용된다
+  }
+}
 function setBallMode(on: boolean): void {
   ballMode = on;
   try {
@@ -218,6 +236,9 @@ interface Run {
   seed: number;
   /** 시험 진입로(#stageN)로 시작한 판: 기록·코인에 넣지 않는다 */
   dev?: boolean;
+  /** 하드 모드로 시작한 판, 시작할 때 잠겨 있던 무기 (런 도중에는 바뀌지 않는다) */
+  hard?: boolean;
+  locked?: string[];
 }
 let run: Run | null = null;
 let g: Game | null = null;
@@ -246,10 +267,11 @@ let aimCache: Aim | null = null;
 let aimTick = 0;
 const AIM_GUIDE_SECONDS = 25;
 
-function startRun(characterId: string): void {
+function startRun(characterId: string, dev = false): void {
   // 영구 강화는 캐릭터별 트리: 이 캐릭터가 산 노드만 적용
   const meta = applyMeta(CHARACTERS[characterId]!, profileOf(save, characterId));
-  run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, seed: (Date.now() >>> 0) % 1_000_000 };
+  run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, seed: (Date.now() >>> 0) % 1_000_000, hard: !dev && hardMode && isHardUnlocked(save), locked: dev ? [] : lockedWeapons(save) };
+  // 시험 판은 하드·무기 잠금 없이 (기록에 남지 않는 연습)
   beginStage();
 }
 
@@ -294,7 +316,7 @@ function goalTime(sec: number): string {
 function beginStage(): void {
   if (!run) return;
   const id = CAMPAIGN[run.stageIndex] as string;
-  g = startStage(run.seed + run.stageIndex * 7919, run.character, id, run.carry, run.meta, true, ballMode);
+  g = startStage(run.seed + run.stageIndex * 7919, run.character, id, run.carry, run.meta, true, ballMode, { lockedWeapons: run.locked, hard: run.hard });
   missAt.clear();
   levelWait = null;
   lastPopAt = -9;
@@ -311,7 +333,7 @@ function beginStage(): void {
   hideOverlay();
   const st = stage(id);
   const goal = st.clear === "boss" ? "보스를 쓰러뜨려라" : st.clear === "elites" ? `엘리트 ${st.elites?.length ?? 0}마리를 쓰러뜨려라` : goalTime(st.duration);
-  banner = { text: `STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}`, t: 3 };
+  banner = { text: `${run.hard ? "HARD · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}`, t: 3 };
   hint = null;
   hintQueue = run.stageIndex === 0 && hintsLeft() > 0 ? [...(ballMode ? HINTS_BALL : HINTS_OLD)] : [];
   if (hintQueue.length > 0) {
@@ -413,8 +435,9 @@ function finishRun(won: boolean): void {
   // 남은 인게임 골드도 코인으로 바뀐다 (완주·실패 모두)
   const goldLeft = g.player.gold;
   const rc = runCoins(reached, run.popped, goldLeft);
-  const coins = rc.total;
+  const coins = run.hard ? hardCoins(rc.total) : rc.total;
   let fresh: string[] = [];
+  let extras: { weapons: string[]; hard: boolean } = { weapons: [], hard: false };
   if (!run.dev) {
     const before = save;
     save = recordRun(save, {
@@ -426,23 +449,27 @@ function finishRun(won: boolean): void {
       cushionPops: run.cushionPops,
       threeCushions: run.threeCushions,
       maxChain: run.bestChain,
+      hard: run.hard,
     });
     writeSave(store, save);
     fresh = newlyUnlocked(before, save);
+    extras = newlyUnlockedExtras(before, save);
   }
   screen = "result";
   const played = run.character;
   const name = CHAR_NAME[played] ?? played;
   show([
-    el("p", "eyebrow", won ? "ALL CLEAR · 런 완주" : `STAGE ${run.stageIndex + 1}에서 쓰러짐`),
+    el("p", "eyebrow", `${run.hard ? "HARD · " : ""}${won ? "ALL CLEAR · 런 완주" : `STAGE ${run.stageIndex + 1}에서 쓰러짐`}`),
     el("h1", "", won ? "방울 나라를 지켰다!" : "GAME OVER"),
     el("p", "lede", `${name} · Lv${g.player.level} · 클리어 ${reached}/${CAMPAIGN.length} · 터뜨린 방울 ${run.popped}`),
     el("p", "small", `가장 긴 연쇄 ${run.bestChain}${g.ball ? ` · 쿠션 팝 ${run.cushionPops} · 3쿠션 이상 ${run.threeCushions}` : ""}`),
     // 코인 줄은 짧게, 내역은 따로 (폰에서 "보유"가 두 줄로 갈라지던 것)
     el("p", "coins", run.dev ? "시험 판이라 기록과 코인에 넣지 않았다" : `코인 +${coins}`),
     // 코인 내역: 스테이지 보상(뒤 스테이지일수록 큼) · 완주 보너스 · 남은 골드(깊이 간 만큼 비율이 오름)
-    ...(run.dev ? [] : [el("p", "small", [`스테이지 ${rc.fromStages}`, ...(rc.fromWin > 0 ? [`완주 ${rc.fromWin}`] : []), ...(rc.fromPops > 0 ? [`터뜨린 방울 ${rc.fromPops}`] : []), ...(rc.fromGold > 0 ? [`남은 골드 ${Math.floor(goldLeft)} → ${rc.fromGold}`] : []), `보유 ${save.coins}`].join(" · "))]),
+    ...(run.dev ? [] : [el("p", "small", [`스테이지 ${rc.fromStages}`, ...(rc.fromWin > 0 ? [`완주 ${rc.fromWin}`] : []), ...(rc.fromPops > 0 ? [`터뜨린 방울 ${rc.fromPops}`] : []), ...(rc.fromGold > 0 ? [`남은 골드 ${Math.floor(goldLeft)} → ${rc.fromGold}`] : []), ...(run.hard ? [`하드 ×${RULES.hard.coinMul}`] : []), `보유 ${save.coins}`].join(" · "))]),
     ...fresh.map((id) => el("p", "unlock-new", `새로 열림: ${CHAR_NAME[id] ?? id}`)),
+    ...extras.weapons.map((id) => el("p", "unlock-new", `새 무기: ${weaponName(id)}`)),
+    ...(extras.hard ? [el("p", "unlock-new", "HARD MODE 열림 · 제목 화면에서 켠다")] : []),
     row([button(`${name} 영구 강화${affordable(played) > 0 ? ` · ${affordable(played)}개 살 수 있음` : ""}`, () => renderMeta(played)), button(fresh.length > 0 ? "캐릭터 고르기" : "다시 하기", () => renderSelect(), "btn ghost")]),
   ]);
   run = null;
@@ -496,10 +523,20 @@ function renderTitle(): void {
           setMuted(!isMuted());
           renderTitle();
         }, "btn ghost toggle"),
+        // 하드 모드: 완주 전에는 버튼 대신 아래에 조건을 적는다
+        ...(isHardUnlocked(save)
+          ? [button(`하드 모드: ${hardMode ? "켜짐" : "꺼짐"}`, () => {
+              setHardMode(!hardMode);
+              renderTitle();
+            }, "btn ghost toggle")]
+          : []),
       ]),
+      el("p", "small", isHardUnlocked(save)
+        ? hardMode ? `HARD MODE · 방울 체력 ×${RULES.hard.enemyHpMul}, 받는 피해 ×${RULES.hard.contactMul}, 코인 ×${RULES.hard.coinMul}` : "하드 모드를 켜면 방울이 더 단단하고 아프지만 코인을 더 받는다."
+        : `🔒 하드 모드 · ${UNLOCKS.hard?.text ?? ""}하면 열린다`),
       el("p", "small", ballMode ? COARSE ? "색 공 규칙: 톡 치면 그곳으로 던진다. 같은 색 무리에 맞혀 3마리를 채우면 터진다." : "색 공 규칙: 마우스로 조준하고 클릭으로 던진다. 같은 색 무리에 맞혀 3마리를 채우면 터진다." : "기존 규칙: 날아간 적이 같은 색에 세게 부딪혀야 터진다."),
       ...refundNotice(),
-      el("p", "small", `기록: ${save.runs}런 · 완주 ${save.wins} · 최고 ${save.bestStage}스테이지`),
+      el("p", "small", `기록: ${save.runs}런 · 완주 ${save.wins} · 최고 ${save.bestStage}스테이지${save.hardBest > 0 ? ` · 하드 완주 ${save.hardWins} · 하드 최고 ${save.hardBest}스테이지` : ""}`),
       el("p", "small", `영구 강화 · ${CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id)).map((id) => `${CHAR_NAME[id] ?? id} ${Math.round(treeProgress(save, id) * 100)}%`).join(" · ")}`),
       // 터치 화면이면 손가락 조작을 알려 준다 (폰에서 WASD·마우스 안내가 나오던 것)
       el("p", "small keys", COARSE
@@ -518,6 +555,7 @@ const STAT_LABEL: Record<string, string> = {
   poppedEnemies: "터뜨린 방울",
   maxChain: "연쇄",
   runs: "판",
+  wins: "완주",
 };
 function conditionText(c: UnlockCondition): string {
   const v = Math.min(c.n, statValue(save, c.kind, c.stat));
@@ -534,7 +572,7 @@ function renderSelect(): void {
       const s = ch.stats;
       b.append(el("strong", "", `${open ? "" : "🔒 "}${CHAR_NAME[id] ?? id}`), el("span", "weapon", `전용 무기 · ${weaponName(ch.startWeapon)} (시작)`), el("span", "", CHAR_BLURB[id] ?? ""));
       // 얻을 수 있는 무기 풀: 슬롯 4칸에 이 6종 중에서 고른다
-      if (ch.weaponPool) b.append(el("span", "pool", `무기 풀 · ${ch.weaponPool.filter((w) => w !== ch.startWeapon).map(weaponName).join(" · ")}`));
+      if (ch.weaponPool) b.append(el("span", "pool", `무기 풀 · ${ch.weaponPool.filter((w) => w !== ch.startWeapon).map((w) => `${isWeaponUnlocked(save, w) ? "" : "🔒"}${weaponName(w)}`).join(" · ")}`));
       b.append(el("span", "stats", `체력 ${s.max_hp} · 방어 ${s.armor} · 속도 ${Math.round(s.move_speed * 100)}%`));
       const extra = statExtras(s);
       if (extra) b.append(el("span", "stats", extra));
@@ -559,10 +597,17 @@ function renderSelect(): void {
     "chars",
   );
   const locked = CHAR_ORDER.filter((id) => CHARACTERS[id] && !isCharacterUnlocked(save, id)).length;
+  // 잠긴 무기와 열리는 조건 (진행이 많은 조건부터)
+  const lockedW = lockedWeapons(save).map((id) => {
+    const rule = UNLOCKS.weapons![id]!;
+    const sorted = [...rule.any].sort((x, y) => conditionProgress(save, y) - conditionProgress(save, x));
+    return el("p", "small", `🔒 ${weaponName(id)} · ${rule.text} · ${sorted.map(conditionText).join(" · ")}`);
+  });
   show([
-    el("p", "eyebrow", "캐릭터"),
+    el("p", "eyebrow", hardMode && isHardUnlocked(save) ? "캐릭터 · HARD MODE" : "캐릭터"),
     el("h2", "", "누구로 터뜨릴까"),
     cards,
+    ...lockedW,
     ...(locked > 0 ? [el("p", "small", "잠긴 캐릭터는 런 기록으로 열린다. 스테이지 시험에서는 모든 캐릭터를 써 볼 수 있다 (기록에 남지 않음).")] : []),
     row([button("뒤로", () => renderTitle(), "btn ghost")]),
   ]);
@@ -2052,7 +2097,7 @@ function renderTestSave(): void {
 /** 시험 판 시작: n번째 스테이지부터 */
 function devBegin(characterId: string, n: number): void {
   n = Math.min(CAMPAIGN.length, Math.max(1, n));
-  startRun(characterId);
+  startRun(characterId, true);
   if (!run) return;
   run.dev = true;
   if (n === 1) return;

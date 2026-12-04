@@ -23,8 +23,8 @@ export type RunTotals = RunStats & { reached: number };
 export const RUN_STAT_KEYS = ["poppedEnemies", "cushionPops", "threeCushions", "maxChain"] as const satisfies readonly (keyof RunStats)[];
 
 /** 조건에 쓸 수 있는 기록: 런 기록 + 클리어 스테이지(reached), 런 수(runs) */
-export type UnlockStat = keyof RunStats | "reached" | "runs";
-export const UNLOCK_STATS: readonly UnlockStat[] = [...RUN_STAT_KEYS, "reached", "runs"];
+export type UnlockStat = keyof RunStats | "reached" | "runs" | "wins";
+export const UNLOCK_STATS: readonly UnlockStat[] = [...RUN_STAT_KEYS, "reached", "runs", "wins"];
 
 export interface UnlockCondition {
   /** best: 한 판 최고 기록, total: 모든 판 누적 */
@@ -41,6 +41,10 @@ export interface UnlockRule {
 export interface UnlockData {
   start: string[];
   characters: Record<string, UnlockRule>;
+  /** 무기 해금 (12/4): 여기 적힌 무기는 조건을 채우기 전에는 새 무기로 나오지 않는다. 적히지 않은 무기는 처음부터 열려 있다 */
+  weapons?: Record<string, UnlockRule>;
+  /** 하드 모드 해금 */
+  hard?: UnlockRule;
 }
 export const UNLOCKS = unlocksJson as UnlockData;
 
@@ -53,6 +57,7 @@ export function emptyTotals(): RunTotals {
 
 /** 세이브에서 조건 하나의 현재 값 */
 export function statValue(save: SaveData, kind: UnlockCondition["kind"], stat: UnlockStat): number {
+  if (stat === "wins") return save.wins;
   if (stat === "runs") return save.runs; // 한 판 최고 런 수는 뜻이 없으니 best도 누적으로 본다
   if (stat === "reached") return kind === "best" ? save.bestStage : save.totals.reached;
   return kind === "best" ? save.bests[stat] : save.totals[stat];
@@ -103,4 +108,32 @@ export function isCharacterUnlocked(save: SaveData, id: string): boolean {
 /** 런 기록 전후로 새로 열린 캐릭터 */
 export function newlyUnlocked(before: SaveData, after: SaveData): string[] {
   return after.unlocked.filter((id) => !before.unlocked.includes(id));
+}
+
+/* ───────── 무기 해금·하드 모드 (12/4) ─────────
+ * 캐릭터와 달리 세이브에 목록을 따로 두지 않는다: 기록(누적·최고)은 줄지 않으므로 그때그때 조건으로 판정해도 다시 잠기지 않는다.
+ */
+
+function ruleMet(save: SaveData, rule: UnlockRule | undefined): boolean {
+  return !rule || rule.any.some((c) => conditionMet(save, c));
+}
+
+export function isWeaponUnlocked(save: SaveData, weaponId: string): boolean {
+  return ruleMet(save, UNLOCKS.weapons?.[weaponId]);
+}
+
+/** 아직 잠긴 무기 id (게임 설정의 lockedWeapons로 넘긴다) */
+export function lockedWeapons(save: SaveData): string[] {
+  return Object.keys(UNLOCKS.weapons ?? {}).filter((id) => !isWeaponUnlocked(save, id));
+}
+
+export function isHardUnlocked(save: SaveData): boolean {
+  return ruleMet(save, UNLOCKS.hard);
+}
+
+/** 런 기록 전후로 새로 열린 무기와 하드 모드 */
+export function newlyUnlockedExtras(before: SaveData, after: SaveData): { weapons: string[]; hard: boolean } {
+  const was = lockedWeapons(before);
+  const now = lockedWeapons(after);
+  return { weapons: was.filter((id) => !now.includes(id)), hard: !isHardUnlocked(before) && isHardUnlocked(after) };
 }

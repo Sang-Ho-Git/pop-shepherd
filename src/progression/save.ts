@@ -74,6 +74,9 @@ export interface SaveData {
   runs: number;
   wins: number;
   bestStage: number;
+  /** 하드 모드 완주 수, 하드 모드에서 가장 멀리 클리어한 스테이지 (12/4, 없던 세이브는 0) */
+  hardWins: number;
+  hardBest: number;
   characters: Record<string, CharacterRecord>;
   /** 열린 캐릭터 (src/progression/unlocks.ts) */
   unlocked: string[];
@@ -89,10 +92,12 @@ export interface RunResult extends Partial<RunStats> {
   reached: number;
   won: boolean;
   coins: number;
+  /** 하드 모드로 한 판 */
+  hard?: boolean;
 }
 
 export function newSave(): SaveData {
-  const s: SaveData = { version: SAVE_VERSION, coins: 0, meta: {}, metaRefund: 0, runs: 0, wins: 0, bestStage: 0, characters: {}, unlocked: [], totals: emptyTotals(), bests: emptyRunStats() };
+  const s: SaveData = { version: SAVE_VERSION, coins: 0, meta: {}, metaRefund: 0, runs: 0, wins: 0, bestStage: 0, hardWins: 0, hardBest: 0, characters: {}, unlocked: [], totals: emptyTotals(), bests: emptyRunStats() };
   return { ...s, unlocked: refreshUnlocks(s) };
 }
 
@@ -114,6 +119,8 @@ export function recordRun(save: SaveData, r: RunResult): SaveData {
     runs: save.runs + 1,
     wins: save.wins + (r.won ? 1 : 0),
     bestStage: Math.max(save.bestStage, r.reached),
+    hardWins: save.hardWins + (r.hard && r.won ? 1 : 0),
+    hardBest: r.hard ? Math.max(save.hardBest, r.reached) : save.hardBest,
     characters: {
       ...save.characters,
       [r.character]: { runs: prev.runs + 1, wins: prev.wins + (r.won ? 1 : 0), bestStage: Math.max(prev.bestStage, r.reached) },
@@ -255,6 +262,8 @@ export function parseSave(text: string): ParseResult {
     runs: count(o.runs),
     wins: count(o.wins),
     bestStage: Math.min(CAMPAIGN.length, count(o.bestStage)),
+    hardWins: count(o.hardWins),
+    hardBest: Math.min(CAMPAIGN.length, count(o.hardBest)),
     characters,
     unlocked: Array.isArray(o.unlocked) ? o.unlocked.filter((x): x is string => typeof x === "string") : [],
     totals: { ...readStats(o.totals), reached: count(record(o.totals).reached) },

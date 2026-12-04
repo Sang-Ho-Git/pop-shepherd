@@ -9,6 +9,7 @@ import type { CampaignReport } from "../src/sim/campaign.ts";
 import { CAMPAIGN } from "../src/data/index.ts";
 import { profileForCoins } from "../src/progression/meta.ts";
 import { VARIANTS } from "./variants.ts";
+import { UNLOCKS } from "../src/progression/unlocks.ts";
 
 function arg(name: string, fallback: string): string {
   const i = process.argv.indexOf(`--${name}`);
@@ -26,13 +27,16 @@ const metaCoins = Number(arg("meta-coins", "0"));
 const metaFor = (ch: string) => (metaCoins > 0 ? profileForCoins(metaCoins, ch) : undefined);
 const shop = !process.argv.includes("--no-shop");
 const ballMode = process.argv.includes("--ball");
+/** --hard 하드 모드, --locked 무기 해금 전 상태(해금 규칙이 있는 무기를 전부 잠근다) */
+const hard = process.argv.includes("--hard");
+const locked = process.argv.includes("--locked") ? Object.keys(UNLOCKS.weapons ?? {}) : undefined;
 const pct = (n: number): string => `${Math.round(n * 100)}%`.padStart(4);
 
 for (const ch of chars) {
   const meta = metaFor(ch);
   if (meta) console.log(`영구 강화 ${ch} (코인 ${metaCoins}): ${Object.entries(meta).map(([k, v]) => `${k}${v}`).join(" ")}`);
   const reps: CampaignReport[] = [];
-  for (let i = 0; i < seeds; i++) reps.push(runCampaign(seedStart + i, ch, CAMPAIGN, { meta, shop, ballMode }));
+  for (let i = 0; i < seeds; i++) reps.push(runCampaign(seedStart + i, ch, CAMPAIGN, { meta, shop, ballMode, hard, lockedWeapons: locked }));
   const buys = reps.reduce((a, r) => a + r.stages.reduce((x, st) => x + st.bought.length, 0), 0) / seeds;
   const evos = reps.reduce((a, r) => a + r.stages.reduce((x, st) => x + st.evolutions, 0), 0) / seeds;
   const coins = reps.reduce((a, r) => a + r.coins, 0) / seeds;

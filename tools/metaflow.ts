@@ -268,6 +268,8 @@ async function legacy(): Promise<void> {
     unlocked: ["olly", "shepherd", "cue"],
     totals: { poppedEnemies: 5000, cushionPops: 40, threeCushions: 2, maxChain: 8, reached: 15 },
     bests: { poppedEnemies: 2500, cushionPops: 20, threeCushions: 1, maxChain: 8 },
+    hardWins: 0,
+    hardBest: 0,
   };
   const refund = 80 + 110 + 80 + 65; // sturdy 2 + strength 1 + thrift 1 (버전 1 비용표)
   const { ctx, p } = await open("");

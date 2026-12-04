@@ -28,6 +28,8 @@ export interface GameConfig {
   ballMode?: boolean;
   /** 화면용: 레벨업·상자 선택을 사람에게 맡긴다 */
   manualChoices?: boolean;
+  /** 아직 해금하지 않은 무기 (새 무기 후보에서 뺀다) */
+  lockedWeapons?: string[];
 }
 
 export function createGame(cfg: GameConfig): Game {
@@ -75,6 +77,7 @@ export function createGame(cfg: GameConfig): Game {
     view: { w: RULES.view.w, h: RULES.view.h },
     wind: { dx: 0, dy: 0, t: 0, cd: cfg.stage?.wind?.every ?? 0 },
     ballMode: cfg.ballMode ?? false,
+    lockedWeapons: cfg.lockedWeapons ?? [],
     ball: null,
     balls: [],
     golds: [],

@@ -51,7 +51,7 @@ export function candidates(g: Game): Record<"weaponUp" | "newWeapon" | "passiveU
     newWeapon:
       g.weapons.length < RULES.cards.weaponSlots
         ? Object.values(WEAPONS)
-            .filter((d) => d.implemented && !owned.has(d.id) && weaponAllowed(p.charId, d))
+            .filter((d) => d.implemented && !owned.has(d.id) && weaponAllowed(p.charId, d) && !g.lockedWeapons.includes(d.id))
             .map((d) => ({ kind: "newWeapon", id: d.id }) as Card)
         : [],
     passiveUp: Object.entries(p.passives)

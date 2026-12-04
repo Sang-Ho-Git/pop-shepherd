@@ -594,6 +594,8 @@ export interface Game {
   wind: { dx: number; dy: number; t: number; cd: number };
   /** 색 공 규칙 (실험). 켜져 있으면 ball이 있다 */
   ballMode: boolean;
+  /** 아직 해금하지 않은 무기 id: 카드·상자·상점에 새 무기로 나오지 않는다 (시뮬 기본은 빈 목록) */
+  lockedWeapons: string[];
   ball: { current: MatchColor; next: MatchColor; cd: number } | null;
   /** 날아가는 색 공 */
   /** 굴러가는 색 공. bounces = 거친 쿠션 수, lastHit = 마지막으로 맞고 튕긴 적 (바로 또 맞지 않게) */

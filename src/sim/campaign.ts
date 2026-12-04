@@ -8,6 +8,7 @@ import { settleChests } from "../progression/chest.ts";
 import { CAMPAIGN, character, ENEMIES, stage, weapon } from "../data/index.ts";
 import { recomputeStats } from "../progression/passives.ts";
 import { makeWeapon } from "../weapons/weapons.ts";
+import { hardStage } from "../progression/hard.ts";
 import { botInput } from "./bot.ts";
 
 /** 스테이지 사이에 이어지는 성장 상태 */
@@ -99,6 +100,10 @@ export interface CampaignReport {
 }
 
 export interface CampaignOptions {
+  /** 잠긴 무기 id (해금 전 상태로 돌려 보기) */
+  lockedWeapons?: string[];
+  /** 하드 모드 */
+  hard?: boolean;
   /** 영구 강화 (기본: 없음) */
   meta?: MetaProfile;
   /** 정비 상점을 쓰는지 (기본 true) */
@@ -126,13 +131,16 @@ export function startStage(
   manual = false,
   /** 색 공 규칙 (실험) */
   ballMode = false,
+  /** 잠긴 무기(해금 전), 하드 모드 */
+  extra: { lockedWeapons?: string[]; hard?: boolean } = {},
 ): Game {
   const startLv = meta?.specials.startWeaponLevel ?? 1;
   const g = createGame({
     seed,
     character: meta?.character ?? character(characterId),
     enemyDefs: ENEMIES,
-    stage: stage(stageId),
+    stage: extra.hard ? hardStage(stage(stageId)) : stage(stageId),
+    lockedWeapons: extra.lockedWeapons,
     weapons: (carry?.weapons ?? [{ id: startWeapon(characterId), lv: startLv, branch: null }]).map((w) => makeWeapon(weapon(w.id), w.lv, w.branch)),
     leveling: true,
     manualChoices: manual,
@@ -176,7 +184,7 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
   let carry: Carry | null = null;
   const meta = opts.meta ? applyMeta(character(characterId), opts.meta) : null;
   for (const [i, id] of stages.entries()) {
-    const g = startStage(seed * 100 + i, characterId, id, carry, meta, false, opts.ballMode ?? false);
+    const g = startStage(seed * 100 + i, characterId, id, carry, meta, false, opts.ballMode ?? false, { lockedWeapons: opts.lockedWeapons, hard: opts.hard });
     const goldStart = g.player.gold;
     const revivesStart = g.player.revives;
     const hpStart = g.player.hp / g.player.maxHp;
