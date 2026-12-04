@@ -1,13 +1,14 @@
 /**
  * 실시간 점검: 웹 빌드(dist/pop-shepherd.html)를 실제 브라우저에서 자동 플레이(#auto)로 돌리며 오류·멈춤·프레임 저하를 찾는다.
- *   node tools/realtime.mjs --runs auto-cue,auto-olly-s15 --out <폴더> [--minutes 40] [--phone]
+ *   node tools/realtime.mjs --runs auto-cue,auto-olly-s15 --out <폴더> [--minutes 40] [--phone] [--save 세이브.json] [--hard]
+ *   --save: 그 세이브로 시작한다 (없으면 새 세이브: 무기 3종이 잠긴 첫 판 상태). --hard: 하드 모드를 켠다 (세이브에 완주 기록이 있어야 걸린다)
  * 각 런은 따로 탭을 연다. 5초마다 window.__pop 을 읽어 기록하고, 이상하면 스크린샷을 남긴다.
  * 결과: <폴더>/<런>.json (상태 기록·로그·문제 목록), 문제 스크린샷.
  */
 import { createRequire } from "node:module";
 // 플레이라이트는 전역에 설치된 것을 쓴다 (프로젝트 의존성에 넣지 않음)
 const { chromium, devices } = createRequire(import.meta.url)("playwright");
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const arg = (k, d) => {
@@ -19,6 +20,8 @@ const out = arg("out", "realtime-out");
 const minutes = Number(arg("minutes", "45"));
 // --phone: 휴대폰 세로 화면 (iPhone 13)으로 연다
 const phone = process.argv.includes("--phone");
+const saveText = arg("save", "") ? readFileSync(arg("save", ""), "utf8") : null;
+const hard = process.argv.includes("--hard");
 const page = fileURLToPath(new URL("../dist/pop-shepherd.html", import.meta.url));
 mkdirSync(out, { recursive: true });
 
@@ -41,6 +44,10 @@ async function one(hash) {
   p.on("console", (m) => {
     if (m.type() === "error" || m.type() === "warning") issues.push({ t: Date.now(), kind: `console-${m.type()}`, msg: m.text() });
   });
+  await p.addInitScript(([save, h]) => {
+    if (save) localStorage.setItem("pop-shepherd-save-v1", save);
+    if (h) localStorage.setItem("pop-shepherd-hard", "on");
+  }, [saveText, hard]);
   await p.goto(`file://${page}#${hash}`);
   const start = Date.now();
   let lastTime = -1;

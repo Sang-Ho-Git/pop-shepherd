@@ -47,15 +47,9 @@ const hud = $<HTMLDivElement>("hud");
 const store = browserStore("pop-shepherd-save-v1");
 let save: SaveData = loadSave(store);
 
-/** 색 공 규칙 (실험): 브라우저에 기억한다. 처음에는 켜져 있다. */
-const BALL_KEY = "pop-shepherd-ballmode";
-let ballMode = (() => {
-  try {
-    return localStorage.getItem(BALL_KEY) !== "off";
-  } catch {
-    return true;
-  }
-})();
+/** 색 공 던지기 규칙만 남겼다 (12/4: 옛 규칙 "무기로만 날리기"와 켜고 끄는 버튼을 뺐다). 엔진의 ballMode 옵션은 테스트·시뮬용으로 남아 있다 */
+const ballMode = true;
+
 /** 하드 모드 (12/4): 완주 1번에 열린다. 켜고 끈 것을 브라우저에 기억한다. 처음에는 꺼져 있다. */
 const HARD_KEY = "pop-shepherd-hard";
 let hardMode = (() => {
@@ -69,14 +63,6 @@ function setHardMode(on: boolean): void {
   hardMode = on;
   try {
     localStorage.setItem(HARD_KEY, on ? "on" : "off");
-  } catch {
-    // 기억하지 못해도 이번 판에는 적용된다
-  }
-}
-function setBallMode(on: boolean): void {
-  ballMode = on;
-  try {
-    localStorage.setItem(BALL_KEY, on ? "on" : "off");
   } catch {
     // 기억하지 못해도 이번 판에는 적용된다
   }
@@ -290,11 +276,6 @@ const HINTS_BALL: [number, string][] = [
   [38, "쿠션을 거쳐 터뜨리면 보너스: 1쿠션 +30%, 2쿠션 +60%, 3쿠션 이상 +120%. 조준선이 꺾이는 길을 보여 준다"],
   [46, "터질 때 나오는 충격파가 옆 무리를 날려 연쇄가 된다. Space는 입바람 (주변 방울을 후 불어 밀어낸다)"],
 ];
-const HINTS_OLD: [number, string][] = [
-  [1, "무기가 자동으로 방울을 날린다. 날아간 방울이 같은 색에 세게 부딪혀 3마리가 되면 터진다"],
-  [9, "천천히 닿거나 걸어와 붙은 무리는 터지지 않는다. 다음 한 방을 기다리는 짝이다"],
-  [18, "Space는 입바람: 주변 방울을 한 번에 불어 밀어낸다 (재사용 60초)"],
-];
 const HINT_KEY = "pop-shepherd-hints-seen";
 function hintsLeft(): number {
   try {
@@ -335,7 +316,7 @@ function beginStage(): void {
   const goal = st.clear === "boss" ? "보스를 쓰러뜨려라" : st.clear === "elites" ? `엘리트 ${st.elites?.length ?? 0}마리를 쓰러뜨려라` : goalTime(st.duration);
   banner = { text: `${run.hard ? "HARD · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}`, t: 3 };
   hint = null;
-  hintQueue = run.stageIndex === 0 && hintsLeft() > 0 ? [...(ballMode ? HINTS_BALL : HINTS_OLD)] : [];
+  hintQueue = run.stageIndex === 0 && hintsLeft() > 0 ? [...HINTS_BALL] : [];
   if (hintQueue.length > 0) {
     try {
       localStorage.setItem(HINT_KEY, String(4 - hintsLeft()));
@@ -515,10 +496,6 @@ function renderTitle(): void {
       el("p", "lede", "같은 색 방울 셋이 모이면 팡! 날리고, 모으고, 연쇄로 방울 나라의 밤을 버텨라."),
       row([button("시작", () => renderSelect()), button("영구 강화", () => renderMeta(), "btn ghost"), button("스테이지 시험", () => renderDevPick(), "btn ghost"), button("테스트 설정", () => renderTestSave(), "btn ghost")]),
       row([
-        button(`색 공 던지기 규칙: ${ballMode ? "켜짐" : "꺼짐"}`, () => {
-          setBallMode(!ballMode);
-          renderTitle();
-        }, "btn ghost toggle"),
         button(`소리: ${isMuted() ? "꺼짐" : "켜짐"} (M)`, () => {
           setMuted(!isMuted());
           renderTitle();
@@ -534,14 +511,14 @@ function renderTitle(): void {
       el("p", "small", isHardUnlocked(save)
         ? hardMode ? `HARD MODE · 방울 체력 ×${RULES.hard.enemyHpMul}, 받는 피해 ×${RULES.hard.contactMul}, 코인 ×${RULES.hard.coinMul}` : "하드 모드를 켜면 방울이 더 단단하고 아프지만 코인을 더 받는다."
         : `🔒 하드 모드 · ${UNLOCKS.hard?.text ?? ""}하면 열린다`),
-      el("p", "small", ballMode ? COARSE ? "색 공 규칙: 톡 치면 그곳으로 던진다. 같은 색 무리에 맞혀 3마리를 채우면 터진다." : "색 공 규칙: 마우스로 조준하고 클릭으로 던진다. 같은 색 무리에 맞혀 3마리를 채우면 터진다." : "기존 규칙: 날아간 적이 같은 색에 세게 부딪혀야 터진다."),
+      el("p", "small", COARSE ? "톡 치면 그곳으로 색 공을 던진다. 같은 색 무리에 맞혀 3마리를 채우면 터진다." : "마우스로 조준하고 클릭으로 색 공을 던진다. 같은 색 무리에 맞혀 3마리를 채우면 터진다."),
       ...refundNotice(),
       el("p", "small", `기록: ${save.runs}런 · 완주 ${save.wins} · 최고 ${save.bestStage}스테이지${save.hardBest > 0 ? ` · 하드 완주 ${save.hardWins} · 하드 최고 ${save.hardBest}스테이지` : ""}`),
       el("p", "small", `영구 강화 · ${CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id)).map((id) => `${CHAR_NAME[id] ?? id} ${Math.round(treeProgress(save, id) * 100)}%`).join(" · ")}`),
       // 터치 화면이면 손가락 조작을 알려 준다 (폰에서 WASD·마우스 안내가 나오던 것)
       el("p", "small keys", COARSE
-        ? `이동 누르고 끌기 · ${ballMode ? "던지기 톡 · 공 바꾸기 '바꾸기' 버튼 · " : ""}입바람 '후!' 버튼`
-        : `이동 WASD/방향키 · ${ballMode ? "조준 마우스 · 던지기 클릭 · 공 바꾸기 오른쪽 클릭/Q · " : ""}입바람 Space · 일시정지 Esc · 카드 1/2/3`),
+        ? "이동 누르고 끌기 · 던지기 톡 · 공 바꾸기 '바꾸기' 버튼 · 입바람 '후!' 버튼"
+        : "이동 WASD/방향키 · 조준 마우스 · 던지기 클릭 · 공 바꾸기 오른쪽 클릭/Q · 입바람 Space · 일시정지 Esc · 카드 1/2/3"),
     ],
     "panel title",
   );
@@ -1107,11 +1084,19 @@ function handleEvents(game: Game): void {
         }
         break;
       case "whistle": {
-        // 입바람(코드 이름 whistle)은 밀기 전용: 퍼지는 보랏빛 고리 (팝 충격파와 구별). 날아간 적은 회색 꼬리
+        // 입바람(코드 이름 whistle)은 밀기 전용: 하늘색 고리와 퍼지는 물방울, "후-" 소리 (팝 충격파와 구별). 날아간 적은 회색 꼬리.
+        // 12/4: 아래쪽에 같은 case가 하나 더 있어 소리와 물방울이 한 번도 나오지 않던 것을 합쳤다
         const p = game.player;
         const rad = RULES.whistle.radius * p.stats.area;
-        fx.push({ kind: "ring", x: p.x, y: p.y, t: 0, life: 0.5, color: "#b9a4ff", radius: rad });
-        fx.push({ kind: "ring", x: p.x, y: p.y, t: 0, life: 0.35, color: "#d8ccff", radius: rad * 0.6 });
+        sfx.whistle();
+        fx.push({ kind: "ring", x: p.x, y: p.y, t: 0, life: 0.5, color: "#bfefff", radius: rad });
+        fx.push({ kind: "ring", x: p.x, y: p.y, t: 0, life: 0.35, color: "#e4f7ff", radius: rad * 0.6 });
+        // 입바람: 후 불어 낸 작은 방울들이 사방으로 퍼진다
+        for (let k = 0; k < 18; k++) {
+          const a = (k / 18) * Math.PI * 2 + Math.random() * 0.3;
+          const sp = RULES.whistle.radius * (1.0 + Math.random() * 0.7);
+          fx.push({ kind: "bubble", x: game.player.x, y: game.player.y, t: 0, life: 0.5 + Math.random() * 0.25, color: "#ffffff", radius: 5 + Math.random() * 8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp });
+        }
         break;
       }
       case "player-hit":
@@ -1207,16 +1192,6 @@ function handleEvents(game: Game): void {
       case "ball-stick":
         sfx.stick();
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.3, color: "#fff3c4", radius: 30 });
-        break;
-      case "whistle":
-        sfx.whistle();
-        fx.push({ kind: "ring", x: game.player.x, y: game.player.y, t: 0, life: 0.5, color: "#bfefff", radius: RULES.whistle.radius });
-        // 입바람: 후 불어 낸 작은 방울들이 사방으로 퍼진다
-        for (let k = 0; k < 18; k++) {
-          const a = (k / 18) * Math.PI * 2 + Math.random() * 0.3;
-          const sp = RULES.whistle.radius * (1.0 + Math.random() * 0.7);
-          fx.push({ kind: "bubble", x: game.player.x, y: game.player.y, t: 0, life: 0.5 + Math.random() * 0.25, color: "#ffffff", radius: 5 + Math.random() * 8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp });
-        }
         break;
       case "boss-spawn": {
         sfx.boss();
