@@ -1,5 +1,5 @@
 {
-  "_note": "캐릭터 해금 (src/progression/unlocks.ts). start는 처음부터 열림, 나머지는 any 중 하나를 채우면 열린다. kind best = 한 판 최고, total = 모든 판 누적. 근거와 측정: docs/2026-11-24-해금.md, 11/24 기본 난이도 재조정은 docs/2026-11-24-영구강화.md (첫 판에 스테이지 11~15까지 가는 일이 많아 '스테이지 N 클리어'는 팔레에 너무 일찍 열림)",
+  "_note": "캐릭터 해금 (src/progression/unlocks.ts). start는 처음부터 열림, 나머지는 any 중 하나를 채우면 열린다. kind best = 한 판 최고, total = 모든 판 누적. 근거와 측정: docs/2026-11-24-해금.md, 11/24 기본 난이도 재조정은 docs/2026-11-24-영구강화.md (첫 판에 스테이지 11~15까지 가는 일이 많아 '스테이지 N 클리어'는 알록(pale)에 너무 일찍 열림)",
   "start": ["olly"],
   "characters": {
     "shepherd": {

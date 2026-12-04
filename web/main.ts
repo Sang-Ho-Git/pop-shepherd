@@ -151,13 +151,13 @@ function weaponName(id: string): string {
   return WEAPONS[id]?.name ?? id;
 }
 
-/** 갈래 이름 (Lv4 효과 설명의 앞부분: "양떼: 끌어온 적끼리 …" → "양떼") */
+/** 갈래 이름 (Lv4 효과 설명의 앞부분: "껌딱지: 끌어온 방울끼리 …" → "껌딱지") */
 function branchName(id: string, branch: string): string {
   const def = WEAPONS[id];
   return def ? (weaponLevel(def, BRANCH_LEVEL, branch).note.split(":")[0] ?? branch) : branch;
 }
 
-/** 가진 무기의 이름: 갈래를 골랐으면 갈래 이름을 붙인다 ("올가미 채찍 · 양떼") */
+/** 가진 무기의 이름: 갈래를 골랐으면 갈래 이름을 붙인다 ("풍선껌 채찍 · 껌딱지") */
 function ownedName(w: { def: { id: string }; level: { branch: string | null } }): string {
   return w.level.branch ? `${weaponName(w.def.id)} · ${branchName(w.def.id, w.level.branch)}` : weaponName(w.def.id);
 }
@@ -894,7 +894,7 @@ addEventListener("pointerup", (e) => {
   if (e.pointerType === "mouse" && e.button === 0) mouseDown = false;
 });
 
-// 터치: 누르고 끌면 그 방향으로 이동, 짧게 톡 치면 그곳으로 던지기, 휘슬 버튼
+// 터치: 누르고 끌면 그 방향으로 이동, 짧게 톡 치면 그곳으로 던지기, 입바람 버튼
 let touch: { id: number; x0: number; y0: number; x: number; y: number; t0: number } | null = null;
 canvas.addEventListener("pointerdown", (e) => {
   if (e.pointerType === "mouse") return;
@@ -1062,7 +1062,7 @@ function handleEvents(game: Game): void {
         }
         break;
       case "whistle": {
-        // 휘슬은 밀기 전용: 퍼지는 보랏빛 고리 (팝 충격파와 구별). 날아간 적은 회색 꼬리
+        // 입바람(코드 이름 whistle)은 밀기 전용: 퍼지는 보랏빛 고리 (팝 충격파와 구별). 날아간 적은 회색 꼬리
         const p = game.player;
         const rad = RULES.whistle.radius * p.stats.area;
         fx.push({ kind: "ring", x: p.x, y: p.y, t: 0, life: 0.5, color: "#b9a4ff", radius: rad });
@@ -1358,7 +1358,7 @@ function renderHud(game: Game): void {
     bottom.append(ws);
     hud.replaceChildren(top, bottom);
     hudRefs = { sig, hp, goal: goalEl, gold: goldEl, chests: chestsEl, boss: bossBar, lv, whistle, cur, next };
-    // 터치 버튼(휘슬·바꾸기)은 아래 HUD 위에 놓는다 (보스 막대·무기 두 줄이면 휘슬이 보스 막대를 가리던 것)
+    // 터치 버튼(입바람·바꾸기)은 아래 HUD 위에 놓는다 (보스 막대·무기 두 줄이면 입바람 버튼이 보스 막대를 가리던 것)
     document.documentElement.style.setProperty("--hud-bottom", `${Math.ceil(innerHeight - bottom.getBoundingClientRect().top)}px`);
   }
   const r = hudRefs;
@@ -1675,7 +1675,7 @@ interface PopDebug {
   /** 반사벽 중 가장 빨리 사라지는 벽의 남은 시간 (없으면 −1), 게임 단계 (스크린샷 시점 고르기용) */
   wallT: number;
   phase: string;
-  /** 점검용(스크린샷 시점): 양몰이 개 수, 들고 다니는 울타리 수, 보조 공 수, 색 웅덩이 수 */
+  /** 점검용(스크린샷 시점): 짝꿍 방울 수, 들고 다니는 범퍼 방패 수, 보조 공 수, 색 웅덩이 수 */
   dogs?: number;
   carried?: number;
   aux?: number;
@@ -1758,7 +1758,7 @@ const dbg: PopDebug = {
     };
     const fire = (e: ReturnType<typeof at>, knock: number, src: Parameters<typeof launch>[4]) => launch(e, 1, 0, knock, src);
     if (kind === "chain") {
-      // 빨강 3마리 팝 → 파란 하나가 연쇄로 날아가 파란 둘에 부딪친다. 아래 두 줄: 휘슬·무기로 날린(연쇄 불가) 적
+      // 빨강 3마리 팝 → 파란 하나가 연쇄로 날아가 파란 둘에 부딪친다. 아래 두 줄: 입바람·무기로 날린(연쇄 불가) 적
       const r0 = at("red", 0, 0);
       at("red", 45, 0);
       at("red", 72, 0);
