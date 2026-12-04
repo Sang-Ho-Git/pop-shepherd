@@ -5,19 +5,25 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
 <style>
-  /* 밤 목장 한 가지 화면: 캔버스가 화면 전체, 메뉴는 그 위에 뜨는 나무 팻말 */
+  /* 방울 아케이드 한 가지 화면: 캔버스가 화면 전체, 메뉴는 그 위에 뜨는 남색 방울 간판 (docs/2026-12-04-방울-아케이드-디자인.md) */
   :root {
     color-scheme: dark;
-    --night: #0e1f1a;
-    --grass: #16302a;
-    --plank: #2b2118;
-    --plank-edge: #c99a5b;
-    --cream: #f4efe1;
-    --mute: #b9cbbf;
-    --gold: #ffcf5a;
-    --sky: #9fe3ff;
+    --night: #0b0d2a;
+    --grass: #12163f;
+    --ink: #170f3a;
+    --plank: #1f1d5c;
+    --plank-edge: #ff7ac3;
+    --card: #2b2978;
+    --card-edge: #5553c4;
+    --cream: #fff8e7;
+    --mute: #c3c9f5;
+    --gold: #ffe14d;
+    --sky: #7ee8ff;
+    --pink: #ff7ac3;
     --display: "Jua", "Gowun Dodum", system-ui, sans-serif;
     --body: "Gowun Dodum", system-ui, sans-serif;
+    /* 아케이드 글자 외곽선 (여덟 방향 그림자 + 아래 그림자) */
+    --outline: 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 2px 0 var(--ink), 0 -2px 0 var(--ink), 1.5px 1.5px 0 var(--ink), -1.5px 1.5px 0 var(--ink), 1.5px -1.5px 0 var(--ink), -1.5px -1.5px 0 var(--ink), 0 4px 0 var(--ink);
   }
   html, body { height: 100%; }
   /* hidden 속성이 아래 display 규칙에 지지 않게 (파일로 바로 열 때 빈 오버레이가 화면을 덮던 문제) */
@@ -30,133 +36,149 @@
   body.menu { overflow-y: auto; }
   #overlay {
     position: absolute; top: 0; left: 0; right: 0; box-sizing: border-box; min-height: 100%; display: grid; place-items: center;
-    padding-block: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-bottom, 0px));
+    padding-block: max(20px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-bottom, 0px));
     padding-left: max(16px, env(safe-area-inset-left, 0px));
     padding-right: max(16px, env(safe-area-inset-right, 0px));
-    background: rgba(8, 17, 14, 0.62);
+    background: rgba(11, 13, 42, 0.66);
   }
   .panel {
     width: min(100%, 980px); box-sizing: border-box; display: flex; flex-direction: column; gap: 14px;
-    background: var(--plank); border: 3px solid var(--plank-edge); border-radius: 14px;
-    padding: clamp(18px, 3vw, 34px); box-shadow: 0 18px 50px rgba(0,0,0,0.45);
+    background: linear-gradient(180deg, #27257a 0%, var(--plank) 100%); border: 4px solid var(--plank-edge); border-radius: 26px;
+    padding: clamp(18px, 3vw, 34px);
+    /* 남색 굵은 외곽 + 안쪽 윗줄 윤기 + 바닥 그림자 */
+    box-shadow: 0 0 0 4px var(--ink), inset 0 3px 0 rgba(255,255,255,0.22), 0 12px 0 4px rgba(4,4,20,0.55);
   }
-  .panel.title { width: min(100%, 620px); text-align: center; align-items: center; }
-  .eyebrow { margin: 0; font-family: var(--display); color: var(--gold); letter-spacing: 0.08em; font-size: 15px; }
+  .panel.title { width: min(100%, 640px); text-align: center; align-items: center; }
+  .eyebrow { margin: 0; font-family: var(--display); color: var(--sky); letter-spacing: 0.1em; font-size: 15px; text-shadow: 0 2px 0 var(--ink); }
   h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; text-wrap: balance; }
-  h1 { font-size: clamp(36px, 6vw, 64px); line-height: 1.05; }
-  h1.logo { font-size: clamp(48px, 9vw, 92px); color: var(--cream); text-shadow: 0 4px 0 #6d4a26; }
-  h2 { font-size: clamp(26px, 4vw, 38px); }
-  h3 { font-size: 22px; color: var(--gold); }
+  h1 { font-size: clamp(36px, 6vw, 64px); line-height: 1.05; text-shadow: var(--outline); }
+  h1.logo { font-size: clamp(52px, 10vw, 100px); line-height: 1.15; display: flex; flex-wrap: wrap; justify-content: center; padding-block: 6px;
+    text-shadow: 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 3px 0 var(--ink), 0 -3px 0 var(--ink), 2.5px 2.5px 0 var(--ink), -2.5px 2.5px 0 var(--ink), 2.5px -2.5px 0 var(--ink), -2.5px -2.5px 0 var(--ink), 0 8px 0 var(--ink), 3px 8px 0 var(--ink), -3px 8px 0 var(--ink); }
+  h1.logo span { display: inline-block; transform: rotate(var(--tilt, 0deg)); animation: logobob 2.4s ease-in-out var(--d, 0s) infinite; }
+  @keyframes logobob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -7px; } }
+  h2 { font-size: clamp(26px, 4vw, 38px); color: var(--gold); text-shadow: var(--outline); }
+  h3 { font-size: 22px; color: var(--gold); text-shadow: 0 2px 0 var(--ink); }
   .lede { margin: 0; color: var(--mute); font-size: 17px; line-height: 1.55; max-width: 62ch; }
   .small { margin: 0; color: var(--mute); font-size: 13px; }
-  .coins { margin: 0; font-family: var(--display); color: var(--gold); font-size: 24px; }
-  .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-  .cards, .chars { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .coins { margin: 0; font-family: var(--display); color: var(--gold); font-size: 24px; text-shadow: 0 2px 0 var(--ink); }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .cards, .chars { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
   .tree { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 12px; }
   .branch { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 
   button { font: inherit; color: inherit; cursor: pointer; }
-  button:focus-visible { outline: 3px solid var(--sky); outline-offset: 3px; }
+  button:focus-visible { outline: 3px solid var(--sky); outline-offset: 4px; }
   button:disabled { cursor: not-allowed; opacity: 0.45; }
+  /* 사탕 알약 버튼: 남색 테 + 윗면 윤기 + 눌리는 바닥 */
   .btn {
-    font-family: var(--display); font-size: 20px; padding: 10px 22px; border-radius: 10px;
-    background: var(--gold); color: #2b2118; border: 0; box-shadow: 0 4px 0 #a7731d;
+    font-family: var(--display); font-size: 20px; padding: 10px 24px; border-radius: 999px;
+    background: linear-gradient(180deg, #fff29a 0%, var(--gold) 45%, #ffb92e 100%); color: var(--ink);
+    border: 3px solid var(--ink); box-shadow: inset 0 2px 0 rgba(255,255,255,0.75), 0 5px 0 var(--ink);
   }
-  .btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #a7731d; }
-  .field { width: 100%; max-width: 420px; box-sizing: border-box; padding: 10px; border-radius: 10px; border: 2px solid var(--plank-edge); background: #1b130b; color: var(--cream); font: inherit; font-size: 16px; }
+  .btn:hover:not(:disabled) { filter: brightness(1.07); }
+  .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 2px 0 rgba(255,255,255,0.75), 0 2px 0 var(--ink); }
+  .field { width: 100%; max-width: 420px; box-sizing: border-box; padding: 10px 14px; border-radius: 14px; border: 3px solid var(--ink); background: #120f3a; color: var(--cream); font: inherit; font-size: 16px; box-shadow: 0 0 0 2px var(--card-edge); }
   textarea.field { max-width: 100%; font-size: 12px; }
   .testnodes { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 520px; text-align: left; }
   .testnode { display: flex; align-items: center; gap: 8px; }
   .testnode span { flex: 1; font-size: 14px; }
   .btn.mini { min-width: 44px; padding: 8px 12px; }
-  .btn.ghost { background: transparent; color: var(--cream); border: 2px solid var(--plank-edge); box-shadow: none; }
+  .btn.ghost { background: linear-gradient(180deg, #4a47b8 0%, #36339a 100%); color: var(--cream); border: 3px solid var(--ink); box-shadow: inset 0 2px 0 rgba(255,255,255,0.25), 0 5px 0 var(--ink); }
+  .btn.ghost:active:not(:disabled) { box-shadow: inset 0 2px 0 rgba(255,255,255,0.25), 0 2px 0 var(--ink); }
   .card, .char, .node {
     display: flex; flex-direction: column; gap: 6px; text-align: left; min-width: 0;
-    background: #3a2c1f; border: 2px solid #5c4430; border-radius: 12px; padding: 14px 16px; line-height: 1.45;
+    background: linear-gradient(180deg, #34328e 0%, var(--card) 100%); border: 3px solid var(--card-edge); border-radius: 18px; padding: 14px 16px; line-height: 1.45;
+    box-shadow: 0 0 0 3px var(--ink), inset 0 2px 0 rgba(255,255,255,0.18), 0 6px 0 3px rgba(4,4,20,0.5);
   }
-  .card:hover:not(:disabled), .char:hover:not(:disabled), .node:hover:not(:disabled) { border-color: var(--gold); }
-  .card strong, .char strong, .node strong { font-family: var(--display); font-weight: 400; font-size: 20px; color: var(--cream); }
+  .card:hover:not(:disabled), .char:hover:not(:disabled), .node:hover:not(:disabled) { border-color: var(--gold); transform: translateY(-2px); }
+  .card strong, .char strong, .node strong { font-family: var(--display); font-weight: 400; font-size: 20px; color: var(--cream); text-shadow: 0 2px 0 var(--ink); }
   .card span, .char span, .node span { font-size: 14px; color: var(--mute); white-space: pre-line; }
   .tag { font-family: var(--display); color: var(--sky) !important; letter-spacing: 0.05em; font-size: 13px !important; }
   .price { color: var(--gold) !important; font-family: var(--display); font-size: 16px !important; margin-top: auto; }
   .char .weapon { color: var(--gold) !important; }
-  .char .pool { color: var(--sky, #9fe3ff) !important; font-size: 12px; }
+  .char .pool { color: var(--sky, #7ee8ff) !important; font-size: 12px; }
   .char .stats { font-variant-numeric: tabular-nums; }
   .char .rec { color: var(--sky) !important; }
-  .char.locked:disabled { opacity: 1; border-style: dashed; background: rgba(0,0,0,0.22); }
+  .char.locked:disabled { opacity: 1; border-style: dashed; background: rgba(8,8,40,0.5); }
   .char.locked > :not(.cond):not(.cond-progress) { opacity: 0.55; }
   .char .cond { color: var(--gold) !important; }
   .char .cond-progress { font-variant-numeric: tabular-nums; color: var(--cream) !important; }
-  .notice { margin: 0; padding: 10px 14px; border: 2px solid var(--sky); border-radius: 10px; color: var(--cream); background: rgba(0,0,0,0.22); font-size: 15px; line-height: 1.5; }
-  .ctabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .notice { margin: 0; padding: 10px 14px; border: 3px solid var(--sky); border-radius: 14px; color: var(--cream); background: rgba(8,8,40,0.45); font-size: 15px; line-height: 1.5; }
+  .ctabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
   .ctab {
     display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; text-align: left;
-    background: #3a2c1f; border: 2px solid #5c4430; border-radius: 10px; padding: 8px 12px;
+    background: var(--card); border: 3px solid var(--card-edge); border-radius: 14px; padding: 8px 12px; box-shadow: 0 0 0 3px var(--ink);
   }
   .ctab strong { font-family: var(--display); font-weight: 400; font-size: 18px; color: var(--cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .ctab span { font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; }
-  .ctab.on { border-color: var(--gold); background: #4a3826; }
+  .ctab.on { border-color: var(--gold); background: #403dab; }
   .ctab:hover:not(:disabled) { border-color: var(--gold); }
-  .ctab .tbar { display: block; width: 100%; height: 5px; border-radius: 3px; margin-top: 4px; background: linear-gradient(to right, var(--gold) var(--p), rgba(0,0,0,0.4) var(--p)); }
+  .ctab .tbar { display: block; width: 100%; height: 6px; border-radius: 3px; margin-top: 4px; background: linear-gradient(to right, var(--gold) var(--p), rgba(8,8,40,0.6) var(--p)); }
   .branch.own h3 { color: var(--sky); }
-  .branch.own .node { border-color: #4f6f78; }
+  .branch.own .node { border-color: #3fa7c9; }
   /* 영구 강화: 코인 줄은 스크롤해도 위에 붙어 있다 (아래쪽 노드를 살 때 남은 코인이 보이게) */
-  .sticky-coins { position: sticky; top: 0; z-index: 2; background: var(--plank); padding-block: 10px; margin-block: -10px; box-shadow: 0 8px 10px -8px rgba(0,0,0,0.6); }
+  .sticky-coins { position: sticky; top: 0; z-index: 2; background: #25237a; padding-block: 10px; margin-block: -10px; box-shadow: 0 8px 10px -8px rgba(0,0,0,0.6); }
   .node.short:disabled { opacity: 0.8; }
   .node.short .price { color: var(--mute) !important; }
   .node.done:disabled { opacity: 0.7; border-color: var(--sky); }
-  .unlock-new { margin: 0; font-family: var(--display); color: var(--sky); font-size: 22px; }
+  .unlock-new { margin: 0; font-family: var(--display); color: var(--sky); font-size: 22px; text-shadow: 0 2px 0 var(--ink); }
 
   #hud { position: fixed; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between;
     padding-block: max(10px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-bottom, 0px));
     padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   #hud .top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: center; }
-  #hud .goal { font-family: var(--display); font-size: clamp(20px, 3vw, 30px); text-shadow: 0 2px 0 #000; font-variant-numeric: tabular-nums; }
-  #hud .gold { justify-self: end; font-family: var(--display); color: var(--gold); font-size: 20px; text-shadow: 0 2px 0 #000; }
+  #hud .goal { font-family: var(--display); font-size: clamp(22px, 3.2vw, 34px); color: var(--cream); text-shadow: var(--outline); font-variant-numeric: tabular-nums; }
+  #hud .gold { justify-self: end; font-family: var(--display); color: var(--gold); font-size: 21px; text-shadow: var(--outline); }
   #hud .chests-hud { color: var(--cream); margin-right: 6px; display: inline-block; }
-  #hud .chests-hud.has-boss { color: #ffcf5a; }
+  #hud .chests-hud.has-boss { color: var(--pink); }
   #hud .chests-hud.bump { animation: chestbump .5s ease-out; }
   @keyframes chestbump { 0% { transform: scale(1.8); } 100% { transform: scale(1); } }
-  .chest { display: inline-block; padding: 6px 12px; border-radius: 8px; border: 2px solid var(--plank-edge); background: rgba(255,243,196,0.12); }
-  .chest.boss { border-color: #ffcf5a; color: #ffcf5a; background: rgba(255,207,90,0.16); }
+  .chest { display: inline-block; padding: 6px 14px; border-radius: 999px; border: 3px solid var(--ink); background: #7b5cff; color: var(--cream); font-family: var(--display); box-shadow: inset 0 2px 0 rgba(255,255,255,0.3); }
+  .chest.boss { background: var(--pink); color: var(--ink); }
   #hud .bar.flash { animation: barflash .9s ease-out 2; }
-  @keyframes barflash { 0%, 100% { filter: none; } 50% { filter: brightness(2.2) drop-shadow(0 0 8px #9fe3ff); } }
+  @keyframes barflash { 0%, 100% { filter: none; } 50% { filter: brightness(1.9) drop-shadow(0 0 8px #7ee8ff); } }
   #hud .bottom { display: flex; flex-direction: column; gap: 6px; }
-  .bar { position: relative; height: 18px; max-width: 360px; width: 100%; background: rgba(0,0,0,0.55); border: 2px solid rgba(244,239,225,0.35); border-radius: 9px; overflow: hidden; }
+  /* 막대: 남색 굵은 테의 알약 + 윗면 윤기 줄 */
+  .bar { position: relative; height: 20px; max-width: 360px; width: 100%; box-sizing: border-box; background: rgba(12,10,44,0.8); border: 3px solid var(--ink); border-radius: 999px; overflow: hidden; box-shadow: 0 0 0 2px rgba(255,255,255,0.28); }
+  .bar .fill::after { content: ""; position: absolute; left: 6px; right: 6px; top: 2px; height: 3px; border-radius: 3px; background: rgba(255,255,255,0.45); }
   #hud .bottom .bar { max-width: none; }
-  .bar .fill { position: absolute; inset: 0 auto 0 0; }
+  .bar .fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; }
   /* 블록으로: 줄 상자가 부모 글자 크기를 따라 커져 글자가 막대 아래로 밀려 잘리던 것 (폰에서 잘 보였다) */
-  .bar .label { position: relative; display: block; padding-left: 8px; font-size: 12px; line-height: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; text-shadow: 0 1px 0 #000; }
+  .bar .label { position: relative; display: block; padding-left: 10px; font-size: 12px; line-height: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 1px 0 var(--ink), 0 -1px 0 var(--ink); }
   .weapons { display: flex; flex-wrap: wrap; gap: 6px; }
-  .weapons .w { font-size: 12px; background: rgba(0,0,0,0.5); border-radius: 6px; padding: 2px 8px; }
+  .weapons .w { font-size: 12px; background: rgba(23,15,58,0.85); border: 2px solid rgba(126,232,255,0.35); border-radius: 999px; padding: 2px 10px; }
   .weapons .whistle-cd { color: var(--sky); }
   .weapons .balls { display: inline-flex; align-items: center; gap: 6px; }
-  .weapons .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--c); border: 2px solid var(--cream); display: inline-block; }
+  .weapons .dot { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.85) 0 16%, transparent 34%), var(--c); border: 2px solid #fff; display: inline-block; }
   .toggle { font-size: 16px !important; }
   #game { cursor: crosshair; }
   #hint {
     position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-    width: min(calc(100% - 32px), 640px); margin: 0; padding: 10px 16px; text-align: center; pointer-events: none;
-    background: rgba(43,33,24,0.88); border: 2px solid var(--plank-edge); border-radius: 10px; font-size: 16px; line-height: 1.5;
+    width: min(calc(100% - 32px), 640px); margin: 0; padding: 10px 16px; text-align: center; pointer-events: none; box-sizing: border-box;
+    background: rgba(31,29,92,0.92); border: 3px solid var(--plank-edge); border-radius: 18px; font-size: 16px; line-height: 1.5; box-shadow: 0 0 0 3px var(--ink);
   }
   #whistle {
     position: fixed; right: max(18px, env(safe-area-inset-right, 0px)); bottom: max(calc(86px + env(safe-area-inset-bottom, 0px)), calc(var(--hud-bottom, 0px) + 12px));
-    width: 72px; height: 72px; border-radius: 50%; border: 3px solid var(--plank-edge); background: rgba(43,33,24,0.8);
-    font-family: var(--display); font-size: 16px; color: var(--cream);
+    width: 72px; height: 72px; border-radius: 50%; border: 3px solid var(--ink); background: radial-gradient(circle at 32% 26%, rgba(255,255,255,0.55) 0 10%, transparent 30%), rgba(126,232,255,0.5);
+    font-family: var(--display); font-size: 16px; color: var(--cream); text-shadow: 0 2px 0 var(--ink); box-shadow: 0 0 0 2px rgba(255,255,255,0.4);
   }
   #swap {
     position: fixed; right: max(18px, env(safe-area-inset-right, 0px)); bottom: max(calc(170px + env(safe-area-inset-bottom, 0px)), calc(var(--hud-bottom, 0px) + 96px));
-    width: 60px; height: 60px; border-radius: 50%; border: 3px solid var(--plank-edge); background: rgba(43,33,24,0.8);
-    font-family: var(--display); font-size: 14px; color: var(--cream);
+    width: 60px; height: 60px; border-radius: 50%; border: 3px solid var(--ink); background: radial-gradient(circle at 32% 26%, rgba(255,255,255,0.55) 0 10%, transparent 30%), rgba(255,122,195,0.5);
+    font-family: var(--display); font-size: 14px; color: var(--cream); text-shadow: 0 2px 0 var(--ink); box-shadow: 0 0 0 2px rgba(255,255,255,0.4);
   }
   /* 터치 화면의 일시정지 (키보드가 없으면 Esc를 못 누른다) */
   #pausebtn {
     position: fixed; right: max(18px, env(safe-area-inset-right, 0px)); top: calc(64px + env(safe-area-inset-top, 0px));
-    width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--plank-edge); background: rgba(43,33,24,0.8);
-    font-size: 14px; color: var(--cream); letter-spacing: -2px;
+    width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--ink); background: rgba(43,41,120,0.85);
+    font-size: 14px; color: var(--cream); letter-spacing: -2px; box-shadow: 0 0 0 2px rgba(255,255,255,0.3);
   }
   @media (hover: hover) and (pointer: fine) { #whistle, #swap, #pausebtn { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .btn:active:not(:disabled) { transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .btn:active:not(:disabled) { transform: none; }
+    .card:hover:not(:disabled), .char:hover:not(:disabled), .node:hover:not(:disabled) { transform: none; }
+    h1.logo span { animation: none; }
+  }
 </style>
 
 <div id="stage"><canvas id="game" aria-label="팝 셰퍼드 게임 화면"></canvas></div>

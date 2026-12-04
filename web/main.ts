@@ -22,7 +22,7 @@ import { carryOf, startStage } from "../src/sim/campaign.ts";
 import type { Carry } from "../src/sim/campaign.ts";
 import { makeWeapon, weaponLevel, MAX_LEVEL, BRANCH_LEVEL } from "../src/weapons/weapons.ts";
 import type { CharacterDef } from "../src/core/types.ts";
-import { computeView, drawWorld, PALETTE } from "./render.ts";
+import { computeView, drawBubble, drawWorld, PALETTE } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { isMuted, setMuted, sfx, unlock } from "./audio.ts";
@@ -454,6 +454,25 @@ function row(children: HTMLElement[], cls = "row"): HTMLElement {
   return r;
 }
 
+/** 제목 글자: 글자마다 사탕색을 돌려 칠하고 조금씩 기울인다 (방울 아케이드 간판) */
+function logoEl(text: string): HTMLElement {
+  const h = el("h1", "logo");
+  h.setAttribute("aria-label", text);
+  const cols = ["#ff7ac3", "#ffe14d", "#7ee8ff", "#3ddc84", "#ff8f5a"];
+  let k = 0;
+  for (const ch of text) {
+    const s = el("span", "", ch);
+    if (ch.trim()) {
+      s.style.color = cols[k % cols.length]!;
+      s.style.setProperty("--tilt", `${k % 2 ? 4 : -4}deg`);
+      s.style.setProperty("--d", `${k * 0.12}s`);
+      k++;
+    } else s.style.width = "0.3em";
+    h.append(s);
+  }
+  return h;
+}
+
 /* ───────────────────────── 화면들 ───────────────────────── */
 
 function renderTitle(): void {
@@ -462,7 +481,7 @@ function renderTitle(): void {
   show(
     [
       el("p", "eyebrow", "색깔 몰이 서바이벌"),
-      el("h1", "logo", "팝 셰퍼드"),
+      logoEl("팝 셰퍼드"),
       el("p", "lede", "같은 색 양을 셋 이상 부딪히면 터진다. 날리고, 몰고, 연쇄로 목장을 지켜라."),
       row([button("시작", () => renderSelect()), button("영구 강화", () => renderMeta(), "btn ghost"), button("스테이지 시험", () => renderDevPick(), "btn ghost"), button("테스트 설정", () => renderTestSave(), "btn ghost")]),
       row([
@@ -725,9 +744,11 @@ function drawCountdown(game: Game, scale: number): void {
   ctx.globalAlpha = 0.55 + 0.4 * (1 - p);
   ctx.font = `${Math.round(120 * scale * k)}px Jua, "Gowun Dodum", sans-serif`;
   ctx.lineWidth = 8 * scale;
-  ctx.strokeStyle = "rgba(8,17,14,0.75)";
+  ctx.lineWidth = 14 * scale;
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(23,15,58,0.9)";
   ctx.strokeText(String(n), canvas.width / 2, cy);
-  ctx.fillStyle = n <= 2 ? "#ffcf5a" : "#fff3c4";
+  ctx.fillStyle = n <= 2 ? "#ff7ac3" : "#ffe14d";
   ctx.fillText(String(n), canvas.width / 2, cy);
   ctx.restore();
 }
@@ -1288,7 +1309,7 @@ function renderHud(game: Game): void {
   const goldText = `골드 ${Math.floor(p.gold)}`;
   if (!hudRefs || hudRefs.sig !== sig || !hud.firstChild) {
     const top = el("div", "top");
-    const hp = bar("체력", p.hp / p.maxHp, "#ff6b6b", hpText);
+    const hp = bar("체력", p.hp / p.maxHp, "#ff5470", hpText);
     const goalEl = el("div", "goal", goal);
     const goldEl = el("span", "", goldText);
     const chestsEl = el("span", "chests-hud", "");
@@ -1298,7 +1319,7 @@ function renderHud(game: Game): void {
     const bottom = el("div", "bottom");
     const bossBar = boss ? bar("보스", boss.hp / boss.maxHp, bossColor, "") : null;
     if (bossBar) bottom.append(bossBar.root);
-    const lv = bar(`Lv${p.level}`, lvFrac, "#9fe3ff", "");
+    const lv = bar(`Lv${p.level}`, lvFrac, "#7ee8ff", "");
     bottom.append(lv.root);
     const ws = el("div", "weapons");
     for (const t of weaponTexts) ws.append(el("span", "w", t));
@@ -1529,13 +1550,22 @@ function frame(now: number): void {
       const lh = 30 * v.scale;
       const top = cy - 50 * v.scale;
       const h = 66 * v.scale + lines.length * lh;
-      ctx.fillStyle = "rgba(8,17,14,0.62)";
+      ctx.fillStyle = "rgba(16,12,48,0.72)";
       ctx.fillRect(0, top, canvas.width, h);
-      ctx.fillStyle = "#fff3c4";
+      // 띠 위아래 분홍 줄
+      ctx.fillStyle = "#ff7ac3";
+      ctx.fillRect(0, top, canvas.width, 3 * v.scale);
+      ctx.fillRect(0, top + h - 3 * v.scale, canvas.width, 3 * v.scale);
       ctx.font = `${Math.round(48 * v.scale)}px Jua, "Gowun Dodum", sans-serif`;
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 8 * v.scale;
+      ctx.strokeStyle = "#170f3a";
+      ctx.strokeText(banner.text, canvas.width / 2, cy);
+      ctx.fillStyle = "#ffe14d";
       ctx.fillText(banner.text, canvas.width / 2, cy);
+      ctx.lineJoin = "miter";
       ctx.font = subFont;
-      ctx.fillStyle = "#e4f4ec";
+      ctx.fillStyle = "#fff8e7";
       lines.forEach((l, i) => ctx.fillText(l, canvas.width / 2, cy + 38 * v.scale + i * lh));
       ctx.globalAlpha = 1;
     }
@@ -1544,18 +1574,25 @@ function frame(now: number): void {
     if (screen === "play") renderHud(g);
     tHud = performance.now() - h0;
   } else {
-    // 메뉴 배경: 천천히 흘러가는 양 떼
-    ctx.fillStyle = "#0e1f1a";
+    // 메뉴 배경: 남색 밤 위로 천천히 떠오르는 방울 떼
+    ctx.fillStyle = "#0b0d2a";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     const colors = ["red", "blue", "yellow", "green"] as const;
+    const ms = Math.max(1, Math.min(canvas.width, canvas.height) / 720);
+    ctx.globalAlpha = 0.6;
     for (let i = 0; i < 28; i++) {
-      const x = ((i * 173 + clock * (30 + (i % 5) * 9)) % (canvas.width + 120)) - 60;
-      const y = (i * 97) % canvas.height;
-      ctx.fillStyle = PALETTE[colors[i % 4]!] + "55";
-      ctx.beginPath();
-      ctx.arc(x, y, 18 + (i % 3) * 6, 0, Math.PI * 2);
-      ctx.fill();
+      const r = (18 + (i % 3) * 7) * ms;
+      const span = canvas.height + r * 4;
+      const y = canvas.height + r * 2 - ((i * 97 * ms + clock * (22 + (i % 5) * 8) * ms) % span);
+      const x = ((i * 173 * ms) % canvas.width) + Math.sin(clock * 0.8 + i) * 14 * ms;
+      if (!drawBubble(ctx, colors[i % 4]!, x, y, r, true)) {
+        ctx.fillStyle = PALETTE[colors[i % 4]!];
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
+    ctx.globalAlpha = 1;
   }
   hud.hidden = screen !== "play";
   $("whistle").hidden = screen !== "play";
