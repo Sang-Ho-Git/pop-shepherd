@@ -18,7 +18,7 @@ import { hardCoins } from "../src/progression/hard.ts";
 import type { UnlockCondition } from "../src/progression/unlocks.ts";
 import { grantEvolutionChest, openChest, openHeldChest } from "../src/progression/chest.ts";
 import { buy, openShop, refreshShop, reroll } from "../src/progression/shop.ts";
-import type { ShopState } from "../src/progression/shop.ts";
+import type { ShopItem, ShopState } from "../src/progression/shop.ts";
 import { carryOf, startStage } from "../src/sim/campaign.ts";
 import type { Carry } from "../src/sim/campaign.ts";
 import { makeWeapon, weaponLevel, MAX_LEVEL, BRANCH_LEVEL } from "../src/weapons/weapons.ts";
@@ -253,11 +253,11 @@ let aimCache: Aim | null = null;
 let aimTick = 0;
 const AIM_GUIDE_SECONDS = 25;
 
-function startRun(characterId: string, dev = false): void {
+function startRun(characterId: string, dev = false, force: { hard?: boolean; lock?: boolean } = {}): void {
   // 영구 강화는 캐릭터별 트리: 이 캐릭터가 산 노드만 적용
   const meta = applyMeta(CHARACTERS[characterId]!, profileOf(save, characterId));
-  run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, seed: (Date.now() >>> 0) % 1_000_000, hard: !dev && hardMode && isHardUnlocked(save), locked: dev ? [] : lockedWeapons(save) };
-  // 시험 판은 하드·무기 잠금 없이 (기록에 남지 않는 연습)
+  run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, seed: (Date.now() >>> 0) % 1_000_000, hard: force.hard ?? (!dev && hardMode && isHardUnlocked(save)), locked: dev && !force.lock ? [] : lockedWeapons(save) };
+  // 시험 판은 하드·무기 잠금 없이 (기록에 남지 않는 연습). 자동 플레이 점검은 #auto-...-hard / -lock 으로 켠다
   beginStage();
 }
 
@@ -590,16 +590,21 @@ function renderSelect(): void {
   ]);
 }
 
+/** 상점에서 산 품목의 글 (살 때의 이름·설명) */
+const soldInfo = new WeakMap<ShopItem, { title: string; body: string; tag: string }>();
+
 function renderShop(): void {
   if (!g || !shop || !run) return;
   const st = shop;
   refreshShop(g, st); // 상자·선택으로 무기 레벨이 바뀌었으면 옛 품목을 바꾼다
   const items = row(
     st.items.map((it, i) => {
-      const info = it.card.kind === "heal" ? { title: "체력 회복", body: `최대 체력의 ${Math.round(SHOP.healFrac * 100)}%`, tag: "회복" } : cardInfo(g!, it.card);
+      // 산 품목은 살 때의 글을 그대로 보여 준다. 산 뒤의 레벨로 다시 만들면 Lv6 → Lv7을 산 품목이 없는 Lv8을 찾다 오류가 나서 화면이 갱신되지 않았다
+      const info = soldInfo.get(it) ?? (it.card.kind === "heal" ? { title: "체력 회복", body: `최대 체력의 ${Math.round(SHOP.healFrac * 100)}%`, tag: "회복" } : cardInfo(g!, it.card));
       const b = button("", () => {
         // Lv3 → Lv4 무기 강화는 갈래 선택 창을 거쳐 산다 (자동으로 정하지 않는다)
         if (needsBranch(g!, it.card)) return renderShopBranch(st, i);
+        soldInfo.set(it, info);
         buy(g!, st, i);
         renderShop();
       }, "card");
@@ -818,6 +823,7 @@ function renderShopBranch(st: ShopState, i: number): void {
   const c = st.items[i]!.card;
   branchScreen(c, (b) => {
     st.items[i]!.card = { ...c, branch: b } as Card;
+    soldInfo.set(st.items[i]!, cardInfo(g!, st.items[i]!.card));
     buy(g!, st, i);
     renderShop();
   }, () => renderShop());
@@ -1342,7 +1348,7 @@ function renderHud(game: Game): void {
   else goal = `${Math.floor(Math.max(0, st.duration - game.time) / 60)}:${String(Math.floor(Math.max(0, st.duration - game.time) % 60)).padStart(2, "0")}`;
   const boss = game.enemies.find((e) => e.rank === "boss");
   const weaponTexts = game.weapons.map((w) => `${ownedName(w)} ${w.level.lv === "evo" ? "진화" : `Lv${w.level.lv}`}`);
-  const sig = `${boss ? "B" : ""}|${game.ball ? "ball" : ""}|${weaponTexts.join(",")}`;
+  const sig = `${boss ? "B" : ""}|${game.ball ? "ball" : ""}|${run?.stageIndex ?? 0}|${weaponTexts.join(",")}`;
   const hpText = `${Math.ceil(Math.max(0, p.hp))}/${p.maxHp}`;
   const lvFrac = (game.stats.xp - lvFrom) / Math.max(1, lvTo - lvFrom);
   const bossColor = boss ? PALETTE[boss.color === "rainbow" ? "yellow" : boss.color] : "";
@@ -1356,7 +1362,10 @@ function renderHud(game: Game): void {
     const chestsEl = el("span", "chests-hud", "");
     const right = el("div", "gold");
     right.append(chestsEl, goldEl);
-    top.append(hp.root, goalEl, right);
+    // 지금 몇 스테이지인지 (하드 모드면 HARD도) 목표 위에 작게 보여 준다
+    const mid = el("div", "mid");
+    mid.append(el("div", run?.hard ? "stage-tag hard" : "stage-tag", `${run?.hard ? "HARD · " : ""}STAGE ${(run?.stageIndex ?? 0) + 1}`), goalEl);
+    top.append(hp.root, mid, right);
     const bottom = el("div", "bottom");
     const bossBar = boss ? bar("BOSS", boss.hp / boss.maxHp, bossColor, "") : null;
     if (bossBar) bottom.append(bossBar.root);
@@ -1664,6 +1673,8 @@ interface AutoState {
   character: string;
   stage: number;
   speed: number;
+  hard?: boolean;
+  lock?: boolean;
   /** 다음 UI 동작까지 남은 시간 (사람처럼 조금 기다렸다 누른다) */
   wait: number;
   runs: number;
@@ -1824,6 +1835,9 @@ function parseAuto(): AutoState | null {
     if (CHARACTERS[t]) st.character = t;
     else if (/^s\d+$/.test(t)) st.stage = Number(t.slice(1));
     else if (t === "rec") st.rec = true;
+    // 점검용: 시험 판에도 하드 모드 / 세이브의 무기 잠금을 건다
+    else if (t === "hard") st.hard = true;
+    else if (t === "lock") st.lock = true;
     else if (/^x\d+$/.test(t)) st.speed = Math.max(1, Math.min(8, Number(t.slice(1))));
     // 11/25 응집 시험안 화면 비교용: coh0 = 응집 없앰, flock = 짝이 무리로 함께 걷기
     else if (t === "coh0") (RULES.cohesion as { speed: number }).speed = 0;
@@ -1896,6 +1910,14 @@ function autoTick(dt: number): void {
     const chestBtn = overlayButton((b) => /^(상자 열기|정비 상점으로|결과로)/.test(b.textContent ?? ""));
     if (chestBtn) {
       chestBtn.click();
+      return;
+    }
+    // 상점에서 Lv3 → Lv4를 사며 뜬 갈래 창: 봇이 고른 갈래를 누른다 (품목 번호로 누르다 버튼이 없어 멈춘 적이 있다)
+    if (g && overlay.querySelector("h2")?.textContent === "갈래를 고른다") {
+      const name = overlay.querySelector(".eyebrow")?.textContent ?? "";
+      const w = g.weapons.find((x) => name.startsWith(weaponName(x.def.id)));
+      const pick = w && botChooseBranch(w, g) === "B" ? 2 : 1;
+      (overlay.querySelector(`button[data-key="${pick}"]`) as HTMLButtonElement | null)?.click();
       return;
     }
     // 시뮬의 봇 상점과 같은 점수로 고른다 (체력이 60% 아래면 회복부터). 살 것이 없으면 다음 스테이지로
@@ -2072,7 +2094,7 @@ function renderTestSave(): void {
 /** 시험 판 시작: n번째 스테이지부터 */
 function devBegin(characterId: string, n: number): void {
   n = Math.min(CAMPAIGN.length, Math.max(1, n));
-  startRun(characterId, true);
+  startRun(characterId, true, { hard: auto?.hard || undefined, lock: auto?.lock });
   if (!run) return;
   run.dev = true;
   if (n === 1) return;
