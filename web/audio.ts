@@ -62,9 +62,10 @@ function tone(freq: number, dur: number, type: OscillatorType, vol: number, slid
   o.stop(t + dur + 0.02);
 }
 
-function noise(dur: number, vol: number, freq: number): void {
+/** 걸러 낸 잡음. sweepTo를 주면 거르는 높이가 그쪽으로 미끄러진다 (입바람 "후-") */
+function noise(dur: number, vol: number, freq: number, sweepTo?: number, delay = 0, q = 1): void {
   if (!ac || !master || muted) return;
-  const t = ac.currentTime;
+  const t = ac.currentTime + delay;
   const len = Math.floor(ac.sampleRate * dur);
   const buf = ac.createBuffer(1, len, ac.sampleRate);
   const d = buf.getChannelData(0);
@@ -73,11 +74,18 @@ function noise(dur: number, vol: number, freq: number): void {
   src.buffer = buf;
   const f = ac.createBiquadFilter();
   f.type = "bandpass";
-  f.frequency.value = freq;
+  f.Q.value = q;
+  f.frequency.setValueAtTime(freq, t);
+  if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
   const gn = ac.createGain();
   gn.gain.value = vol;
   src.connect(f).connect(gn).connect(master);
   src.start(t);
+}
+
+/** 물방울 소리 "뽁": 사인파가 짧게 위로 솟는다. 방울 나라 소리의 기본 재료 */
+function blip(freq: number, dur: number, vol: number, delay = 0, rise = 1.9): void {
+  tone(freq, dur, "sine", vol, freq * rise, delay);
 }
 
 /** 연쇄 단계 step의 음 (Hz). 단계가 오를수록 5음계로 한 칸씩 */
@@ -88,48 +96,76 @@ export function comboPitch(step: number): number {
 }
 
 let lastPop = 0;
+/**
+ * 12/4 방울 나라 소리: 네모·톱니파(딱딱한 전자음)를 빼고 사인파 물방울 "뽁"과 부드러운 잡음으로 바꿨다.
+ * 콤보 음정(연쇄 단계마다 5음계 한 칸)은 그대로다.
+ */
 export const sfx = {
+  /** 팝: 방울이 터지는 "뽁!" + 톡 터지는 막 소리. 큰 무리일수록 길고 낮은 울림이 붙는다 */
   pop(size: number, chainDepth: number): void {
     // 한 프레임에 팝이 몰리면 몇 개만 소리 낸다
     const now = performance.now();
     if (now - lastPop < 25) return;
     lastPop = now;
     const f = comboPitch(chainDepth);
-    tone(f, 0.12 + size * 0.015, "triangle", 0.35);
-    tone(f * 1.5, 0.08, "sine", 0.15, undefined, 0.03);
+    blip(f * 0.6, 0.07 + size * 0.008, 0.34, 0, 1.7);
+    tone(f, 0.14 + size * 0.015, "triangle", 0.2, undefined, 0.02);
+    noise(0.035, 0.22, 3200, 1200, 0, 0.8);
+    if (size >= 5) tone(f * 0.5, 0.3, "sine", 0.22, f * 0.35, 0.02);
   },
+  /** 공 던지기: 빨대로 "퐁" */
   throwBall(): void {
-    noise(0.07, 0.25, 1800);
+    tone(620, 0.09, "sine", 0.22, 300);
+    noise(0.05, 0.1, 1400, 700);
   },
+  /** 공이 무리에 붙음: 말랑한 "톡" */
   stick(): void {
-    tone(330, 0.08, "sine", 0.2);
+    blip(420, 0.06, 0.18, 0, 1.35);
   },
+  /** 내가 맞음: 둔한 "붕" (물속에서 부딪힌 느낌) */
   hit(): void {
-    tone(140, 0.18, "square", 0.25, 60);
+    tone(210, 0.2, "sine", 0.34, 80);
+    noise(0.08, 0.16, 500, 200);
   },
+  /** 입바람: "후-" 하는 바람에 물방울이 뒤따라 떠오른다 */
   whistle(): void {
-    tone(1800, 0.12, "sine", 0.2, 2400);
-    tone(2400, 0.16, "sine", 0.18, 2000, 0.12);
+    noise(0.32, 0.3, 900, 2600, 0, 0.7);
+    blip(700, 0.06, 0.12, 0.1);
+    blip(980, 0.06, 0.11, 0.17);
+    blip(1320, 0.07, 0.1, 0.24);
   },
+  /** 레벨업: 물방울 셋이 올라가고 끝에 반짝 */
   levelUp(): void {
-    [0, 2, 4].forEach((s, i) => tone(comboPitch(s + 5), 0.18, "triangle", 0.25, undefined, i * 0.07));
+    [0, 2, 4].forEach((s, i) => blip(comboPitch(s + 5) * 0.75, 0.12, 0.22, i * 0.07, 1.34));
+    tone(comboPitch(12), 0.3, "sine", 0.14, undefined, 0.22);
   },
-  /** 스테이지 끝 카운트다운: 짧은 틱 (마지막 1초는 한 음 높게) */
+  /** 스테이지 끝 카운트다운: 물방울 틱 (마지막 1초는 한 음 높게) */
   tick(last = false): void {
-    tone(last ? 880 : 660, 0.08, "sine", 0.22);
+    blip(last ? 780 : 560, 0.07, 0.2, 0, 1.25);
   },
-  /** 보스 공격 예고: 낮게 두 번 */
+  /** 보스 공격 예고: 낮은 물방울 두 번 (아래로 떨어지는 음이라 팝과 구별된다) */
   warn(): void {
-    tone(220, 0.12, "square", 0.12, 200);
-    tone(220, 0.12, "square", 0.12, 200, 0.16);
+    tone(330, 0.13, "triangle", 0.2, 220);
+    tone(330, 0.13, "triangle", 0.2, 220, 0.16);
   },
+  /** 보스 등장: 깊은 물속에서 큰 방울이 올라오는 소리 */
   boss(): void {
-    tone(98, 0.9, "sawtooth", 0.18, 73);
+    tone(70, 0.9, "sine", 0.4, 150);
+    tone(105, 0.9, "triangle", 0.14, 225);
+    noise(0.7, 0.12, 200, 600, 0, 0.6);
+    blip(300, 0.1, 0.12, 0.55);
+    blip(420, 0.1, 0.1, 0.7);
   },
+  /** 상자·보상: 반짝이는 물방울 네 개 */
   chest(): void {
-    [4, 7, 9, 12].forEach((s, i) => tone(comboPitch(s), 0.2, "sine", 0.2, undefined, i * 0.06));
+    [4, 7, 9, 12].forEach((s, i) => {
+      blip(comboPitch(s) * 0.8, 0.1, 0.18, i * 0.06, 1.25);
+      tone(comboPitch(s) * 2, 0.16, "sine", 0.06, undefined, i * 0.06 + 0.02);
+    });
   },
+  /** 스테이지 클리어: 물방울 여섯이 차례로 올라가고 마지막에 화음 */
   clear(): void {
-    [0, 2, 4, 7, 9, 10].forEach((s, i) => tone(comboPitch(s), 0.22, "triangle", 0.22, undefined, i * 0.08));
+    [0, 2, 4, 7, 9, 12].forEach((s, i) => blip(comboPitch(s) * 0.8, 0.13, 0.2, i * 0.08, 1.25));
+    [12, 16, 19].forEach((s) => tone(comboPitch(0) * Math.pow(2, s / 12), 0.5, "sine", 0.1, undefined, 0.5));
   },
 };
