@@ -241,6 +241,8 @@ export interface Player {
   purchases: number;
   /** 상점의 방울막 덧대기로 오른 최대 체력 (스테이지를 넘어 이어진다) */
   bonusHp: number;
+  /** 이 스테이지에만 걸리는 능력치 덤 (방울 나라 소식, 다음 스테이지로 이어지지 않는다) */
+  stageBuff?: Partial<CharacterStats>;
   /** 한계 돌파 카드를 고른 횟수 (능력치별, 스테이지를 넘어 이어진다) */
   surge: Partial<Record<SurgeStat, number>>;
   /** 남은 부활 횟수 (영구 강화 두 번째 기회) */

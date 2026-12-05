@@ -2,14 +2,14 @@ import { rebuildGrid, step } from "../src/core/game.ts";
 import { spawnEnemy } from "../src/combat/spawner.ts";
 import { launch } from "../src/world/physics.ts";
 import { RULES } from "../src/core/rules.ts";
-import type { Card, Game, Input } from "../src/core/types.ts";
+import type { Card, CharacterStats, Game, Input } from "../src/core/types.ts";
 import { CAMPAIGN, CHARACTERS, META, PASSIVES, SHOP, stage, WEAPONS } from "../src/data/index.ts";
 import type { MetaNode } from "../src/data/index.ts";
 import { botCardScore, botChooseBranch, botChooseCard, needsBranch, resolveChoice, validateFrontChoice, xpTotalFor } from "../src/progression/levelup.ts";
 import { botInput } from "../src/sim/bot.ts";
 import { applyMeta, costFor, isUnlocked, nodesFor, runCoins } from "../src/progression/meta.ts";
 import type { MetaSpecials } from "../src/progression/meta.ts";
-import { addPassive } from "../src/progression/passives.ts";
+import { addPassive, recomputeStats } from "../src/progression/passives.ts";
 import * as TS from "../src/progression/testsave.ts";
 import { acknowledgeRefund, browserStore, loadSave, parseSave, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
@@ -311,6 +311,17 @@ function goalTime(sec: number): string {
   return `${m > 0 ? `${m}분 ` : ""}${s ? `${s}초 ` : ""}버텨라`;
 }
 
+/** 방울 나라 소식: 스테이지 2부터 가끔 그 스테이지에만 걸리는 좋은 일 (판마다 다르게. 12/5) */
+const STAGE_NEWS: { name: string; text: string; buff: Partial<CharacterStats> }[] = [
+  { name: "무지개 비", text: "무지개 방울이 자주 섞여 나온다", buff: { rainbow: 0.12 } },
+  { name: "골드 바람", text: "골드가 1.5배로 떨어진다", buff: { gold_find: 0.5 } },
+  { name: "행운의 날", text: "색 폭탄이 두 배로 자주 나온다", buff: { luck: 1 } },
+  { name: "가벼운 발", text: "이동 속도 +12%", buff: { move_speed: 0.12 } },
+  { name: "큰 울림", text: "연쇄가 더 멀리 번진다", buff: { chain_radius: 0.2 } },
+];
+const NEWS_CHANCE = 0.4;
+let stageNews: (typeof STAGE_NEWS)[number] | null = null;
+
 function beginStage(): void {
   if (!run) return;
   const id = CAMPAIGN[run.stageIndex] as string;
@@ -333,7 +344,13 @@ function beginStage(): void {
   hideOverlay();
   const st = stage(id);
   const goal = st.clear === "boss" ? "보스를 쓰러뜨려라" : st.clear === "elites" ? `엘리트 ${st.elites?.length ?? 0}마리를 쓰러뜨려라` : goalTime(st.duration);
-  banner = { text: `${run.hard ? "HARD · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}`, t: 3 };
+  // 보스 스테이지와 첫 스테이지에는 소식이 없다
+  stageNews = run.stageIndex >= 1 && st.clear !== "boss" && Math.random() < NEWS_CHANCE ? STAGE_NEWS[Math.floor(Math.random() * STAGE_NEWS.length)]! : null;
+  if (stageNews) {
+    g.player.stageBuff = { ...stageNews.buff };
+    recomputeStats(g);
+  }
+  banner = { text: `${run.hard ? "HARD · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${stageNews ? ` · 소식: ${stageNews.name} (${stageNews.text})` : ""}`, t: stageNews ? 4.5 : 3 };
   hint = null;
   hintQueue = run.stageIndex === 0 && hintsLeft() > 0 ? [...HINTS_BALL] : [];
   if (hintQueue.length > 0) {
@@ -438,8 +455,17 @@ function finishRun(won: boolean): void {
   const coins = run.hard ? hardCoins(rc.total) : rc.total;
   let fresh: string[] = [];
   let extras: { weapons: string[]; hard: boolean } = { weapons: [], hard: false };
+  // 이번 판에 깬 내 기록 (한 판 더 하고 싶게: 결과 화면에 무엇을 넘었는지 보여 준다)
+  const records: string[] = [];
   if (!run.dev) {
     const before = save;
+    if (before.runs > 0) {
+      const prevBest = before.characters[run.character]?.bestStage ?? 0;
+      if (!won && reached > prevBest) records.push(`${CHAR_NAME[run.character] ?? run.character} 최고 스테이지 ${prevBest} → ${reached}`);
+      if (run.bestChain > (before.bests.maxChain ?? 0)) records.push(`가장 긴 연쇄 ${before.bests.maxChain ?? 0} → ${run.bestChain}`);
+      if (run.popped > (before.bests.poppedEnemies ?? 0)) records.push(`터뜨린 방울 ${before.bests.poppedEnemies ?? 0} → ${run.popped}`);
+      if (run.threeCushions > (before.bests.threeCushions ?? 0)) records.push(`3쿠션 이상 ${before.bests.threeCushions ?? 0} → ${run.threeCushions}`);
+    }
     save = recordRun(save, {
       character: run.character,
       reached,
@@ -467,6 +493,8 @@ function finishRun(won: boolean): void {
     el("p", "coins", run.dev ? "시험 판이라 기록과 코인에 넣지 않았다" : `코인 +${coins}`),
     // 코인 내역: 스테이지 보상(뒤 스테이지일수록 큼) · 완주 보너스 · 남은 골드(깊이 간 만큼 비율이 오름)
     ...(run.dev ? [] : [el("p", "small", [`스테이지 ${rc.fromStages}`, ...(rc.fromWin > 0 ? [`완주 ${rc.fromWin}`] : []), ...(rc.fromPops > 0 ? [`터뜨린 방울 ${rc.fromPops}`] : []), ...(rc.fromGold > 0 ? [`남은 골드 ${Math.floor(goldLeft)} → ${rc.fromGold}`] : []), ...(run.hard ? [`하드 ×${RULES.hard.coinMul}`] : []), `보유 ${save.coins}`].join(" · "))]),
+    ...(records.length > 0 ? [el("p", "unlock-new", `신기록! ${records.join(" · ")}`)] : []),
+    ...(run.dev ? [] : [el("p", "small", nextUpgradeText(played))]),
     ...fresh.map((id) => el("p", "unlock-new", `새로 열림: ${CHAR_NAME[id] ?? id}`)),
     ...extras.weapons.map((id) => el("p", "unlock-new", `새 무기: ${weaponName(id)}`)),
     ...(extras.hard ? [el("p", "unlock-new", "HARD MODE 열림 · 제목 화면에서 켠다")] : []),
@@ -661,6 +689,19 @@ function refundNotice(): HTMLElement[] {
 }
 
 /** 지금 코인으로 바로 살 수 있는 노드 수 (결과 화면 버튼에 알려 준다) */
+/** 결과 화면 한 줄: 가진 코인과, 지금 못 사는 강화 중 가장 싼 것까지 남은 코인 */
+function nextUpgradeText(ch: string): string {
+  const profile = profileOf(save, ch);
+  const costs = nodesFor(ch)
+    .filter((n) => isUnlocked(profile, n.id))
+    .map((n) => costFor(save.meta, ch, n.id)?.cost ?? null)
+    .filter((c): c is number => c !== null);
+  const can = costs.filter((c) => c <= save.coins).length;
+  const next = costs.filter((c) => c > save.coins).sort((a, b) => a - b)[0];
+  if (can > 0) return `가진 코인 ${save.coins} · 지금 살 수 있는 강화 ${can}개`;
+  return next !== undefined ? `가진 코인 ${save.coins} · 다음 강화까지 ${next - save.coins}코인` : `가진 코인 ${save.coins}`;
+}
+
 function affordable(ch: string): number {
   const profile = profileOf(save, ch);
   return nodesFor(ch).filter((n) => {
@@ -902,6 +943,7 @@ function renderPause(): void {
     ? [
         el("p", "small", `무기 · ${g.weapons.map((w) => `${ownedName(w)} ${lvText(w.level.lv)}`).join(" / ")}`),
         ...(Object.keys(g.player.passives).length > 0 ? [el("p", "small", `패시브 · ${Object.entries(g.player.passives).map(([id, lv]) => `${PASSIVES[id]?.name ?? id} Lv${lv}`).join(" / ")}`)] : []),
+        ...(stageNews ? [el("p", "small", `방울 나라 소식 · ${stageNews.name}: ${stageNews.text}`)] : []),
         ...(Object.values(g.player.surge).some((n) => (n ?? 0) > 0)
           ? [el("p", "small", `한계 돌파 · ${(Object.entries(g.player.surge) as [keyof typeof SURGE_NAMES, number][]).map(([k, n]) => `${SURGE_NAMES[k]} ×${n}`).join(" / ")}`)]
           : []),
@@ -1460,7 +1502,7 @@ function renderHud(game: Game): void {
     right.append(chestsEl, goldEl);
     // 지금 몇 스테이지인지 (하드 모드면 HARD도) 목표 위에 작게 보여 준다
     const mid = el("div", "mid");
-    mid.append(el("div", run?.hard ? "stage-tag hard" : "stage-tag", `${run?.hard ? "HARD · " : ""}STAGE ${(run?.stageIndex ?? 0) + 1}`), goalEl);
+    mid.append(el("div", run?.hard ? "stage-tag hard" : "stage-tag", `${run?.hard ? "HARD · " : ""}STAGE ${(run?.stageIndex ?? 0) + 1}${stageNews ? ` · ${stageNews.name}` : ""}`), goalEl);
     top.append(hp.root, mid, right);
     const bottom = el("div", "bottom");
     const bossBar = boss ? bar("BOSS", boss.hp / boss.maxHp, bossColor, "") : null;

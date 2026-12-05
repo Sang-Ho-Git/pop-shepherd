@@ -19,6 +19,7 @@ export function recomputeStats(g: Game): void {
   }
   s.max_hp += p.bonusHp ?? 0;
   for (const [k, n] of Object.entries(p.surge ?? {}) as [SurgeStat, number][]) s[k] += RULES.cards.surge[k] * n;
+  for (const [k, v] of Object.entries(p.stageBuff ?? {}) as [keyof CharacterStats, number][]) s[k] += v;
   s.cooldown = Math.min(COOLDOWN_CAP, s.cooldown);
   const gained = s.max_hp - p.maxHp;
   p.stats = s;
