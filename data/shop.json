@@ -6,5 +6,6 @@
   "rerollCost": 25,
   "inflation": 0.06,
   "healFrac": 0.5,
-  "prices": { "weaponUp": 60, "newWeapon": 72, "passiveUp": 42, "newPassive": 48, "heal": 36 }
+  "vigorHp": 6,
+  "prices": { "weaponUp": 60, "newWeapon": 72, "passiveUp": 42, "newPassive": 48, "heal": 36, "vigor": 150 }
 }

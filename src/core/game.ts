@@ -61,6 +61,7 @@ export function createGame(cfg: GameConfig): Game {
       charId: cfg.character.id,
       gold: 0,
       purchases: 0,
+      bonusHp: 0,
       revives: 0,
       dead: false,
     },

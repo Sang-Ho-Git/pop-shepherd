@@ -22,6 +22,8 @@ export interface Carry {
   gold: number;
   purchases: number;
   revives: number;
+  /** 상점에서 올린 최대 체력 (예전 기록에는 없다) */
+  bonusHp?: number;
 }
 
 export interface StageResult {
@@ -150,6 +152,7 @@ export function startStage(
     g.player.level = carry.level;
     g.player.passives = { ...carry.passives };
     g.stats.xp = carry.xp;
+    g.player.bonusHp = carry.bonusHp ?? 0;
     recomputeStats(g);
     g.player.hp = Math.min(g.player.maxHp, carry.hp);
     g.player.gold = carry.gold;
@@ -175,6 +178,7 @@ export function carryOf(g: Game): Carry {
     gold: g.player.gold,
     purchases: g.player.purchases,
     revives: g.player.revives,
+    bonusHp: g.player.bonusHp,
   };
 }
 

@@ -199,6 +199,8 @@ function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string 
       return { title: "소다 한 모금", body: `체력 ${Math.round(RULES.cards.fillerHealFrac * 100)}% 회복`, tag: "채움" };
     case "gold":
       return { title: "골드 주머니", body: `골드 +${SHOP.fillerGold}`, tag: "채움" };
+    case "vigor":
+      return { title: "방울막 덧대기", body: `최대 체력 +${SHOP.vigorHp} (지금 ${g.player.maxHp}). 살 때마다 값이 오른다`, tag: "몸 만들기" };
     case "evolve":
       return { title: `${ownedName(g.weapons.find((x) => x.def.id === c.id)!)} 진화`, body: WEAPONS[c.id]!.levels.find((l) => l.lv === "evo")!.note, tag: "진화" };
   }
@@ -253,10 +255,14 @@ let aimCache: Aim | null = null;
 let aimTick = 0;
 const AIM_GUIDE_SECONDS = 25;
 
+/** 이번 런에서 무기 이름 글자를 띄운 횟수 */
+let weaponNameShown: Record<string, number> = {};
+
 function startRun(characterId: string, dev = false, force: { hard?: boolean; lock?: boolean } = {}): void {
   // 영구 강화는 캐릭터별 트리: 이 캐릭터가 산 노드만 적용
   const meta = applyMeta(CHARACTERS[characterId]!, profileOf(save, characterId));
   run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, seed: Math.floor(Math.random() * 1_000_000), hard: force.hard ?? (!dev && hardMode && isHardUnlocked(save)), locked: dev && !force.lock ? [] : lockedWeapons(save) };
+  weaponNameShown = {};
   // 시험 판은 하드·무기 잠금 없이 (기록에 남지 않는 연습). 자동 플레이 점검은 #auto-...-hard / -lock 으로 켠다
   beginStage();
 }
@@ -604,7 +610,7 @@ function renderShop(): void {
       const b = button("", () => {
         // Lv3 → Lv4 무기 강화는 갈래 선택 창을 거쳐 산다 (자동으로 정하지 않는다)
         if (needsBranch(g!, it.card)) return renderShopBranch(st, i);
-        soldInfo.set(it, info);
+        if (it.card.kind !== "vigor") soldInfo.set(it, info);
         buy(g!, st, i);
         renderShop();
       }, "card");
@@ -1054,6 +1060,11 @@ function handleEvents(game: Game): void {
         if (e.chainDepth >= 1) {
           // 연쇄: 앞 팝에서 이 팝으로 빛줄기를 잇고, 단계가 오를수록 글자가 커지고 더 흔들린다
           if (prevPop && game.time - prevPop.t < RULES.chain.window + 0.6) fx.push({ kind: "line", x: prevPop.x, y: prevPop.y, x2: e.x, y2: e.y, t: 0, life: 0.45, color, radius: 6 + Math.min(6, e.chainDepth * 2) });
+          // 연쇄 글자는 최근 둘만 남긴다 (연쇄가 많으면 예닐곱 개가 겹쳤다)
+          {
+            const chains = fx.filter((f) => f.kind === "text" && f.text.startsWith("CHAIN"));
+            for (const old of chains.slice(0, Math.max(0, chains.length - 1))) fx.splice(fx.indexOf(old), 1);
+          }
           fx.push({ kind: "text", x: e.x, y: e.y, t: 0, life: 1.0, color: "#fff3c4", text: `CHAIN ×${e.chainDepth + 1}!`, size: Math.min(1.9, 1.15 + e.chainDepth * 0.2) });
           shake = Math.min(18, shake + 2 + e.chainDepth);
         }
@@ -1118,7 +1129,8 @@ function handleEvents(game: Game): void {
           kick: { color: "#fff8e7", w: 6 },
           paint_gun: { color: "#c9b6ff", w: 3 },
         };
-        if (e.hits > 0 && e.weapon !== "shockwave") fx.push({ kind: "text", x: p.x, y: p.y + 48, t: 0, life: 0.5, color: "#d9e4ea", text: weaponName(e.weapon) });
+        // 무기 이름은 무기마다 처음 다섯 번만 띄운다 (배우는 동안만. 무기가 여럿이면 글자가 겹쳐 화면을 가렸다)
+        if (e.hits > 0 && e.weapon !== "shockwave" && (weaponNameShown[e.weapon] = (weaponNameShown[e.weapon] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: p.x, y: p.y + 48, t: 0, life: 0.5, color: "#d9e4ea", text: weaponName(e.weapon) });
         const st = look[e.weapon];
         if (st) {
           for (const id of e.ids) {

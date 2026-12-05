@@ -189,11 +189,13 @@ export function botCardScore(c: Card, g: Game): number {
         return g.player.hp < g.player.maxHp * 0.5 ? 200 : 0;
       case "gold":
         return 1;
+      case "vigor":
+        return 20;
     }
 }
 
 export function cardLabel(c: Card): string {
-  if (c.kind === "heal" || c.kind === "gold") return c.kind;
+  if (c.kind === "heal" || c.kind === "gold" || c.kind === "vigor") return c.kind;
   return c.kind === "weaponUp" && c.branch ? `${c.kind}:${c.id}:${c.branch}` : `${c.kind}:${c.id}`;
 }
 
@@ -223,7 +225,7 @@ export function validateFrontChoice(g: Game): void {
     if (!ch) return;
     const pool = candidates(g);
     const valid = (c: Card): boolean => {
-      if (c.kind === "heal" || c.kind === "gold") return true;
+      if (c.kind === "heal" || c.kind === "gold" || c.kind === "vigor") return true;
       if (c.kind === "evolve") return true;
       return pool[c.kind].some((x) => "id" in x && x.id === c.id);
     };

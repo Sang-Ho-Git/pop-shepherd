@@ -70,7 +70,7 @@ export interface Balance {
 }
 export const BALANCE = balanceJson as Balance;
 
-export type ShopKind = "weaponUp" | "newWeapon" | "passiveUp" | "newPassive" | "heal";
+export type ShopKind = "weaponUp" | "newWeapon" | "passiveUp" | "newPassive" | "heal" | "vigor";
 export interface ShopDef {
   goldPerPop: number;
   fillerGold: number;
@@ -79,6 +79,8 @@ export interface ShopDef {
   /** 한 번 살 때마다 모든 가격이 이만큼 (복리로) 오른다 */
   inflation: number;
   healFrac: number;
+  /** 방울막 덧대기 한 번에 오르는 최대 체력 */
+  vigorHp: number;
   prices: Record<ShopKind, number>;
 }
 export const SHOP = shopJson as ShopDef;

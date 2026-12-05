@@ -17,6 +17,7 @@ export function recomputeStats(g: Game): void {
     if (!def) throw new Error(`알 수 없는 패시브: ${id}`);
     for (const [k, v] of Object.entries(def.perLevel) as [keyof CharacterStats, number][]) s[k] += v * lv;
   }
+  s.max_hp += p.bonusHp ?? 0;
   s.cooldown = Math.min(COOLDOWN_CAP, s.cooldown);
   const gained = s.max_hp - p.maxHp;
   p.stats = s;

@@ -3,6 +3,7 @@ import type { Card, Game } from "../core/types.ts";
 import { SHOP } from "../data/index.ts";
 import type { ShopKind } from "../data/index.ts";
 import { applyCard, botCardScore, candidates, cardWeight } from "./levelup.ts";
+import { recomputeStats } from "./passives.ts";
 
 /**
  * 2.2 정비 상점 (스테이지 사이).
@@ -38,7 +39,7 @@ export function priceOf(g: Game, kind: ShopKind): number {
 }
 
 function kindOf(c: Card): ShopKind {
-  if (c.kind === "weaponUp" || c.kind === "newWeapon" || c.kind === "passiveUp" || c.kind === "newPassive" || c.kind === "heal") return c.kind;
+  if (c.kind === "weaponUp" || c.kind === "newWeapon" || c.kind === "passiveUp" || c.kind === "newPassive" || c.kind === "heal" || c.kind === "vigor") return c.kind;
   throw new Error(`상점에 없는 품목: ${c.kind}`);
 }
 
@@ -66,6 +67,8 @@ export function rollItems(g: Game, slots: number): ShopItem[] {
   }
   // 회복은 늘 살 수 있게 한 칸 더 둔다
   if (!cards.some((c) => c.kind === "heal")) cards.push({ kind: "heal" });
+  // 빌드가 다 차서 품목이 모자라면 방울막 덧대기(최대 체력)를 둔다: 후반에 골드를 쓸 곳
+  if (cards.length <= slots) cards.push({ kind: "vigor" });
   return cards.map((card) => ({ card, kind: kindOf(card), price: priceOf(g, kindOf(card)), sold: false }));
 }
 
@@ -79,10 +82,10 @@ export function refreshShop(g: Game, shop: ShopState): number {
     if (it.sold) continue;
     const pool = candidates(g);
     const c = it.card;
-    const valid = c.kind === "heal" || pool[c.kind as keyof typeof pool]?.some((x) => "id" in x && "id" in c && x.id === c.id);
+    const valid = c.kind === "heal" || c.kind === "vigor" || pool[c.kind as keyof typeof pool]?.some((x) => "id" in x && "id" in c && x.id === c.id);
     if (valid) continue;
     const taken = new Set(shop.items.map((x) => ("id" in x.card ? `${x.card.kind}:${x.card.id}` : x.card.kind)));
-    const fresh = rollItems(g, 1).find((x) => x.card.kind !== "heal" && !taken.has(`${x.card.kind}:${"id" in x.card ? x.card.id : ""}`));
+    const fresh = rollItems(g, 1).find((x) => x.card.kind !== "heal" && x.card.kind !== "vigor" && !taken.has(`${x.card.kind}:${"id" in x.card ? x.card.id : ""}`));
     shop.items[i] = fresh ?? { card: { kind: "heal" }, kind: "heal", price: priceOf(g, "heal"), sold: false };
     changed++;
   }
@@ -105,6 +108,10 @@ export function buy(g: Game, shop: ShopState, index: number): void {
   item.sold = true;
   if (item.card.kind === "heal") {
     g.player.hp = Math.min(g.player.maxHp, g.player.hp + g.player.maxHp * SHOP.healFrac);
+  } else if (item.card.kind === "vigor") {
+    g.player.bonusHp += SHOP.vigorHp;
+    recomputeStats(g); // 오른 만큼 현재 체력도 찬다
+    item.sold = false; // 값이 오르며 계속 살 수 있다
   } else {
     applyCard(g, item.card);
   }
@@ -141,7 +148,7 @@ export function botShop(g: Game, opts: ShopOptions = {}): { bought: string[]; ev
     const top = want[0];
     if (top) {
       buy(g, shop, top.i);
-      bought.push(top.it.card.kind === "heal" ? "heal" : `${top.it.card.kind}:${"id" in top.it.card ? top.it.card.id : ""}`);
+      bought.push(top.it.card.kind === "heal" || top.it.card.kind === "vigor" ? top.it.card.kind : `${top.it.card.kind}:${"id" in top.it.card ? top.it.card.id : ""}`);
       continue;
     }
     const cheapest = Math.min(...Object.values(SHOP.prices).map((p) => Math.round(p * Math.pow(1 + SHOP.inflation, g.player.purchases))));
