@@ -1058,7 +1058,9 @@ function handleEvents(game: Game): void {
         // 무기가 날려서 터진 팝은 어떤 무기인지 알린다 (공·폭탄·원인 없음 제외)
         if (e.by && e.by !== "ball" && e.by !== "bomb" && e.by !== "none") {
           fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.6, color: "#ffffff", radius: 40 + e.size * 8 });
-          fx.push({ kind: "text", x: e.x, y: e.y + 26, t: 0, life: 1.2, color: "#fff3c4", text: `${weaponName(e.by)}으로 터짐` });
+          // 글자는 무기마다 처음 다섯 번만 (고리 효과는 계속 보인다. 후반에는 같은 글자가 네댓 곳에 동시에 떴다)
+          const key = `pop:${e.by}`;
+          if ((weaponNameShown[key] = (weaponNameShown[key] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y + 26, t: 0, life: 1.2, color: "#fff3c4", text: `${weaponName(e.by)}으로 터짐` });
         }
         shake = Math.min(14, shake + 3 + e.size * 1.5 + e.chainDepth * 2);
         lastPop = { x: e.x, y: e.y, t: game.time };
