@@ -628,7 +628,7 @@ function renderShop(): void {
   show([
     el("p", "eyebrow", `STAGE ${run.stageIndex + 1} CLEAR!`),
     el("h2", "", "정비 상점"),
-    el("p", "lede", `골드 ${Math.floor(g.player.gold)} · 체력 ${Math.ceil(g.player.hp)}/${g.player.maxHp}`),
+    el("p", "lede", `골드 ${Math.floor(g.player.gold)} · 체력 ${Math.ceil(g.player.hp)}/${Math.round(g.player.maxHp)}`),
     el("p", "small", `남은 골드는 런이 끝나면 영구 강화 코인이 된다. 멀리 갈수록 비율이 오른다 (지금 끝나면 코인 +${runCoins(run.stageIndex + 1, 0, g.player.gold).fromGold})`),
     items,
     row([rr, button(`스테이지 ${run.stageIndex + 2}로`, () => leaveShop())]),
@@ -1359,7 +1359,7 @@ function renderHud(game: Game): void {
   else if (st.clear === "boss") {
     const boss = game.enemies.find((e) => e.rank === "boss");
     goal = boss
-      ? `BOSS ${Math.ceil(Math.max(0, boss.hp))}/${boss.maxHp}`
+      ? `BOSS ${Math.ceil(Math.max(0, boss.hp))}/${Math.round(boss.maxHp)}`
       : game.stats.bossKilled > 0
         ? "BOSS CLEAR!"
         : `BOSS 등장까지 ${Math.max(0, Math.ceil((st.boss?.at ?? 0) - game.time))}초`;
@@ -1370,7 +1370,7 @@ function renderHud(game: Game): void {
   const narrow = innerWidth <= 520;
   const weaponTexts = game.weapons.map((w) => (narrow ? `${weaponName(w.def.id)} ${w.level.lv === "evo" ? "★" : w.level.lv}` : `${ownedName(w)} ${w.level.lv === "evo" ? "진화" : `Lv${w.level.lv}`}`));
   const sig = `${boss ? "B" : ""}|${game.ball ? "ball" : ""}|${run?.stageIndex ?? 0}|${weaponTexts.join(",")}`;
-  const hpText = `${Math.ceil(Math.max(0, p.hp))}/${p.maxHp}`;
+  const hpText = `${Math.ceil(Math.max(0, p.hp))}/${Math.round(p.maxHp)}`;
   const lvFrac = (game.stats.xp - lvFrom) / Math.max(1, lvTo - lvFrom);
   const bossColor = boss ? PALETTE[boss.color === "rainbow" ? "yellow" : boss.color] : "";
   const whistleText = p.whistleCd > 0 ? `입바람 ${Math.ceil(p.whistleCd)}초` : "입바람 준비";
