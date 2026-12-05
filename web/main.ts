@@ -333,6 +333,7 @@ function beginStage(): void {
   chestAck = false;
   chestSettled = false;
   chestLog = [];
+  chestFresh = -1;
   afterChoice = null;
   fx = [];
   lastPop = null;
@@ -376,6 +377,8 @@ let stageClosed = false;
 let chestAck = false;
 let chestSettled = false;
 let chestLog: string[] = [];
+/** 방금 연 상자의 보상 줄 (튀어나오는 연출을 한 번만) */
+let chestFresh = -1;
 /** 선택 창(레벨업·갈래)을 다 고른 뒤 돌아갈 곳 (상자 화면). 없으면 오버레이를 닫는다 */
 let afterChoice: (() => void) | null = null;
 
@@ -409,13 +412,14 @@ function renderChestScreen(): void {
   const gg = g;
   const last = run.stageIndex >= CAMPAIGN.length - 1;
   const n = gg.held.length;
-  const icons = row(gg.held.map((k, i) => el("span", k === "boss" ? "chest boss" : "chest", `${k === "boss" ? "보스" : "엘리트"} 상자${i === 0 && n > 1 ? " ◀" : ""}`)));
+  const icons = row(gg.held.map((k, i) => el("span", `${k === "boss" ? "chest boss" : "chest"}${i === 0 ? " next" : ""}`, `${k === "boss" ? "보스" : "엘리트"} 상자${i === 0 && n > 1 ? " ◀" : ""}`)));
   const open = (): void => {
     const r = openHeldChest(gg);
     if (!r) return;
     sfx.chest();
     const parts = [...r.evolved.map((id) => `${ownedName(gg.weapons.find((w) => w.def.id === id)!)} 진화!`), ...r.picked.map(rewardName)];
     chestLog.push(`${r.kind === "boss" ? "보스" : "엘리트"} 상자: ${parts.join(", ") || "체력 회복"}`);
+    chestFresh = chestLog.length - 1;
     // 갈래가 필요한 Lv4 강화는 상자가 창을 남긴다: 다 고른 뒤 이 화면으로 돌아온다
     if (gg.choices.length > 0) {
       afterChoice = renderChestScreen;
@@ -427,9 +431,26 @@ function renderChestScreen(): void {
     el("p", "eyebrow", `STAGE ${run.stageIndex + 1} CLEAR!`),
     el("h2", "", n > 0 ? `모은 상자 ${n}개` : "받은 보상"),
     ...(n > 0 ? [icons] : []),
-    ...chestLog.map((t) => el("p", "lede", t)),
+    ...chestLog.map((t, i) => {
+      // 방금 연 상자의 보상은 튀어나오며 방울이 솟는다 (진화는 금색)
+      const p = el("p", `lede reward${i === chestFresh ? " reward-new" : ""}${t.includes("진화!") ? " reward-evo" : ""}`, t);
+      if (i === chestFresh) {
+        const burst = el("span", "reward-burst");
+        for (let k = 0; k < 12; k++) {
+          const b = el("i", "");
+          b.style.setProperty("--dx", `${Math.round((Math.random() - 0.5) * 320)}px`);
+          b.style.setProperty("--dy", `${Math.round(-40 - Math.random() * 110)}px`);
+          b.style.setProperty("--d", `${(Math.random() * 0.15).toFixed(2)}s`);
+          b.style.setProperty("--s", `${Math.round(8 + Math.random() * 12)}px`);
+          burst.append(b);
+        }
+        p.append(burst);
+      }
+      return p;
+    }),
     row([n > 0 ? button(`상자 열기 (남은 ${n})`, open) : button(last ? "결과로" : "정비 상점으로", () => {
       chestAck = true;
+      chestFresh = -1;
       endStage();
     })]),
   ]);
