@@ -232,6 +232,21 @@ export const RULES = {
     /** 한계 돌파 카드 한 장의 증가량 (패시브 한 레벨의 절반쯤)과 능력치별 상한 횟수. 12/5 */
     surge: { knock_power: 0.04, area: 0.04, chain_radius: 0.05, move_speed: 0.03 },
     surgeMax: 10,
+    /**
+     * 반짝 카드: 이번 스테이지 끝까지만 걸리는 큰 효과 (12/5). 한계 돌파(작지만 끝까지 남는다)와 맞바꾸는 선택.
+     * cushion은 능력치가 아니라 쿠션 보너스 배율(+1 = 두 배)이고 색 공 규칙에서만 나온다.
+     */
+    boons: {
+      rainbow: { rainbow: 0.2 },
+      echo: { chain_radius: 0.3 },
+      bombs: { luck: 2 },
+      gale: { move_speed: 0.2 },
+      wide: { area: 0.2 },
+      heavy: { knock_power: 0.25 },
+      quick: { cooldown: 0.12 },
+      cushion: {},
+    } as Record<string, Partial<Record<"rainbow" | "chain_radius" | "luck" | "move_speed" | "area" | "knock_power" | "cooldown", number>>>,
+    boonCushionUp: 1,
     /** Lv5 이상 무기의 진화 짝 패시브 카드 가중치 배율 */
     partnerMul: 2,
     /** 짝 무기가 캐릭터의 무기 풀에 없는 패시브 카드의 가중치 배율 (11/30) */

@@ -93,9 +93,13 @@ export function drawCards(g: Game): Card[] {
       // 빌드가 꽉 찬 뒤: 한계 돌파(끝없이 쌓이는 작은 능력치) → 회복 → 또 다른 한계 돌파. 상한까지 다 쌓았으면 골드.
       const used = new Set(out.flatMap((c) => (c.kind === "surge" ? [c.stat] : [])));
       const free = SURGE_STATS.filter((s) => !used.has(s) && (g.player.surge[s] ?? 0) < RULES.cards.surgeMax);
-      const wantHeal = out.some((c) => c.kind === "surge") && !out.some((c) => c.kind === "heal");
-      if (wantHeal || free.length === 0) out.push(out.some((c) => c.kind === "heal") ? { kind: "gold" } : { kind: "heal" });
-      else out.push({ kind: "surge", stat: g.rng.pick(free) });
+      // 둘째 칸은 반짝 카드 (이번 스테이지에 아직 안 고른 것 중 하나)
+      const boons = Object.keys(RULES.cards.boons).filter((id) => !(g.player.boons ?? []).includes(id) && (id !== "cushion" || g.ballMode));
+      const hasSurge = out.some((c) => c.kind === "surge");
+      const hasBoon = out.some((c) => c.kind === "boon");
+      if (!hasSurge && free.length > 0) out.push({ kind: "surge", stat: g.rng.pick(free) });
+      else if (!hasBoon && boons.length > 0) out.push({ kind: "boon", id: g.rng.pick(boons) });
+      else out.push(out.some((c) => c.kind === "heal") ? { kind: "gold" } : { kind: "heal" });
       continue;
     }
     const k = g.rng.weighted(live, live.map((x) => RULES.cards.weights[x]));
@@ -148,6 +152,18 @@ export function applyCard(g: Game, c: Card): void {
       g.player.surge[c.stat] = (g.player.surge[c.stat] ?? 0) + 1;
       recomputeStats(g);
       break;
+    case "boon": {
+      const def = RULES.cards.boons[c.id];
+      if (!def) throw new Error(`알 수 없는 반짝 카드: ${c.id}`);
+      const p = g.player;
+      p.boons = [...(p.boons ?? []), c.id];
+      const buff = { ...(p.stageBuff ?? {}) } as Record<string, number>;
+      for (const [k, v] of Object.entries(def)) buff[k] = (buff[k] ?? 0) + (v ?? 0);
+      p.stageBuff = buff;
+      if (c.id === "cushion") p.cushionBonusUp = (p.cushionBonusUp ?? 0) + RULES.cards.boonCushionUp;
+      recomputeStats(g);
+      break;
+    }
   }
 }
 
@@ -205,12 +221,18 @@ export function botCardScore(c: Card, g: Game): number {
         return 20;
       case "surge":
         return 30;
+      case "boon": {
+        // 스테이지가 많이 남았을수록 값어치가 크다 (절반 넘게 남았으면 한계 돌파보다 먼저)
+        const left = g.stage ? Math.max(0, 1 - g.time / g.stage.duration) : 0.5;
+        return 60 * left;
+      }
     }
 }
 
 export function cardLabel(c: Card): string {
   if (c.kind === "heal" || c.kind === "gold" || c.kind === "vigor") return c.kind;
   if (c.kind === "surge") return `surge:${c.stat}`;
+  if (c.kind === "boon") return `boon:${c.id}`;
   return c.kind === "weaponUp" && c.branch ? `${c.kind}:${c.id}:${c.branch}` : `${c.kind}:${c.id}`;
 }
 
@@ -240,7 +262,7 @@ export function validateFrontChoice(g: Game): void {
     if (!ch) return;
     const pool = candidates(g);
     const valid = (c: Card): boolean => {
-      if (c.kind === "heal" || c.kind === "gold" || c.kind === "vigor" || c.kind === "surge") return true;
+      if (c.kind === "heal" || c.kind === "gold" || c.kind === "vigor" || c.kind === "surge" || c.kind === "boon") return true;
       if (c.kind === "evolve") return true;
       return pool[c.kind].some((x) => "id" in x && x.id === c.id);
     };

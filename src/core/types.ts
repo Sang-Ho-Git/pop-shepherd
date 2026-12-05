@@ -243,6 +243,8 @@ export interface Player {
   bonusHp: number;
   /** 이 스테이지에만 걸리는 능력치 덤 (방울 나라 소식, 다음 스테이지로 이어지지 않는다) */
   stageBuff?: Partial<CharacterStats>;
+  /** 이번 스테이지에 고른 반짝 카드 (같은 것이 다시 나오지 않게) */
+  boons?: string[];
   /** 한계 돌파 카드를 고른 횟수 (능력치별, 스테이지를 넘어 이어진다) */
   surge: Partial<Record<SurgeStat, number>>;
   /** 남은 부활 횟수 (영구 강화 두 번째 기회) */
@@ -350,7 +352,9 @@ export type Card =
   /** 상점 전용: 최대 체력을 올린다 (빌드가 다 찬 뒤 골드를 쓸 곳) */
   | { kind: "vigor" }
   /** 한계 돌파: 빌드가 꽉 찬 뒤 레벨업에서 나오는, 끝없이 쌓이는 작은 능력치 카드 */
-  | { kind: "surge"; stat: SurgeStat };
+  | { kind: "surge"; stat: SurgeStat }
+  /** 반짝 카드: 이번 스테이지가 끝날 때까지만 크게 걸리는 효과 (한계 돌파와 함께 나온다) */
+  | { kind: "boon"; id: string };
 
 export type SurgeStat = "knock_power" | "area" | "chain_radius" | "move_speed";
 

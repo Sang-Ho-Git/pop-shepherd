@@ -206,6 +206,20 @@ function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string 
       const names = { knock_power: ["더 세게", "미는 힘"], area: ["더 넓게", "무기 범위"], chain_radius: ["더 멀리 번지게", "연쇄 범위"], move_speed: ["더 빠르게", "이동 속도"] } as const;
       return { title: names[c.stat][0], body: `${names[c.stat][1]} +${inc}% (지금까지 ${n}번, ${RULES.cards.surgeMax}번까지)`, tag: "한계 돌파" };
     }
+    case "boon": {
+      const B: Record<string, [string, string]> = {
+        rainbow: ["무지개 소나기", "무지개 방울이 훨씬 자주 섞여 나온다"],
+        echo: ["큰 메아리", "연쇄 범위 +30%"],
+        bombs: ["폭탄 축제", "색 폭탄이 세 배로 자주 나온다"],
+        gale: ["질풍", "이동 속도 +20%"],
+        wide: ["큰 손", "무기 범위 +20%"],
+        heavy: ["센 바람", "미는 힘 +25%"],
+        quick: ["재빠른 손", "무기 쿨다운 -12%"],
+        cushion: ["쿠션 달인", "쿠션 보너스 두 배"],
+      };
+      const [title, body] = B[c.id] ?? [c.id, ""];
+      return { title, body: `${body} · 이번 스테이지 끝까지만`, tag: "반짝" };
+    }
     case "vigor":
       return { title: "방울막 덧대기", body: `최대 체력 +${SHOP.vigorHp} (지금 ${g.player.maxHp}). 살 때마다 값이 오른다`, tag: "몸 만들기" };
     case "evolve":
@@ -966,6 +980,7 @@ function renderPause(): void {
     ? [
         el("p", "small", `무기 · ${g.weapons.map((w) => `${ownedName(w)} ${lvText(w.level.lv)}`).join(" / ")}`),
         ...(Object.keys(g.player.passives).length > 0 ? [el("p", "small", `패시브 · ${Object.entries(g.player.passives).map(([id, lv]) => `${PASSIVES[id]?.name ?? id} Lv${lv}`).join(" / ")}`)] : []),
+        ...((g.player.boons ?? []).length > 0 ? [el("p", "small", `반짝 카드 (이번 스테이지) · ${g.player.boons!.map((id) => cardInfo(g!, { kind: "boon", id }).title).join(" / ")}`)] : []),
         ...(stageNews ? [el("p", "small", `방울 나라 소식 · ${stageNews.name}: ${stageNews.text}`)] : []),
         ...(Object.values(g.player.surge).some((n) => (n ?? 0) > 0)
           ? [el("p", "small", `한계 돌파 · ${(Object.entries(g.player.surge) as [keyof typeof SURGE_NAMES, number][]).map(([k, n]) => `${SURGE_NAMES[k]} ×${n}`).join(" / ")}`)]

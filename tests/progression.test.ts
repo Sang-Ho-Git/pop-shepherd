@@ -50,15 +50,20 @@ describe("2.1 레벨업 카드", () => {
     g.weapons = Object.values(WEAPONS).filter((d) => d.implemented).map((d) => makeWeapon(d, "evo"));
     for (const p of Object.values(PASSIVES).filter((x) => x.implemented)) for (let i = 0; i < p.maxLevel; i++) addPassive(g, p.id);
     const cards = drawCards(g);
-    // 빌드가 꽉 차면: 한계 돌파 → 회복 → 다른 한계 돌파
-    expect(cards.map((c) => c.kind)).toEqual(["surge", "heal", "surge"]);
-    const [a, , b] = cards as [Card & { kind: "surge" }, Card, Card & { kind: "surge" }];
-    expect(a.stat).not.toBe(b.stat);
+    // 빌드가 꽉 차면: 한계 돌파 → 반짝 카드 → 회복
+    expect(cards.map((c) => c.kind)).toEqual(["surge", "boon", "heal"]);
+    const a = cards[0] as Card & { kind: "surge" };
     const before = g.player.stats[a.stat];
     applyCard(g, a);
     expect(g.player.stats[a.stat]).toBeCloseTo(before + RULES.cards.surge[a.stat]);
-    // 상한까지 쌓으면 더 나오지 않는다
+    // 반짝 카드: 이번 스테이지 능력치에 더해지고, 같은 것은 다시 나오지 않는다
+    const area = g.player.stats.area;
+    applyCard(g, { kind: "boon", id: "wide" });
+    expect(g.player.stats.area).toBeCloseTo(area + 0.2);
+    for (let i = 0; i < 20; i++) expect(drawCards(g)).not.toContainEqual({ kind: "boon", id: "wide" });
+    // 한계 돌파를 상한까지 쌓고 반짝 카드도 다 고르면 회복과 골드만 남는다
     for (const s of ["knock_power", "area", "chain_radius", "move_speed"] as const) g.player.surge[s] = RULES.cards.surgeMax;
+    g.player.boons = Object.keys(RULES.cards.boons);
     expect(drawCards(g)).toEqual([{ kind: "heal" }, { kind: "gold" }, { kind: "gold" }]);
   });
 
