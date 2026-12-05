@@ -366,7 +366,7 @@ function beginStage(): void {
   const st = stage(id);
   const goal = st.clear === "boss" ? "보스를 쓰러뜨려라" : st.clear === "elites" ? `엘리트 ${st.elites?.length ?? 0}마리를 쓰러뜨려라` : goalTime(st.duration);
   // 보스 스테이지와 첫 스테이지에는 소식이 없다
-  stageNews = run.stageIndex >= 1 && st.clear !== "boss" && Math.random() < NEWS_CHANCE ? STAGE_NEWS[Math.floor(Math.random() * STAGE_NEWS.length)]! : null;
+  stageNews = run.stageIndex >= 1 && st.clear !== "boss" && !auto?.nonews && Math.random() < NEWS_CHANCE ? STAGE_NEWS[Math.floor(Math.random() * STAGE_NEWS.length)]! : null;
   if (stageNews && auto) dbg.log.push(`소식 s${run.stageIndex + 1} ${stageNews.name}`);
   if (stageNews) {
     g.player.stageBuff = { ...stageNews.buff };
@@ -1929,6 +1929,8 @@ interface AutoState {
   speed: number;
   hard?: boolean;
   lock?: boolean;
+  /** 점검용: 방울 나라 소식을 끈다 (-nonews) */
+  nonews?: boolean;
   /** 다음 UI 동작까지 남은 시간 (사람처럼 조금 기다렸다 누른다) */
   wait: number;
   runs: number;
@@ -2092,6 +2094,7 @@ function parseAuto(): AutoState | null {
     // 점검용: 시험 판에도 하드 모드 / 세이브의 무기 잠금을 건다
     else if (t === "hard") st.hard = true;
     else if (t === "lock") st.lock = true;
+    else if (t === "nonews") st.nonews = true;
     else if (/^x\d+$/.test(t)) st.speed = Math.max(1, Math.min(8, Number(t.slice(1))));
     // 11/25 응집 시험안 화면 비교용: coh0 = 응집 없앰, flock = 짝이 무리로 함께 걷기
     else if (t === "coh0") (RULES.cohesion as { speed: number }).speed = 0;
