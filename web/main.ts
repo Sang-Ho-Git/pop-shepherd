@@ -144,6 +144,7 @@ function hideOverlay(): void {
 /** 상자 보상 라벨(cardLabel) → 화면 이름 */
 function rewardName(label: string): string {
   if (label === "heal") return "체력 회복";
+  if (label === "gold") return `골드 +${RULES.drops.chestGold}`;
   const [kind, id] = label.split(":");
   if (!id) return label;
   if (kind === "weaponUp" || kind === "newWeapon") return `${weaponName(id)} 강화`;

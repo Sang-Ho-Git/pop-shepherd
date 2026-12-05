@@ -24,6 +24,12 @@ export function openChest(g: Game, chest: Chest): { evolved: string[]; picked: s
     const pool = candidates(g);
     const owned: Card[] = [...pool.weaponUp, ...pool.passiveUp];
     if (owned.length === 0) {
+      // 빌드가 꽉 찼고 체력도 넉넉하면 회복 대신 골드 (후반 상자가 전부 '체력 회복'이었다. 12/5)
+      if (g.player.hp >= g.player.maxHp * RULES.drops.chestGoldAbove) {
+        g.player.gold += RULES.drops.chestGold;
+        picked.push("gold");
+        continue;
+      }
       g.player.hp = Math.min(g.player.maxHp, g.player.hp + g.player.maxHp * RULES.drops.chestHealFrac);
       picked.push("heal");
       continue;

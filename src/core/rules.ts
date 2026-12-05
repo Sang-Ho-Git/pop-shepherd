@@ -202,7 +202,7 @@ export const RULES = {
     stickStun: 1.5,
   },
   /** 드롭 (보물 상자, 골드 주머니) */
-  drops: { pickupRange: 70, goldLifetime: 20, chestPicksElite: 1, chestPicksBoss: 3, chestHealFrac: 0.15 },
+  drops: { pickupRange: 70, goldLifetime: 20, chestPicksElite: 1, chestPicksBoss: 3, chestHealFrac: 0.15, /** 꽉 찬 빌드의 상자: 체력이 이 비율 이상이면 회복 대신 골드 */ chestGoldAbove: 0.8, chestGold: 25 },
   /**
    * 스테이지 클리어: 목표(시간·보스·엘리트)를 이루면 바로 클리어하고 남은 적은 사라진다.
    * wrapUpSeconds: 예전 "마무리 시간" (소환이 멈추고 팝 경험치 +wrapUpXpBonus). 11/24에 0으로 없앰 —
