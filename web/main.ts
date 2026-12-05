@@ -250,6 +250,10 @@ let shop: ShopState | null = null;
 let choiceShown = false;
 /** 보스를 쓰러뜨린 순간을 보여 주는 시간: 이 동안은 레벨업 카드를 띄우지 않는다 (처치와 카드가 같은 틱에 겹쳐 "카드를 고르니 갑자기 클리어"처럼 보이던 것) */
 let choiceHold = 0;
+/** 느린 화면: 남은 시간(초) 동안 게임이 0.3배속으로 흐른다 (보스 처치, 쓰러짐) */
+let slowMo = 0;
+/** 쓰러진 뒤 결과 창까지 기다리는 시간 */
+let deathHold = 0;
 let bossDown = "";
 let hitFlash = 0;
 let shake = 0;
@@ -321,6 +325,8 @@ function beginStage(): void {
   fx = [];
   lastPop = null;
   paused = false;
+  slowMo = 0;
+  deathHold = 0;
   choiceShown = false;
   screen = "play";
   hideOverlay();
@@ -811,6 +817,7 @@ function renderChoice(): void {
     const c = ch.cards[i]!;
     if (needsBranch(g!, c)) return renderBranch(i);
     resolveChoice(g!, i);
+    choiceFx();
     choiceShown = false;
     finishChoice();
   };
@@ -857,6 +864,7 @@ function renderBranch(i: number): void {
   const c = g.choices[0]!.cards[i]!;
   branchScreen(c, (b) => {
     resolveChoice(g!, i, b);
+    choiceFx();
     choiceShown = false;
     finishChoice();
   });
@@ -878,6 +886,13 @@ function branchScreen(c: Card, onPick: (b: "A" | "B") => void, onBack?: () => vo
 }
 
 const SURGE_NAMES = { knock_power: "미는 힘", area: "무기 범위", chain_radius: "연쇄 범위", move_speed: "이동 속도" } as const;
+
+/** 방금 고른 레벨업 카드의 연출 (이벤트는 다음 틱 시작에 지워지므로 여기서 바로 읽는다) */
+function choiceFx(): void {
+  if (!g) return;
+  const e = g.events[g.events.length - 1];
+  if (e?.type === "level-up") levelUpFx(g, e.level);
+}
 
 function renderPause(): void {
   paused = true;
@@ -1046,6 +1061,19 @@ function autoLog(game: Game): void {
 /** "2/3" 표기를 마지막으로 띄운 때 (적 id → 게임 시간) */
 const missAt = new Map<number, number>();
 
+/** 레벨업 카드를 고른 직후: 플레이어 둘레에 고리 두 겹과 별, LEVEL 글자 */
+function levelUpFx(game: Game, level: number): void {
+  const p = game.player;
+  fx.push({ kind: "ring", x: p.x, y: p.y, t: 0, life: 0.6, color: "#ffe14d", radius: 150 });
+  fx.push({ kind: "ring", x: p.x, y: p.y, t: -0.12, life: 0.6, color: "#fff8e7", radius: 210 });
+  fx.push({ kind: "flash", x: p.x, y: p.y, t: 0, life: 0.25, color: "#ffe14d", radius: 70 });
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2;
+    fx.push({ kind: "star", x: p.x, y: p.y, t: 0, life: 0.7, color: k % 2 ? "#ffe14d" : "#fff8e7", radius: 9, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190 });
+  }
+  fx.push({ kind: "text", x: p.x, y: p.y - 34, t: 0, life: 1.1, color: "#ffe14d", text: `LEVEL ${level}!`, size: 1.3 });
+}
+
 function handleEvents(game: Game): void {
   if (auto) autoLog(game);
   for (const e of game.events) {
@@ -1055,6 +1083,8 @@ function handleEvents(game: Game): void {
         const color = PALETTE[e.color === "rainbow" ? "yellow" : e.color];
         const prevPop = lastPop;
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.45, color, radius: 60 + e.size * 12 });
+        // 번쩍: 채운 색 원 (얇은 고리만으로는 후반의 어수선한 화면에서 팝이 안 보였다. 12/5)
+        fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.2, color, radius: 34 + e.size * 9 });
         for (let k = 0; k < Math.min(24, e.size * 5); k++) {
           const a = Math.random() * Math.PI * 2;
           const sp = 120 + Math.random() * 260;
@@ -1288,8 +1318,20 @@ function handleEvents(game: Game): void {
             fx.push({ kind: "ring", x: c.x, y: c.y, t: 0, life: 0.9, color: "#ffcf5a", radius: 260 });
             fx.push({ kind: "ring", x: c.x, y: c.y, t: 0, life: 0.6, color: "#fff6b0", radius: 150 });
           }
+          if (c && c.type === "chest-drop") {
+            // 절정: 번쩍 → 겹겹이 늦게 터지는 고리 → 사방으로 쏟아지는 별
+            fx.push({ kind: "flash", x: c.x, y: c.y, t: 0, life: 0.45, color: "#fff6b0", radius: 300 });
+            for (let k = 1; k <= 4; k++) fx.push({ kind: "ring", x: c.x, y: c.y, t: -0.18 * k, life: 0.8, color: k % 2 ? "#ff7ac3" : "#7fe7ff", radius: 200 + k * 110 });
+            for (let k = 0; k < 36; k++) {
+              const a = Math.random() * Math.PI * 2;
+              const sp = 140 + Math.random() * 420;
+              fx.push({ kind: "star", x: c.x, y: c.y, t: -Math.random() * 0.5, life: 0.9 + Math.random() * 0.5, color: k % 3 === 0 ? "#fff8e7" : "#ffe14d", radius: 8 + Math.random() * 8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80 });
+            }
+          }
           shake = Math.min(22, shake + 14);
           hitStop = Math.max(hitStop, 0.25);
+          // 히트스톱 뒤 잠깐 느리게 (자동 점검에서는 건너뛴다)
+          if (!auto) slowMo = 0.9;
           choiceHold = 1.4;
           sfx.clear();
         }
@@ -1303,6 +1345,25 @@ function handleEvents(game: Game): void {
       case "evolve":
         banner = { text: "EVOLVE!", sub: `${weaponName(e.weapon)} 진화`, t: 2.5 };
         break;
+      case "level-up":
+        levelUpFx(game, e.level);
+        break;
+      case "player-dead": {
+        // 쓰러짐: 방울이 터지듯 번쩍·고리·빈 방울이 퍼지고, 잠깐 느려진 뒤에 결과 창
+        const p = game.player;
+        fx.push({ kind: "flash", x: p.x, y: p.y, t: 0, life: 0.35, color: "#ffffff", radius: 120 });
+        for (let k = 0; k < 3; k++) fx.push({ kind: "ring", x: p.x, y: p.y, t: -0.15 * k, life: 0.8, color: k === 1 ? "#ff7ac3" : "#fff8e7", radius: 160 + k * 90 });
+        for (let k = 0; k < 14; k++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 80 + Math.random() * 200;
+          fx.push({ kind: "bubble", x: p.x, y: p.y, t: 0, life: 0.9 + Math.random() * 0.4, color: "#fff8e7", radius: 8 + Math.random() * 10, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60 });
+        }
+        shake = Math.min(22, shake + 12);
+        hitStop = Math.max(hitStop, 0.18);
+        deathHold = auto ? 0.3 : 1.3;
+        slowMo = deathHold;
+        break;
+      }
       case "player-revive":
         banner = { text: "ONE MORE!", sub: "두 번째 기회", t: 2 };
         break;
@@ -1537,7 +1598,8 @@ function frame(now: number): void {
   if (g && screen === "play") {
     if (hitStop > 0) hitStop = Math.max(0, hitStop - dt);
     else if (!paused && !freeze && (g.choices.length === 0 || (g.choiceWait = waitingForChain(g)))) {
-      acc += dt * (auto?.speed ?? 1);
+      acc += dt * (auto?.speed ?? 1) * (slowMo > 0 ? 0.3 : 1);
+      if (slowMo > 0) slowMo = Math.max(0, slowMo - dt);
       let n = 0;
       const maxSteps = 5 * (auto?.speed ?? 1);
       const s0 = performance.now();
@@ -1568,7 +1630,10 @@ function frame(now: number): void {
       if (g.phase === "cleared") {
         if (!holding) endStage();
       }
-      else if (g.phase === "failed" || g.player.dead) finishRun(false);
+      else if (g.phase === "failed" || g.player.dead) {
+        if (deathHold > 0) deathHold -= dt;
+        else finishRun(false);
+      }
     }
   }
   if (auto) autoTick(dt);
@@ -1619,6 +1684,16 @@ function frame(now: number): void {
     tDraw = performance.now() - d0;
     if (hitFlash > 0) {
       ctx.fillStyle = `rgba(255,60,60,${hitFlash})`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    if (g && screen === "play" && !g.player.dead && g.player.hp < g.player.maxHp * 0.3) {
+      // 체력 30% 아래: 화면 가장자리가 붉게 맥박친다 (낮을수록 진하게)
+      const low = 1 - g.player.hp / (g.player.maxHp * 0.3);
+      const a = (0.22 + 0.3 * low) * (0.6 + 0.4 * Math.sin(clock * (5 + 4 * low)));
+      const grd = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, Math.min(canvas.width, canvas.height) * 0.38, canvas.width / 2, canvas.height / 2, Math.hypot(canvas.width, canvas.height) / 2);
+      grd.addColorStop(0, "rgba(255,40,80,0)");
+      grd.addColorStop(1, `rgba(255,40,80,${a.toFixed(3)})`);
+      ctx.fillStyle = grd;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
     if (banner && screen === "play") {

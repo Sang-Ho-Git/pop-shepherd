@@ -41,7 +41,7 @@ function mix(a: string, b: string, k: number): string {
 }
 
 export interface Fx {
-  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble";
+  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash";
   x: number;
   y: number;
   t: number;
@@ -1158,8 +1158,24 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   // 효과
   for (const f of fx) {
     const [x, y] = toScreen(v, f.x, f.y);
+    // t가 음수면 아직 나올 차례가 아니다 (늦게 터지는 효과)
+    if (f.t < 0) continue;
     const k = f.t / f.life;
-    if (f.kind === "ring") {
+    if (f.kind === "flash") {
+      // 번쩍: 색을 채운 원이 순식간에 커지며 사라진다 (팝이 터지는 순간)
+      const rr = (f.radius ?? 40) * v.scale * (0.55 + 0.45 * k);
+      ctx.globalAlpha = (1 - k) * 0.55;
+      ctx.fillStyle = f.color;
+      ctx.beginPath();
+      ctx.arc(x, y, rr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = (1 - k) * 0.8;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(x, y, rr * 0.45 * (1 - k), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    } else if (f.kind === "ring") {
       ctx.strokeStyle = f.color;
       ctx.globalAlpha = 1 - k;
       ctx.lineWidth = 4 * v.scale * (1 - k) + 1;
