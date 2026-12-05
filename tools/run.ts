@@ -6,7 +6,8 @@
  */
 import { runCampaign } from "../src/sim/campaign.ts";
 import type { CampaignReport } from "../src/sim/campaign.ts";
-import { CAMPAIGN } from "../src/data/index.ts";
+import { CAMPAIGN, CHARACTERS } from "../src/data/index.ts";
+import { RULES } from "../src/core/rules.ts";
 import { profileForCoins } from "../src/progression/meta.ts";
 import { VARIANTS } from "./variants.ts";
 import { UNLOCKS } from "../src/progression/unlocks.ts";
@@ -19,6 +20,14 @@ const variantName = arg("variant", "base");
 const applyVariant = VARIANTS[variantName];
 if (!applyVariant) throw new Error(`알 수 없는 variant: ${variantName} (${Object.keys(VARIANTS).join(", ")})`);
 applyVariant();
+// 환경 변수 OVR="hard.enemyHpMul=1.5,hard.contactMul=1.5,cue.armor=1": 규칙(RULES)·캐릭터 능력치를 메모리에서만 바꾼다 (시험용)
+for (const kv of (process.env.OVR ?? "").split(",").filter(Boolean)) {
+  const [path, v] = kv.split("=") as [string, string];
+  const [head, key] = path.split(".") as [string, string];
+  const target = CHARACTERS[head] ? (CHARACTERS[head]!.stats as unknown as Record<string, number>) : ((RULES as unknown as Record<string, Record<string, number>>)[head] as Record<string, number>);
+  if (!target || !(key in target)) throw new Error(`OVR: ${path} 없음`);
+  target[key] = Number(v);
+}
 const seeds = Number(arg("seeds", "10"));
 const seedStart = Number(arg("seed-start", "1"));
 const chars = arg("character", "shepherd,cue,olly,pale").split(",");
