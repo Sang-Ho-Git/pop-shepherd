@@ -1,5 +1,5 @@
 import { RULES } from "../core/rules.ts";
-import type { CharacterStats, Game } from "../core/types.ts";
+import type { CharacterStats, Game, SurgeStat } from "../core/types.ts";
 import { PASSIVES } from "../data/index.ts";
 
 /** 쿨다운 감소 상한 (기획서 v2: -50%) */
@@ -18,6 +18,7 @@ export function recomputeStats(g: Game): void {
     for (const [k, v] of Object.entries(def.perLevel) as [keyof CharacterStats, number][]) s[k] += v * lv;
   }
   s.max_hp += p.bonusHp ?? 0;
+  for (const [k, n] of Object.entries(p.surge ?? {}) as [SurgeStat, number][]) s[k] += RULES.cards.surge[k] * n;
   s.cooldown = Math.min(COOLDOWN_CAP, s.cooldown);
   const gained = s.max_hp - p.maxHp;
   p.stats = s;

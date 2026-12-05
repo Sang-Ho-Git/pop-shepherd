@@ -1248,8 +1248,12 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.lineJoin = "round";
       ctx.strokeStyle = INK;
       ctx.lineWidth = Math.max(3, 5 * (f.size ?? 1) * v.scale);
-      ctx.strokeText(f.text, x, y - 30 * v.scale * k);
-      ctx.fillText(f.text, x, y - 30 * v.scale * k);
+      // 화면 끝에서 글자가 잘리지 않게 안쪽으로 당긴다
+      const half = ctx.measureText(f.text).width / 2 + ctx.lineWidth;
+      const tx = ctx.canvas.width > half * 2 ? Math.min(ctx.canvas.width - half, Math.max(half, x)) : x;
+      const ty = Math.max(26 * (f.size ?? 1) * v.scale, y - 30 * v.scale * k);
+      ctx.strokeText(f.text, tx, ty);
+      ctx.fillText(f.text, tx, ty);
       ctx.lineJoin = "miter";
       ctx.globalAlpha = 1;
     }

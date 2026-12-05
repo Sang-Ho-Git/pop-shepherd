@@ -1,9 +1,9 @@
 import { stageNo } from "../core/stageNo.ts";
 import { RULES } from "../core/rules.ts";
-import type { Card, Game, WeaponInstance } from "../core/types.ts";
+import type { Card, Game, SurgeStat, WeaponInstance } from "../core/types.ts";
 import { CHARACTERS, lp, passiveAllowed, PASSIVES, SHOP, weaponAllowed, WEAPONS } from "../data/index.ts";
 import { BRANCH_LEVEL, MAX_LEVEL, makeWeapon, weaponLevel } from "../weapons/weapons.ts";
-import { addPassive } from "./passives.ts";
+import { addPassive, recomputeStats } from "./passives.ts";
 
 /** 레벨 L에서 L+1로 가는 데 필요한 경험치 */
 export function xpToNext(level: number): number {
@@ -32,6 +32,9 @@ export function needsPartner(g: Game, passiveId: string): boolean {
   if ((g.player.passives[passiveId] ?? 0) > 0) return false;
   return g.weapons.some((w) => w.def.evolvesWith === passiveId && (w.level.lv === "evo" || w.level.lv >= 5));
 }
+
+/** 한계 돌파로 올릴 수 있는 능력치 */
+export const SURGE_STATS: SurgeStat[] = ["knock_power", "area", "chain_radius", "move_speed"];
 
 export function candidates(g: Game): Record<"weaponUp" | "newWeapon" | "passiveUp" | "newPassive", Card[]> {
   const owned = new Set(g.weapons.map((w) => w.def.id));
@@ -87,7 +90,12 @@ export function drawCards(g: Game): Card[] {
   while (out.length < RULES.cards.count) {
     const live = kinds.filter((k) => pool[k].length > 0);
     if (live.length === 0) {
-      out.push(out.some((c) => c.kind === "heal") ? { kind: "gold" } : { kind: "heal" });
+      // 빌드가 꽉 찬 뒤: 한계 돌파(끝없이 쌓이는 작은 능력치) → 회복 → 또 다른 한계 돌파. 상한까지 다 쌓았으면 골드.
+      const used = new Set(out.flatMap((c) => (c.kind === "surge" ? [c.stat] : [])));
+      const free = SURGE_STATS.filter((s) => !used.has(s) && (g.player.surge[s] ?? 0) < RULES.cards.surgeMax);
+      const wantHeal = out.some((c) => c.kind === "surge") && !out.some((c) => c.kind === "heal");
+      if (wantHeal || free.length === 0) out.push(out.some((c) => c.kind === "heal") ? { kind: "gold" } : { kind: "heal" });
+      else out.push({ kind: "surge", stat: g.rng.pick(free) });
       continue;
     }
     const k = g.rng.weighted(live, live.map((x) => RULES.cards.weights[x]));
@@ -135,6 +143,10 @@ export function applyCard(g: Game, c: Card): void {
       break;
     case "gold":
       g.player.gold += SHOP.fillerGold;
+      break;
+    case "surge":
+      g.player.surge[c.stat] = (g.player.surge[c.stat] ?? 0) + 1;
+      recomputeStats(g);
       break;
   }
 }
@@ -191,11 +203,14 @@ export function botCardScore(c: Card, g: Game): number {
         return 1;
       case "vigor":
         return 20;
+      case "surge":
+        return 30;
     }
 }
 
 export function cardLabel(c: Card): string {
   if (c.kind === "heal" || c.kind === "gold" || c.kind === "vigor") return c.kind;
+  if (c.kind === "surge") return `surge:${c.stat}`;
   return c.kind === "weaponUp" && c.branch ? `${c.kind}:${c.id}:${c.branch}` : `${c.kind}:${c.id}`;
 }
 
@@ -225,7 +240,7 @@ export function validateFrontChoice(g: Game): void {
     if (!ch) return;
     const pool = candidates(g);
     const valid = (c: Card): boolean => {
-      if (c.kind === "heal" || c.kind === "gold" || c.kind === "vigor") return true;
+      if (c.kind === "heal" || c.kind === "gold" || c.kind === "vigor" || c.kind === "surge") return true;
       if (c.kind === "evolve") return true;
       return pool[c.kind].some((x) => "id" in x && x.id === c.id);
     };

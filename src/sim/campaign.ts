@@ -1,6 +1,6 @@
 import { createGame, step } from "../core/game.ts";
 import { RULES } from "../core/rules.ts";
-import type { CharacterDef, Game } from "../core/types.ts";
+import type { CharacterDef, Game, SurgeStat } from "../core/types.ts";
 import { applyMeta, runCoins } from "../progression/meta.ts";
 import type { MetaProfile, MetaSpecials } from "../progression/meta.ts";
 import { botShop } from "../progression/shop.ts";
@@ -24,6 +24,8 @@ export interface Carry {
   revives: number;
   /** 상점에서 올린 최대 체력 (예전 기록에는 없다) */
   bonusHp?: number;
+  /** 한계 돌파 횟수 (예전 기록에는 없다) */
+  surge?: Partial<Record<SurgeStat, number>>;
 }
 
 export interface StageResult {
@@ -153,6 +155,7 @@ export function startStage(
     g.player.passives = { ...carry.passives };
     g.stats.xp = carry.xp;
     g.player.bonusHp = carry.bonusHp ?? 0;
+    g.player.surge = { ...(carry.surge ?? {}) };
     recomputeStats(g);
     g.player.hp = Math.min(g.player.maxHp, carry.hp);
     g.player.gold = carry.gold;
@@ -179,6 +182,7 @@ export function carryOf(g: Game): Carry {
     purchases: g.player.purchases,
     revives: g.player.revives,
     bonusHp: g.player.bonusHp,
+    surge: { ...g.player.surge },
   };
 }
 

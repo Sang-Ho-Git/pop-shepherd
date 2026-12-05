@@ -241,6 +241,8 @@ export interface Player {
   purchases: number;
   /** 상점의 방울막 덧대기로 오른 최대 체력 (스테이지를 넘어 이어진다) */
   bonusHp: number;
+  /** 한계 돌파 카드를 고른 횟수 (능력치별, 스테이지를 넘어 이어진다) */
+  surge: Partial<Record<SurgeStat, number>>;
   /** 남은 부활 횟수 (영구 강화 두 번째 기회) */
   revives: number;
   /** 영구 강화 당구 가지: 색 공 쿨다운 감소 비율 (0~1), 쿠션 보너스 배율 증가 (0이면 기본) */
@@ -344,7 +346,11 @@ export type Card =
   | { kind: "newPassive"; id: string }
   | { kind: "heal" }
   /** 상점 전용: 최대 체력을 올린다 (빌드가 다 찬 뒤 골드를 쓸 곳) */
-  | { kind: "vigor" };
+  | { kind: "vigor" }
+  /** 한계 돌파: 빌드가 꽉 찬 뒤 레벨업에서 나오는, 끝없이 쌓이는 작은 능력치 카드 */
+  | { kind: "surge"; stat: SurgeStat };
+
+export type SurgeStat = "knock_power" | "area" | "chain_radius" | "move_speed";
 
 export interface Input {
   moveX: number;

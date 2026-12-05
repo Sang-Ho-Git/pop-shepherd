@@ -199,6 +199,12 @@ function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string 
       return { title: "소다 한 모금", body: `체력 ${Math.round(RULES.cards.fillerHealFrac * 100)}% 회복`, tag: "채움" };
     case "gold":
       return { title: "골드 주머니", body: `골드 +${SHOP.fillerGold}`, tag: "채움" };
+    case "surge": {
+      const n = g.player.surge[c.stat] ?? 0;
+      const inc = Math.round(RULES.cards.surge[c.stat] * 100);
+      const names = { knock_power: ["더 세게", "미는 힘"], area: ["더 넓게", "무기 범위"], chain_radius: ["더 멀리 번지게", "연쇄 범위"], move_speed: ["더 빠르게", "이동 속도"] } as const;
+      return { title: names[c.stat][0], body: `${names[c.stat][1]} +${inc}% (지금까지 ${n}번, ${RULES.cards.surgeMax}번까지)`, tag: "한계 돌파" };
+    }
     case "vigor":
       return { title: "방울막 덧대기", body: `최대 체력 +${SHOP.vigorHp} (지금 ${g.player.maxHp}). 살 때마다 값이 오른다`, tag: "몸 만들기" };
     case "evolve":
@@ -871,6 +877,8 @@ function branchScreen(c: Card, onPick: (b: "A" | "B") => void, onBack?: () => vo
   show([el("p", "eyebrow", `${weaponName(w.def.id)} Lv4`), el("h2", "", "갈래를 고른다"), row(opts, "cards"), el("p", "small", "진화해도 고른 갈래의 Lv7 효과는 남는다."), ...(onBack ? [row([button("취소", onBack, "btn ghost")])] : [])]);
 }
 
+const SURGE_NAMES = { knock_power: "미는 힘", area: "무기 범위", chain_radius: "연쇄 범위", move_speed: "이동 속도" } as const;
+
 function renderPause(): void {
   paused = true;
   // 지금 빌드: 폰에서는 HUD의 무기 목록을 짧게 줄였으므로 갈래와 패시브는 여기서 본다
@@ -878,6 +886,9 @@ function renderPause(): void {
     ? [
         el("p", "small", `무기 · ${g.weapons.map((w) => `${ownedName(w)} ${lvText(w.level.lv)}`).join(" / ")}`),
         ...(Object.keys(g.player.passives).length > 0 ? [el("p", "small", `패시브 · ${Object.entries(g.player.passives).map(([id, lv]) => `${PASSIVES[id]?.name ?? id} Lv${lv}`).join(" / ")}`)] : []),
+        ...(Object.values(g.player.surge).some((n) => (n ?? 0) > 0)
+          ? [el("p", "small", `한계 돌파 · ${(Object.entries(g.player.surge) as [keyof typeof SURGE_NAMES, number][]).map(([k, n]) => `${SURGE_NAMES[k]} ×${n}`).join(" / ")}`)]
+          : []),
       ]
     : [];
   show([el("p", "eyebrow", run ? `일시정지 · ${run.hard ? "HARD · " : ""}STAGE ${run.stageIndex + 1}` : "일시정지"), el("h2", "", "PAUSE"), ...build, row([button("계속", () => resume()), button("포기하고 결과로", () => finishRun(false), "btn ghost")])]);
@@ -1615,7 +1626,8 @@ function frame(now: number): void {
       ctx.textAlign = "center";
       ctx.globalAlpha = Math.min(1, banner.t * 2);
       // 세로 화면(휴대폰)은 플레이어가 화면 가운데라 배너를 더 위로 (첫 공격 예고를 가리지 않게)
-      const cy = canvas.height * (canvas.height > canvas.width ? 0.16 : 0.3);
+      // 끝 카운트다운 숫자(위쪽)가 떠 있으면 그 아래로 내린다 (돌풍 배너가 숫자에 가렸다)
+      const cy = canvas.height * (canvas.height > canvas.width ? 0.16 : lastCount > 0 ? 0.42 : 0.3);
       const subFont = `${Math.round(22 * v.scale)}px "Gowun Dodum", sans-serif`;
       ctx.font = subFont;
       let lines = banner.sub ? [banner.sub] : [];

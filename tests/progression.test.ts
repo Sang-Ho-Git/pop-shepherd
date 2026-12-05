@@ -49,6 +49,16 @@ describe("2.1 레벨업 카드", () => {
     const g = game();
     g.weapons = Object.values(WEAPONS).filter((d) => d.implemented).map((d) => makeWeapon(d, "evo"));
     for (const p of Object.values(PASSIVES).filter((x) => x.implemented)) for (let i = 0; i < p.maxLevel; i++) addPassive(g, p.id);
+    const cards = drawCards(g);
+    // 빌드가 꽉 차면: 한계 돌파 → 회복 → 다른 한계 돌파
+    expect(cards.map((c) => c.kind)).toEqual(["surge", "heal", "surge"]);
+    const [a, , b] = cards as [Card & { kind: "surge" }, Card, Card & { kind: "surge" }];
+    expect(a.stat).not.toBe(b.stat);
+    const before = g.player.stats[a.stat];
+    applyCard(g, a);
+    expect(g.player.stats[a.stat]).toBeCloseTo(before + RULES.cards.surge[a.stat]);
+    // 상한까지 쌓으면 더 나오지 않는다
+    for (const s of ["knock_power", "area", "chain_radius", "move_speed"] as const) g.player.surge[s] = RULES.cards.surgeMax;
     expect(drawCards(g)).toEqual([{ kind: "heal" }, { kind: "gold" }, { kind: "gold" }]);
   });
 

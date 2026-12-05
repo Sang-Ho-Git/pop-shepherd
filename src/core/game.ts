@@ -62,6 +62,7 @@ export function createGame(cfg: GameConfig): Game {
       gold: 0,
       purchases: 0,
       bonusHp: 0,
+      surge: {},
       revives: 0,
       dead: false,
     },
