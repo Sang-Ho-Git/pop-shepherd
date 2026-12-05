@@ -420,6 +420,7 @@ function renderChestScreen(): void {
     const parts = [...r.evolved.map((id) => `${ownedName(gg.weapons.find((w) => w.def.id === id)!)} 진화!`), ...r.picked.map(rewardName)];
     chestLog.push(`${r.kind === "boss" ? "보스" : "엘리트"} 상자: ${parts.join(", ") || "체력 회복"}`);
     chestFresh = chestLog.length - 1;
+    if (auto) dbg.log.push(`상자 s${run!.stageIndex + 1} ${r.kind}: ${[...r.evolved.map((x) => `진화 ${x}`), ...r.picked].join(", ") || "heal"}`);
     // 갈래가 필요한 Lv4 강화는 상자가 창을 남긴다: 다 고른 뒤 이 화면으로 돌아온다
     if (gg.choices.length > 0) {
       afterChoice = renderChestScreen;
@@ -1115,12 +1116,11 @@ function readInput(): Input {
 function autoLog(game: Game): void {
   const st = run ? run.stageIndex + 1 : 0;
   for (const e of game.events) {
-    if (e.type === "stage-clear" && run) dbg.log.push(`연쇄 s${st} 가장 긴 연쇄 ${run.bestChain}`);
+    if (e.type === "stage-clear" && run) dbg.log.push(`연쇄 s${st} 지금까지 가장 긴 연쇄 ${run.bestChain}`);
     if (e.type === "boss-spawn") dbg.log.push(`보스 등장 s${st} ${game.time.toFixed(1)}`);
     else if (e.type === "special-killed") dbg.log.push(`${e.rank === "boss" ? "보스" : "엘리트"} 처치 s${st} ${game.time.toFixed(1)} ${e.kind}`);
     else if (e.type === "stage-clear") dbg.log.push(`클리어 s${st} ${game.time.toFixed(1)} 체력 ${Math.round(game.player.hp)}/${Math.round(game.player.maxHp)}`);
     else if (e.type === "player-dead") dbg.log.push(`사망 s${st} ${game.time.toFixed(1)} 공격피해 ${Math.round(game.stats.damageFromAttacks)}/${Math.round(game.stats.damageTaken)}`);
-    else if (e.type === "chest-open") dbg.log.push(`상자 s${st} ${e.kind}: ${[...e.evolved.map((x) => `진화 ${x}`), ...e.picked].join(", ")}`);
     else if (e.type === "groggy") dbg.log.push(`그로기 s${st} ${game.time.toFixed(1)} ${e.why}`);
   }
 }
