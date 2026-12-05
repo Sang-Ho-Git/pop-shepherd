@@ -242,7 +242,7 @@ export const RULES = {
    * 하드 모드 (12/4, 완주 1번에 열림): 방울 체력(엘리트·보스 포함)과 닿는 피해·보스 공격 피해에 배율을 곱하고, 코인을 더 준다.
    * 규칙은 같고 숫자만 세다. 값은 봇 측정으로 잡은 첫 값이라 사람 플레이로 다시 맞춰야 한다 (docs/2026-12-04-해금-하드모드.md).
    */
-  hard: { enemyHpMul: 1.5, contactMul: 1.5, coinMul: 1.8 },
+  hard: { enemyHpMul: 1.6, contactMul: 1.6, coinMul: 1.8 },
 
   /** 1.6 막힘 방지 */
   antiStall: {
