@@ -265,6 +265,10 @@ let shop: ShopState | null = null;
 let choiceShown = false;
 /** 보스를 쓰러뜨린 순간을 보여 주는 시간: 이 동안은 레벨업 카드를 띄우지 않는다 (처치와 카드가 같은 틱에 겹쳐 "카드를 고르니 갑자기 클리어"처럼 보이던 것) */
 let choiceHold = 0;
+/** 이어지는 중인 연쇄 (끊기면 총합을 띄운다)와, 띄워 둔 총합 글자 */
+let chainRun: { depth: number; pops: number; t: number } | null = null;
+let chainSummary: { text: string; t: number; big: boolean } | null = null;
+const CHAIN_SUMMARY_FROM = 4;
 /** 느린 화면: 남은 시간(초) 동안 게임이 0.3배속으로 흐른다 (보스 처치, 쓰러짐) */
 let slowMo = 0;
 /** 쓰러진 뒤 결과 창까지 기다리는 시간 */
@@ -354,6 +358,8 @@ function beginStage(): void {
   paused = false;
   slowMo = 0;
   deathHold = 0;
+  chainRun = null;
+  chainSummary = null;
   choiceShown = false;
   screen = "play";
   hideOverlay();
@@ -1189,6 +1195,13 @@ function handleEvents(game: Game): void {
         lastPop = { x: e.x, y: e.y, t: game.time };
         sfx.pop(e.size, e.chainDepth);
         if (e.chainDepth >= 1 || e.size >= 5) hitStop = Math.max(hitStop, Math.min(0.09, 0.04 + e.chainDepth * 0.015 + Math.max(0, e.size - 4) * 0.01));
+        // 연쇄 총합: 이어지는 동안 단계와 터뜨린 수를 모아, 끊기면 화면 위쪽에 한 번 크게 보여 준다
+        if (e.chainDepth >= 1) {
+          if (!chainRun || game.time - chainRun.t > RULES.chain.window + 0.6) chainRun = { depth: 0, pops: 0, t: game.time };
+          chainRun.depth = Math.max(chainRun.depth, e.chainDepth + 1);
+          chainRun.pops += e.size;
+          chainRun.t = game.time;
+        }
         if (e.chainDepth >= 1) {
           // 연쇄: 앞 팝에서 이 팝으로 빛줄기를 잇고, 단계가 오를수록 글자가 커지고 더 흔들린다
           if (prevPop && game.time - prevPop.t < RULES.chain.window + 0.6) fx.push({ kind: "line", x: prevPop.x, y: prevPop.y, x2: e.x, y2: e.y, t: 0, life: 0.45, color, radius: 6 + Math.min(6, e.chainDepth * 2) });
@@ -1416,6 +1429,22 @@ function handleEvents(game: Game): void {
           if (!auto) slowMo = 0.9;
           choiceHold = 1.4;
           sfx.clear();
+        } else {
+          // 엘리트 처치: 상자가 떨어진 자리에 번쩍·고리·별 (전에는 일반 팝과 구별이 안 됐다)
+          const c = game.events.find((x) => x.type === "chest-drop" && x.kind === "elite");
+          if (c && c.type === "chest-drop") {
+            fx.push({ kind: "flash", x: c.x, y: c.y, t: 0, life: 0.3, color: "#c9b6ff", radius: 150 });
+            fx.push({ kind: "ring", x: c.x, y: c.y, t: 0, life: 0.6, color: "#c9b6ff", radius: 170 });
+            fx.push({ kind: "ring", x: c.x, y: c.y, t: -0.12, life: 0.6, color: "#fff8e7", radius: 240 });
+            for (let k = 0; k < 14; k++) {
+              const a = Math.random() * Math.PI * 2;
+              const sp = 120 + Math.random() * 260;
+              fx.push({ kind: "star", x: c.x, y: c.y, t: 0, life: 0.7 + Math.random() * 0.3, color: k % 2 ? "#ffe14d" : "#fff8e7", radius: 7 + Math.random() * 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60 });
+            }
+            fx.push({ kind: "text", x: c.x, y: c.y - 30, t: 0, life: 1.2, color: "#ffe14d", text: "엘리트 처치!", size: 1.3 });
+          }
+          shake = Math.min(18, shake + 8);
+          hitStop = Math.max(hitStop, 0.12);
         }
         break;
       case "wrapup-start":
@@ -1817,6 +1846,34 @@ function frame(now: number): void {
       ctx.globalAlpha = 1;
     }
     drawCountdown(g, v.scale);
+    // 연쇄가 끊겼으면 총합을 띄운다
+    if (chainRun && g.time - chainRun.t > RULES.chain.window + 0.6) {
+      if (chainRun.depth >= CHAIN_SUMMARY_FROM) chainSummary = { text: `연쇄 ×${chainRun.depth} · 방울 ${chainRun.pops}`, t: 1.8, big: chainRun.depth >= 8 };
+      if (auto && chainRun.depth >= CHAIN_SUMMARY_FROM) dbg.log.push(`연쇄 총합 s${(run?.stageIndex ?? 0) + 1} ×${chainRun.depth} 방울 ${chainRun.pops}`);
+      chainRun = null;
+    }
+    if (chainSummary) {
+      chainSummary.t -= dt;
+      if (chainSummary.t <= 0) chainSummary = null;
+      else {
+        // 화면 위쪽 고정 자리 (시계 아래): 처음에 크게 떴다가 자리 잡고, 끝에 옅어진다
+        const age = 1.8 - chainSummary.t;
+        const k = 1 + 0.5 * Math.max(0, 1 - age / 0.18);
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.globalAlpha = Math.min(1, chainSummary.t / 0.4);
+        ctx.font = `${Math.round((chainSummary.big ? 40 : 30) * v.scale * k)}px Jua, "Gowun Dodum", sans-serif`;
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 8 * v.scale;
+        ctx.strokeStyle = "rgba(23,15,58,0.95)";
+        const cy = canvas.height * 0.14;
+        ctx.strokeText(chainSummary.text, canvas.width / 2, cy);
+        ctx.fillStyle = chainSummary.big ? "#ff7ac3" : "#ffe14d";
+        ctx.fillText(chainSummary.text, canvas.width / 2, cy);
+        ctx.restore();
+      }
+    }
     const h0 = performance.now();
     if (screen === "play") renderHud(g);
     tHud = performance.now() - h0;

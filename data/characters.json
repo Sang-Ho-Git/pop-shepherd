@@ -106,7 +106,7 @@
       "chain_radius": 1.2,
       "direct_dmg": 1,
       "pickup": 1,
-      "armor": 0,
+      "armor": 1,
       "regen": 0,
       "luck": 0,
       "heal_find": 0,
