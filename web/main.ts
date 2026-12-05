@@ -329,21 +329,20 @@ function goalTime(sec: number): string {
   return `${m > 0 ? `${m}분 ` : ""}${s ? `${s}초 ` : ""}버텨라`;
 }
 
-/** 방울 나라 소식: 스테이지 2부터 가끔 그 스테이지에만 걸리는 좋은 일 (판마다 다르게. 12/5) */
-const STAGE_NEWS: { name: string; text: string; buff: Partial<CharacterStats> }[] = [
-  { name: "무지개 비", text: "무지개 방울이 자주 섞여 나온다", buff: { rainbow: 0.12 } },
-  { name: "골드 바람", text: "골드가 1.5배로 떨어진다", buff: { gold_find: 0.5 } },
-  { name: "행운의 날", text: "색 폭탄이 두 배로 자주 나온다", buff: { luck: 1 } },
-  { name: "가벼운 발", text: "이동 속도 +12%", buff: { move_speed: 0.12 } },
-  { name: "큰 울림", text: "연쇄가 더 멀리 번진다", buff: { chain_radius: 0.2 } },
-];
-const NEWS_CHANCE = 0.4;
-let stageNews: (typeof STAGE_NEWS)[number] | null = null;
+/** 방울 나라 소식의 화면 이름 (효과는 RULES.news, 뽑기는 sim/campaign.ts의 startStage) */
+const STAGE_NEWS: Record<string, { name: string; text: string }> = {
+  rainbow: { name: "무지개 비", text: "무지개 방울이 자주 섞여 나온다" },
+  gold: { name: "골드 바람", text: "골드가 1.5배로 떨어진다" },
+  lucky: { name: "행운의 날", text: "색 폭탄이 두 배로 자주 나온다" },
+  light: { name: "가벼운 발", text: "이동 속도 +12%" },
+  echo: { name: "큰 울림", text: "연쇄가 더 멀리 번진다" },
+};
+let stageNews: { name: string; text: string } | null = null;
 
 function beginStage(): void {
   if (!run) return;
   const id = CAMPAIGN[run.stageIndex] as string;
-  g = startStage(run.seed + run.stageIndex * 7919, run.character, id, run.carry, run.meta, true, ballMode, { lockedWeapons: run.locked, hard: run.hard });
+  g = startStage(run.seed + run.stageIndex * 7919, run.character, id, run.carry, run.meta, true, ballMode, { lockedWeapons: run.locked, hard: run.hard, news: !auto?.nonews });
   missAt.clear();
   levelWait = null;
   lastPopAt = -9;
@@ -365,13 +364,8 @@ function beginStage(): void {
   hideOverlay();
   const st = stage(id);
   const goal = st.clear === "boss" ? "보스를 쓰러뜨려라" : st.clear === "elites" ? `엘리트 ${st.elites?.length ?? 0}마리를 쓰러뜨려라` : goalTime(st.duration);
-  // 보스 스테이지와 첫 스테이지에는 소식이 없다
-  stageNews = run.stageIndex >= 1 && st.clear !== "boss" && !auto?.nonews && Math.random() < NEWS_CHANCE ? STAGE_NEWS[Math.floor(Math.random() * STAGE_NEWS.length)]! : null;
+  stageNews = g.news ? (STAGE_NEWS[g.news] ?? null) : null;
   if (stageNews && auto) dbg.log.push(`소식 s${run.stageIndex + 1} ${stageNews.name}`);
-  if (stageNews) {
-    g.player.stageBuff = { ...stageNews.buff };
-    recomputeStats(g);
-  }
   banner = { text: `${run.hard ? "HARD · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${stageNews ? ` · 소식: ${stageNews.name} (${stageNews.text})` : ""}`, t: stageNews ? 4.5 : 3 };
   hint = null;
   hintQueue = run.stageIndex === 0 && hintsLeft() > 0 ? [...HINTS_BALL] : [];

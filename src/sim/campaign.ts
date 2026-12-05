@@ -1,4 +1,5 @@
 import { createGame, step } from "../core/game.ts";
+import { Rng } from "../core/rng.ts";
 import { RULES } from "../core/rules.ts";
 import type { CharacterDef, Game, SurgeStat } from "../core/types.ts";
 import { applyMeta, runCoins } from "../progression/meta.ts";
@@ -136,7 +137,7 @@ export function startStage(
   /** 색 공 규칙 (실험) */
   ballMode = false,
   /** 잠긴 무기(해금 전), 하드 모드 */
-  extra: { lockedWeapons?: string[]; hard?: boolean } = {},
+  extra: { lockedWeapons?: string[]; hard?: boolean; /** false면 방울 나라 소식을 끈다 */ news?: boolean } = {},
 ): Game {
   const startLv = meta?.specials.startWeaponLevel ?? 1;
   const g = createGame({
@@ -164,6 +165,19 @@ export function startStage(
   } else {
     g.player.revives = meta?.specials.revives ?? 0;
     g.player.gold = meta?.specials.startGold ?? 0;
+  }
+  // 방울 나라 소식: 시드로 정한다 (같은 시드면 같은 소식). 첫 스테이지와 보스 스테이지에는 없다.
+  const st = stage(stageId);
+  if (extra.news !== false && CAMPAIGN.indexOf(stageId) >= 1 && st.clear !== "boss") {
+    const r = new Rng(seed * 31 + 17);
+    const ids = Object.keys(RULES.news.list);
+    if (r.next() < RULES.news.chance) {
+      g.news = r.pick(ids);
+      g.player.stageBuff = { ...RULES.news.list[g.news] };
+      const hp = g.player.hp;
+      recomputeStats(g);
+      g.player.hp = Math.min(g.player.maxHp, hp);
+    }
   }
   // 당구 가지 효과는 스테이지마다 다시 건다 (런 상태가 아니라 영구 강화)
   g.player.ballCooldownCut = meta?.specials.ballCooldownCut ?? 0;

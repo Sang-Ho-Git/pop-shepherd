@@ -591,6 +591,8 @@ export interface PendingChoice {
 }
 
 export interface Game {
+  /** 이 스테이지에 걸린 방울 나라 소식 (RULES.news.list의 id) */
+  news?: string;
   rng: Rng;
   tick: number;
   time: number;

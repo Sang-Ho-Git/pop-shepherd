@@ -257,6 +257,20 @@ export const RULES = {
    * 하드 모드 (12/4, 완주 1번에 열림): 방울 체력(엘리트·보스 포함)과 닿는 피해·보스 공격 피해에 배율을 곱하고, 코인을 더 준다.
    * 규칙은 같고 숫자만 세다. 값은 봇 측정으로 잡은 첫 값이라 사람 플레이로 다시 맞춰야 한다 (docs/2026-12-04-해금-하드모드.md).
    */
+  /**
+   * 방울 나라 소식: 스테이지 2부터(보스 제외) chance 확률로 그 스테이지에만 걸리는 좋은 일.
+   * 12/5: 화면에서만 걸리던 것을 시뮬에도 넣었다 (실시간 하드 완주가 시뮬보다 훨씬 높았다).
+   */
+  news: {
+    chance: 0.4,
+    list: {
+      rainbow: { rainbow: 0.12 },
+      gold: { gold_find: 0.5 },
+      lucky: { luck: 1 },
+      light: { move_speed: 0.12 },
+      echo: { chain_radius: 0.2 },
+    } as Record<string, Partial<Record<"rainbow" | "gold_find" | "luck" | "move_speed" | "chain_radius", number>>>,
+  },
   hard: { enemyHpMul: 1.7, contactMul: 1.7, coinMul: 2 },
 
   /** 1.6 막힘 방지 */
