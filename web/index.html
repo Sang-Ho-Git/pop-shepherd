@@ -131,7 +131,15 @@
   #hud .mid { text-align: center; line-height: 1.05; }
   #hud .stage-tag { font-family: var(--display); font-size: 12px; letter-spacing: .08em; color: var(--cream); opacity: .75; text-shadow: var(--outline); }
   #hud .stage-tag.hard { color: var(--pink); opacity: 1; }
-  #hud .gold { justify-self: end; font-family: var(--display); color: var(--gold); font-size: 21px; text-shadow: var(--outline); }
+  #hud .gold { justify-self: end; font-family: var(--display); color: var(--gold); font-size: 21px; text-shadow: var(--outline); white-space: nowrap; }
+  /* 좁은 화면: 골드가 네 자리이고 상자 표시까지 있으면 두 줄로 꺾이고 체력 숫자가 잘렸다. 오른쪽은 내용만큼, 글자는 작게 */
+  @media (max-width: 520px) {
+    #hud .top { grid-template-columns: minmax(96px, 1fr) auto auto; gap: 8px; }
+    #hud .gold { font-size: 16px; }
+    #hud .chests-hud { margin-right: 2px; }
+    .weapons { gap: 4px; }
+    .weapons .w { font-size: 11px; padding: 1px 8px; }
+  }
   #hud .chests-hud { color: var(--cream); margin-right: 6px; display: inline-block; }
   #hud .chests-hud.has-boss { color: var(--pink); }
   #hud .chests-hud.bump { animation: chestbump .5s ease-out; }
@@ -160,6 +168,8 @@
     width: min(calc(100% - 32px), 640px); margin: 0; padding: 10px 16px; text-align: center; pointer-events: none; box-sizing: border-box;
     background: rgba(31,29,92,0.92); border: 3px solid var(--plank-edge); border-radius: 18px; font-size: 16px; line-height: 1.5; box-shadow: 0 0 0 3px var(--ink);
   }
+  /* 터치 화면: 안내창이 오른쪽 아래 버튼(바꾸기·후!)을 덮지 않게 위쪽에 둔다 */
+  @media (pointer: coarse) { #hint { bottom: auto; top: calc(132px + env(safe-area-inset-top, 0px)); } }
   #whistle {
     position: fixed; right: max(18px, env(safe-area-inset-right, 0px)); bottom: max(calc(86px + env(safe-area-inset-bottom, 0px)), calc(var(--hud-bottom, 0px) + 12px));
     width: 72px; height: 72px; border-radius: 50%; border: 3px solid var(--ink); background: radial-gradient(circle at 32% 26%, rgba(255,255,255,0.55) 0 10%, transparent 30%), rgba(126,232,255,0.5);

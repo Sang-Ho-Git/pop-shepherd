@@ -873,7 +873,14 @@ function branchScreen(c: Card, onPick: (b: "A" | "B") => void, onBack?: () => vo
 
 function renderPause(): void {
   paused = true;
-  show([el("p", "eyebrow", "일시정지"), el("h2", "", "PAUSE"), row([button("계속", () => resume()), button("포기하고 결과로", () => finishRun(false), "btn ghost")])]);
+  // 지금 빌드: 폰에서는 HUD의 무기 목록을 짧게 줄였으므로 갈래와 패시브는 여기서 본다
+  const build = g
+    ? [
+        el("p", "small", `무기 · ${g.weapons.map((w) => `${ownedName(w)} ${lvText(w.level.lv)}`).join(" / ")}`),
+        ...(Object.keys(g.player.passives).length > 0 ? [el("p", "small", `패시브 · ${Object.entries(g.player.passives).map(([id, lv]) => `${PASSIVES[id]?.name ?? id} Lv${lv}`).join(" / ")}`)] : []),
+      ]
+    : [];
+  show([el("p", "eyebrow", run ? `일시정지 · ${run.hard ? "HARD · " : ""}STAGE ${run.stageIndex + 1}` : "일시정지"), el("h2", "", "PAUSE"), ...build, row([button("계속", () => resume()), button("포기하고 결과로", () => finishRun(false), "btn ghost")])]);
 }
 
 function resume(): void {
@@ -1062,7 +1069,7 @@ function handleEvents(game: Game): void {
           if (prevPop && game.time - prevPop.t < RULES.chain.window + 0.6) fx.push({ kind: "line", x: prevPop.x, y: prevPop.y, x2: e.x, y2: e.y, t: 0, life: 0.45, color, radius: 6 + Math.min(6, e.chainDepth * 2) });
           // 연쇄 글자는 최근 둘만 남긴다 (연쇄가 많으면 예닐곱 개가 겹쳤다)
           {
-            const chains = fx.filter((f) => f.kind === "text" && f.text.startsWith("CHAIN"));
+            const chains = fx.filter((f) => f.kind === "text" && f.text?.startsWith("CHAIN"));
             for (const old of chains.slice(0, Math.max(0, chains.length - 1))) fx.splice(fx.indexOf(old), 1);
           }
           fx.push({ kind: "text", x: e.x, y: e.y, t: 0, life: 1.0, color: "#fff3c4", text: `CHAIN ×${e.chainDepth + 1}!`, size: Math.min(1.9, 1.15 + e.chainDepth * 0.2) });
@@ -1359,7 +1366,9 @@ function renderHud(game: Game): void {
   } else if (st.clear === "elites") goal = `ELITE ${game.stats.elitesKilled}/${st.elites?.length ?? 0}`;
   else goal = `${Math.floor(Math.max(0, st.duration - game.time) / 60)}:${String(Math.floor(Math.max(0, st.duration - game.time) % 60)).padStart(2, "0")}`;
   const boss = game.enemies.find((e) => e.rank === "boss");
-  const weaponTexts = game.weapons.map((w) => `${ownedName(w)} ${w.level.lv === "evo" ? "진화" : `Lv${w.level.lv}`}`);
+  // 좁은 화면(폰)에서는 갈래 이름을 빼고 짧게: 무기 6개면 목록이 네 줄이 되어 화면 아래를 많이 가렸다 (갈래는 일시정지 화면에서 본다)
+  const narrow = innerWidth <= 520;
+  const weaponTexts = game.weapons.map((w) => (narrow ? `${weaponName(w.def.id)} ${w.level.lv === "evo" ? "★" : w.level.lv}` : `${ownedName(w)} ${w.level.lv === "evo" ? "진화" : `Lv${w.level.lv}`}`));
   const sig = `${boss ? "B" : ""}|${game.ball ? "ball" : ""}|${run?.stageIndex ?? 0}|${weaponTexts.join(",")}`;
   const hpText = `${Math.ceil(Math.max(0, p.hp))}/${p.maxHp}`;
   const lvFrac = (game.stats.xp - lvFrom) / Math.max(1, lvTo - lvFrom);
