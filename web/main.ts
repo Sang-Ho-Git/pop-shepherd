@@ -493,7 +493,7 @@ function finishRun(won: boolean): void {
     // 코인 줄은 짧게, 내역은 따로 (폰에서 "보유"가 두 줄로 갈라지던 것)
     el("p", "coins", run.dev ? "시험 판이라 기록과 코인에 넣지 않았다" : `코인 +${coins}`),
     // 코인 내역: 스테이지 보상(뒤 스테이지일수록 큼) · 완주 보너스 · 남은 골드(깊이 간 만큼 비율이 오름)
-    ...(run.dev ? [] : [el("p", "small", [`스테이지 ${rc.fromStages}`, ...(rc.fromWin > 0 ? [`완주 ${rc.fromWin}`] : []), ...(rc.fromPops > 0 ? [`터뜨린 방울 ${rc.fromPops}`] : []), ...(rc.fromGold > 0 ? [`남은 골드 ${Math.floor(goldLeft)} → ${rc.fromGold}`] : []), ...(run.hard ? [`하드 ×${RULES.hard.coinMul}`] : []), `보유 ${save.coins}`].join(" · "))]),
+    ...(run.dev ? [] : [el("p", "small", [`코인 내역: 스테이지 보상 ${rc.fromStages}`, ...(rc.fromWin > 0 ? [`완주 ${rc.fromWin}`] : []), ...(rc.fromPops > 0 ? [`터뜨린 방울 ${rc.fromPops}`] : []), ...(rc.fromGold > 0 ? [`남은 골드 ${Math.floor(goldLeft)} → ${rc.fromGold}`] : []), ...(run.hard ? [`하드 ×${RULES.hard.coinMul}`] : []), `보유 ${save.coins}`].join(" · "))]),
     ...(records.length > 0 ? [el("p", "unlock-new", `신기록! ${records.join(" · ")}`)] : []),
     ...(run.dev ? [] : [el("p", "small", nextUpgradeText(played))]),
     ...fresh.map((id) => el("p", "unlock-new", `새로 열림: ${CHAR_NAME[id] ?? id}`)),
@@ -1117,7 +1117,7 @@ function levelUpFx(game: Game, level: number): void {
     const a = (k / 10) * Math.PI * 2;
     fx.push({ kind: "star", x: p.x, y: p.y, t: 0, life: 0.7, color: k % 2 ? "#ffe14d" : "#fff8e7", radius: 9, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190 });
   }
-  fx.push({ kind: "text", x: p.x, y: p.y - 34, t: 0, life: 1.1, color: "#ffe14d", text: `LEVEL ${level}!`, size: 1.3 });
+  fx.push({ kind: "text", x: p.x, y: p.y - 34, t: 0, life: 1.1, color: "#ffe14d", text: `LEVEL ${level}!`, size: 1.7 });
 }
 
 function handleEvents(game: Game): void {
@@ -1407,6 +1407,8 @@ function handleEvents(game: Game): void {
         shake = Math.min(22, shake + 12);
         hitStop = Math.max(hitStop, 0.18);
         deathHold = auto ? 0.3 : 1.3;
+        // 쓰러지는 순간에는 떠 있던 배너를 지운다 (연출 위에 엘리트 배너가 겹쳤다)
+        banner = null;
         slowMo = deathHold;
         break;
       }
@@ -1505,7 +1507,9 @@ function renderHud(game: Game): void {
     right.append(chestsEl, goldEl);
     // 지금 몇 스테이지인지 (하드 모드면 HARD도) 목표 위에 작게 보여 준다
     const mid = el("div", "mid");
-    mid.append(el("div", run?.hard ? "stage-tag hard" : "stage-tag", `${run?.hard ? "HARD · " : ""}STAGE ${(run?.stageIndex ?? 0) + 1}${stageNews ? ` · ${stageNews.name}` : ""}`), goalEl);
+    const tag = el("div", run?.hard ? "stage-tag hard" : "stage-tag", `${run?.hard ? "HARD · " : ""}STAGE ${(run?.stageIndex ?? 0) + 1}`);
+    if (stageNews) tag.append(el("span", "news", ` · ${stageNews.name}`));
+    mid.append(tag, goalEl);
     top.append(hp.root, mid, right);
     const bottom = el("div", "bottom");
     const bossBar = boss ? bar("BOSS", boss.hp / boss.maxHp, bossColor, "") : null;
@@ -1735,8 +1739,9 @@ function frame(now: number): void {
     if (g && screen === "play" && !g.player.dead && g.player.hp < g.player.maxHp * 0.3) {
       // 체력 30% 아래: 화면 가장자리가 붉게 맥박친다 (낮을수록 진하게)
       const low = 1 - g.player.hp / (g.player.maxHp * 0.3);
-      const a = (0.22 + 0.3 * low) * (0.6 + 0.4 * Math.sin(clock * (5 + 4 * low)));
-      const grd = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, Math.min(canvas.width, canvas.height) * 0.38, canvas.width / 2, canvas.height / 2, Math.hypot(canvas.width, canvas.height) / 2);
+      // 가운데는 맑게, 가장자리만 (처음에는 화면 전체가 어두워져 가장자리의 방울과 예고가 안 보였다)
+      const a = (0.16 + 0.2 * low) * (0.6 + 0.4 * Math.sin(clock * (5 + 4 * low)));
+      const grd = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, Math.min(canvas.width, canvas.height) * 0.62, canvas.width / 2, canvas.height / 2, Math.hypot(canvas.width, canvas.height) / 2);
       grd.addColorStop(0, "rgba(255,40,80,0)");
       grd.addColorStop(1, `rgba(255,40,80,${a.toFixed(3)})`);
       ctx.fillStyle = grd;

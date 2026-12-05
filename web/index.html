@@ -129,8 +129,9 @@
   #hud .top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: center; }
   #hud .goal { font-family: var(--display); font-size: clamp(22px, 3.2vw, 34px); color: var(--cream); text-shadow: var(--outline); font-variant-numeric: tabular-nums; }
   #hud .mid { text-align: center; line-height: 1.05; }
-  #hud .stage-tag { font-family: var(--display); font-size: 12px; letter-spacing: .08em; color: var(--cream); opacity: .75; text-shadow: var(--outline); }
+  #hud .stage-tag { font-family: var(--display); font-size: 13px; letter-spacing: .08em; color: var(--cream); opacity: .9; text-shadow: var(--outline); }
   #hud .stage-tag.hard { color: var(--pink); opacity: 1; }
+  #hud .stage-tag .news { color: #ffe14d; }
   #hud .gold { justify-self: end; font-family: var(--display); color: var(--gold); font-size: 21px; text-shadow: var(--outline); white-space: nowrap; }
   /* 좁은 화면: 골드가 네 자리이고 상자 표시까지 있으면 두 줄로 꺾이고 체력 숫자가 잘렸다. 오른쪽은 내용만큼, 글자는 작게 */
   @media (max-width: 520px) {

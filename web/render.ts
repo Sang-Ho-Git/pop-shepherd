@@ -89,8 +89,9 @@ export function computeView(g: Game, cw: number, ch: number): View {
   const scale = Math.max(Math.min(cw / vw, ch / vh), Math.min(cw, ch) / 620);
   const hw = cw / scale / 2;
   const hh = ch / scale / 2;
-  const clamp = (c: number, half: number, size: number): number => (half * 2 >= size ? size / 2 : Math.min(size - half, Math.max(half, c)));
-  return { scale, ox: cw / 2, oy: ch / 2, camX: clamp(g.player.x, hw, g.arena.w), camY: clamp(g.player.y, hh, g.arena.h) };
+  const clamp = (c: number, half: number, size: number, lo = 0, hi = 0): number => (half * 2 >= size ? size / 2 : Math.min(size - half + hi, Math.max(half - lo, c)));
+  // 위아래는 HUD 높이만큼 더 밀린다: 구석에 몰린 보스가 아래 체력·경험치 막대에 가려졌다 (12/5)
+  return { scale, ox: cw / 2, oy: ch / 2, camX: clamp(g.player.x, hw, g.arena.w), camY: clamp(g.player.y, hh, g.arena.h, (ch * 0.07) / scale, (ch * 0.14) / scale) };
 }
 
 function toScreen(v: View, x: number, y: number): [number, number] {
