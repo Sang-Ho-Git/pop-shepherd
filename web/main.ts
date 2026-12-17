@@ -268,7 +268,7 @@ let choiceHold = 0;
 /** 이어지는 중인 연쇄 (끊기면 총합을 띄운다)와, 띄워 둔 총합 글자 */
 let chainRun: { depth: number; pops: number; t: number } | null = null;
 let chainSummary: { text: string; t: number; big: boolean } | null = null;
-const CHAIN_SUMMARY_FROM = 4;
+const CHAIN_SUMMARY_FROM = 6;
 /** 느린 화면: 남은 시간(초) 동안 게임이 0.3배속으로 흐른다 (보스 처치, 쓰러짐) */
 let slowMo = 0;
 /** 쓰러진 뒤 결과 창까지 기다리는 시간 */
@@ -519,6 +519,20 @@ function finishRun(won: boolean): void {
     extras = newlyUnlockedExtras(before, save);
   }
   screen = "result";
+  // 코인은 0에서 세어 올라간다 (결과 창이 멈춘 그림 같았다). 자동 판은 바로 최종 값.
+  const coinLine = el("p", "coins coins-count", run.dev ? "시험 판이라 기록과 코인에 넣지 않았다" : `코인 +${auto ? coins : 0}`);
+  if (!run.dev && !auto && coins > 0) {
+    const t0 = performance.now();
+    const span = Math.min(1400, 500 + coins * 4);
+    const tick = (now: number): void => {
+      if (!coinLine.isConnected && now - t0 > 100) return;
+      const k = Math.min(1, (now - t0 - 350) / span);
+      coinLine.textContent = `코인 +${Math.round(coins * Math.max(0, 1 - (1 - k) ** 3))}`;
+      if (k < 1) requestAnimationFrame(tick);
+      else coinLine.classList.add("coins-done");
+    };
+    requestAnimationFrame(tick);
+  }
   const played = run.character;
   const name = CHAR_NAME[played] ?? played;
   show([
@@ -527,7 +541,7 @@ function finishRun(won: boolean): void {
     el("p", "lede", `${name} · Lv${g.player.level} · 클리어 ${reached}/${CAMPAIGN.length} · 터뜨린 방울 ${run.popped}`),
     el("p", "small", `가장 긴 연쇄 ${run.bestChain}${g.ball ? ` · 쿠션 팝 ${run.cushionPops} · 3쿠션 이상 ${run.threeCushions}` : ""}`),
     // 코인 줄은 짧게, 내역은 따로 (폰에서 "보유"가 두 줄로 갈라지던 것)
-    el("p", "coins", run.dev ? "시험 판이라 기록과 코인에 넣지 않았다" : `코인 +${coins}`),
+    coinLine,
     // 코인 내역: 스테이지 보상(뒤 스테이지일수록 큼) · 완주 보너스 · 남은 골드(깊이 간 만큼 비율이 오름)
     ...(run.dev ? [] : [el("p", "small", [`코인 내역: 스테이지 보상 ${rc.fromStages}`, ...(rc.fromWin > 0 ? [`완주 ${rc.fromWin}`] : []), ...(rc.fromPops > 0 ? [`터뜨린 방울 ${rc.fromPops}`] : []), ...(rc.fromGold > 0 ? [`남은 골드 ${Math.floor(goldLeft)} → ${rc.fromGold}`] : []), ...(run.hard ? [`하드 ×${RULES.hard.coinMul}`] : []), `보유 ${save.coins}`].join(" · "))]),
     ...(records.length > 0 ? [el("p", "unlock-new", `신기록! ${records.join(" · ")}`)] : []),
@@ -1435,7 +1449,7 @@ function handleEvents(game: Game): void {
               const sp = 120 + Math.random() * 260;
               fx.push({ kind: "star", x: c.x, y: c.y, t: 0, life: 0.7 + Math.random() * 0.3, color: k % 2 ? "#ffe14d" : "#fff8e7", radius: 7 + Math.random() * 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60 });
             }
-            fx.push({ kind: "text", x: c.x, y: c.y - 30, t: 0, life: 1.2, color: "#ffe14d", text: "엘리트 처치!", size: 1.3 });
+            fx.push({ kind: "text", x: c.x, y: c.y - 80, t: 0, life: 1.2, color: "#ffe14d", text: "엘리트 처치!", size: 1.3 });
           }
           shake = Math.min(18, shake + 8);
           hitStop = Math.max(hitStop, 0.12);
@@ -1536,7 +1550,9 @@ function renderHud(game: Game): void {
   const lvFrom = xpTotalFor(p.level);
   const lvTo = xpTotalFor(p.level + 1);
   let goal: string;
-  if (game.phase === "wrapup") goal = `마무리 ${Math.max(0, Math.ceil(game.wrapUpAt + RULES.stage.wrapUpSeconds - game.time))}초`;
+  // 쓰러진 뒤에는 위쪽 안내를 지운다 (쓰러지는 연출 위에 "BOSS 등장까지"가 남았다)
+  if (game.player.hp <= 0) goal = "";
+  else if (game.phase === "wrapup") goal = `마무리 ${Math.max(0, Math.ceil(game.wrapUpAt + RULES.stage.wrapUpSeconds - game.time))}초`;
   else if (st.clear === "boss") {
     const boss = game.enemies.find((e) => e.rank === "boss");
     goal = boss
