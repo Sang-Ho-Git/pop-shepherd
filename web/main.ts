@@ -498,7 +498,7 @@ function finishRun(won: boolean): void {
     const before = save;
     if (before.runs > 0) {
       const prevBest = before.characters[run.character]?.bestStage ?? 0;
-      if (!won && reached > prevBest) records.push(`${CHAR_NAME[run.character] ?? run.character} 최고 스테이지 ${prevBest} → ${reached}`);
+      if (reached > prevBest) records.push(`${CHAR_NAME[run.character] ?? run.character} 최고 스테이지 ${prevBest} → ${reached}`);
       if (run.bestChain > (before.bests.maxChain ?? 0)) records.push(`가장 긴 연쇄 ${before.bests.maxChain ?? 0} → ${run.bestChain}`);
       if (run.popped > (before.bests.poppedEnemies ?? 0)) records.push(`터뜨린 방울 ${before.bests.poppedEnemies ?? 0} → ${run.popped}`);
       if (run.threeCushions > (before.bests.threeCushions ?? 0)) records.push(`3쿠션 이상 ${before.bests.threeCushions ?? 0} → ${run.threeCushions}`);
