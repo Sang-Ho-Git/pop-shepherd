@@ -152,6 +152,19 @@
   .chest.boss { background: var(--pink); color: var(--ink); }
   .chest.next { animation: chestwiggle .9s ease-in-out infinite; }
   @keyframes chestwiggle { 0%, 60%, 100% { transform: rotate(0) scale(1); } 70% { transform: rotate(-7deg) scale(1.08); } 80% { transform: rotate(7deg) scale(1.08); } 90% { transform: rotate(-4deg) scale(1.04); } }
+  /* 결과 창: 줄이 차례로 떠오르고, 완주하면 색 방울이 솟는다 */
+  .result-in { position: relative; overflow: hidden; isolation: isolate; }
+  .result-in > * { animation: resultrise .45s ease-out backwards; }
+  .result-in > :nth-child(2) { animation-delay: .08s; } .result-in > :nth-child(3) { animation-delay: .16s; }
+  .result-in > :nth-child(4) { animation-delay: .26s; } .result-in > :nth-child(5) { animation-delay: .36s; }
+  .result-in > :nth-child(6) { animation-delay: .46s; } .result-in > :nth-child(n+7) { animation-delay: .58s; }
+  .result-in h1 { animation: resultpop .6s cubic-bezier(.2, 1.6, .4, 1) .08s backwards; }
+  @keyframes resultrise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes resultpop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+  .result-burst { position: absolute; inset: 0; pointer-events: none; animation: none !important; z-index: -1; }
+  .result-burst i { position: absolute; bottom: -40px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, var(--c) 55%); border: 2px solid var(--ink); opacity: 0; animation: resultbubble var(--t) ease-in var(--d) infinite; }
+  @keyframes resultbubble { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: .5; } 100% { transform: translateY(-620px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .result-in > *, .result-in h1 { animation: none; } .result-burst { display: none; } }
   .coins-done { animation: rewardpop .4s cubic-bezier(.2, 1.6, .4, 1); }
   .reward { text-align: center; font-size: 20px; color: var(--cream); margin: 6px 0; }
   .reward-new { position: relative; animation: rewardpop .45s cubic-bezier(.2, 1.6, .4, 1); }

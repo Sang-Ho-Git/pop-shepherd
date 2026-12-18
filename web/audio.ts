@@ -154,6 +154,12 @@ export const sfx = {
   stick(): void {
     blip(420, 0.06, 0.18, 0, 1.35);
   },
+  /** 쿠션: 유리구슬이 벽에 "딱" 부딪히는 소리. 쿠션 수가 늘수록 음이 올라간다 */
+  cushion(n: number): void {
+    const f = comboPitch(Math.min(9, n + 1)) * 1.5;
+    tone(f, 0.09, "triangle", 0.2, f * 0.7);
+    noise(0.03, 0.14, 2600, 1800, 0, 1.2);
+  },
   /** 내가 맞음: 둔한 "붕" (물속에서 부딪힌 느낌) */
   hit(): void {
     tone(210, 0.2, "sine", 0.34, 80);

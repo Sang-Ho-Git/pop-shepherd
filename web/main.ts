@@ -619,7 +619,23 @@ function finishRun(won: boolean): void {
     ...extras.weapons.map((id) => el("p", "unlock-new", `새 무기: ${weaponName(id)}`)),
     ...(extras.hard ? [el("p", "unlock-new", "HARD MODE 열림 · 제목 화면에서 켠다")] : []),
     row([button(`${name} 영구 강화${affordable(played) > 0 ? ` · ${affordable(played)}개 살 수 있음` : ""}`, () => renderMeta(played)), button(fresh.length > 0 ? "캐릭터 고르기" : "다시 하기", () => renderSelect(), "btn ghost")]),
-  ]);
+  ], auto ? "panel" : `panel result-in${won ? " result-won" : ""}`);
+  // 완주하면 패널 위로 색 방울이 솟는다 (결과 창이 멈춘 그림 같았다)
+  if (won && !auto) {
+    const panel = overlay.querySelector(".panel");
+    const burst = el("div", "result-burst");
+    const cols = ["#ff7ac3", "#ffe14d", "#7ee8ff", "#3ddc84", "#ff8f5a"];
+    for (let k = 0; k < 26; k++) {
+      const b = el("i", "");
+      b.style.setProperty("--x", `${Math.round(Math.random() * 100)}%`);
+      b.style.setProperty("--s", `${Math.round(10 + Math.random() * 22)}px`);
+      b.style.setProperty("--d", `${(Math.random() * 1.6).toFixed(2)}s`);
+      b.style.setProperty("--t", `${(2.2 + Math.random() * 1.8).toFixed(2)}s`);
+      b.style.setProperty("--c", cols[k % cols.length]!);
+      burst.append(b);
+    }
+    panel?.prepend(burst);
+  }
   run = null;
 }
 
@@ -1536,6 +1552,7 @@ function handleEvents(game: Game): void {
           shake = Math.min(18, shake + 6);
           hitStop = Math.max(hitStop, 0.08);
         } else if (e.cushions >= 1) {
+          fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.45, color: "#9fe3ff", radius: 70 + e.cushions * 25 });
           fx.push({ kind: "text", x: e.x, y: e.y, t: 0, life: 1, color: "#9fe3ff", text: `${e.cushions}쿠션 +${Math.round((RULES.ball.cushionBonus[e.cushions] ?? 0) * 100)}%` });
         } else if (e.cushion) fx.push({ kind: "text", x: e.x, y: e.y, t: 0, life: 0.9, color: "#9fe3ff", text: "쿠션!" });
         break;
@@ -1666,11 +1683,20 @@ function handleEvents(game: Game): void {
         sfx.stick();
         aimCache = null;
         break;
-      case "ball-cushion":
-        sfx.stick();
-        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.25, color: "#9fe3ff", radius: 26 });
-        fx.push({ kind: "text", x: e.x, y: e.y - 18, t: 0, life: 0.6, color: e.n >= 3 ? "#ffcf5a" : "#9fe3ff", text: String(e.n) });
+      case "ball-cushion": {
+        // 쿠션: 튕긴 자리에 번쩍·불꽃, 쿠션 수가 늘수록 크고 음이 올라간다 (전에는 작은 고리와 숫자뿐이었다)
+        sfx.cushion(e.n);
+        const hot = e.n >= 3 ? "#ffcf5a" : "#9fe3ff";
+        fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.18, color: hot, radius: 34 + e.n * 10 });
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.3, color: hot, radius: 26 + e.n * 12 });
+        for (let k = 0; k < 3 + Math.min(4, e.n) * 2; k++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 90 + Math.random() * 160;
+          fx.push({ kind: "star", x: e.x, y: e.y, t: 0, life: 0.3 + Math.random() * 0.2, color: k % 2 ? hot : "#fff8e7", radius: 3 + Math.random() * 3, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp });
+        }
+        fx.push({ kind: "text", x: e.x, y: e.y - 18, t: 0, life: 0.6, color: hot, text: String(e.n), size: Math.min(1.5, 0.9 + e.n * 0.15) });
         break;
+      }
       case "ball-miss":
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.25, color: "rgba(244,239,225,0.6)", radius: 20 });
         break;
