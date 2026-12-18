@@ -338,6 +338,12 @@ const STAGE_NEWS: Record<string, { name: string; text: string }> = {
   echo: { name: "큰 울림", text: "연쇄가 더 멀리 번진다" },
 };
 let stageNews: { name: string; text: string } | null = null;
+// 연쇄 도전: 스테이지 6~10(보스 제외)에서 큰 연쇄를 몇 번 내면 골드를 준다. 실패해도 벌은 없다.
+// (강화 세이브는 이 구간이 조용했다. 위험을 올리면 새 세이브가 죽어서, 하고 싶은 목표를 준다)
+const MISSION = { from: 5, to: 9, depth: 6, need: [1, 2, 2, 3, 3], gold: 60 };
+let mission: { need: number; got: number; done: boolean } | null = null;
+let missionEl: HTMLElement | null = null;
+const missionText = (): string => (mission ? (mission.done ? " · 도전 성공!" : ` · 도전: ×${MISSION.depth} 연쇄 ${mission.got}/${mission.need}`) : "");
 
 function beginStage(): void {
   if (!run) return;
@@ -366,7 +372,8 @@ function beginStage(): void {
   const goal = st.clear === "boss" ? "보스를 쓰러뜨려라" : st.clear === "elites" ? `엘리트 ${st.elites?.length ?? 0}마리를 쓰러뜨려라` : goalTime(st.duration);
   stageNews = g.news ? (STAGE_NEWS[g.news] ?? null) : null;
   if (stageNews && auto) dbg.log.push(`소식 s${run.stageIndex + 1} ${stageNews.name}`);
-  banner = { text: `${run.hard ? "HARD · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${stageNews ? ` · 소식: ${stageNews.name} (${stageNews.text})` : ""}`, t: stageNews ? 4.5 : 3 };
+  mission = run.stageIndex >= MISSION.from && run.stageIndex <= MISSION.to && st.clear !== "boss" ? { need: MISSION.need[run.stageIndex - MISSION.from] ?? 2, got: 0, done: false } : null;
+  banner = { text: `${run.hard ? "HARD · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${stageNews ? ` · 소식: ${stageNews.name} (${stageNews.text})` : ""}${mission ? ` · 도전: ×${MISSION.depth} 이상 연쇄 ${mission.need}번 (골드 +${MISSION.gold})` : ""}`, t: stageNews || mission ? 4.5 : 3 };
   hint = null;
   hintQueue = run.stageIndex === 0 && hintsLeft() > 0 ? [...HINTS_BALL] : [];
   if (hintQueue.length > 0) {
@@ -1584,6 +1591,8 @@ function renderHud(game: Game): void {
     const mid = el("div", "mid");
     const tag = el("div", run?.hard ? "stage-tag hard" : "stage-tag", `${run?.hard ? "HARD · " : ""}STAGE ${(run?.stageIndex ?? 0) + 1}`);
     if (stageNews) tag.append(el("span", "news", ` · ${stageNews.name}`));
+    missionEl = el("span", "news", missionText());
+    tag.append(missionEl);
     mid.append(tag, goalEl);
     top.append(hp.root, mid, right);
     const bottom = el("div", "bottom");
@@ -1860,6 +1869,18 @@ function frame(now: number): void {
     if (chainRun && g.time - chainRun.t > RULES.chain.window + 0.6) {
       if (chainRun.depth >= CHAIN_SUMMARY_FROM) chainSummary = { text: `연쇄 ×${chainRun.depth} · 방울 ${chainRun.pops}`, t: 1.8, big: chainRun.depth >= 8 };
       if (auto && chainRun.depth >= CHAIN_SUMMARY_FROM) dbg.log.push(`연쇄 총합 s${(run?.stageIndex ?? 0) + 1} ×${chainRun.depth} 방울 ${chainRun.pops}`);
+      // 연쇄 도전 집계
+      if (mission && !mission.done && chainRun.depth >= MISSION.depth) {
+        mission.got++;
+        if (mission.got >= mission.need) {
+          mission.done = true;
+          g.player.gold += MISSION.gold;
+          banner = { text: "도전 성공!", sub: `×${MISSION.depth} 이상 연쇄 ${mission.need}번 · 골드 +${MISSION.gold}`, t: 2.2 };
+          sfx.chest();
+          if (auto) dbg.log.push(`도전 성공 s${(run?.stageIndex ?? 0) + 1} ${Math.round(g.time)}초`);
+        }
+        if (missionEl) missionEl.textContent = missionText();
+      }
       chainRun = null;
     }
     if (chainSummary) {
