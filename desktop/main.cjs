@@ -52,6 +52,7 @@ app.whenReady().then(() => {
     minHeight: 540,
     backgroundColor: "#0b0d2a",
     autoHideMenuBar: true,
+    icon: path.join(__dirname, "build", "icon.png"),
     show: !SMOKE,
     webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: false, backgroundThrottling: false },
   });

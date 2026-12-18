@@ -1,0 +1,36 @@
+# 데스크톱 설치 파일 만들기: 윈도우(설치 프로그램 + zip), 리눅스(AppImage).
+# 손으로 돌리거나(Actions → 데스크톱 빌드 → Run workflow) desktop-v* 태그를 올리면 돈다.
+name: 데스크톱 빌드
+on:
+  workflow_dispatch:
+  push:
+    tags: ["desktop-v*"]
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            script: dist:win
+          - os: ubuntu-latest
+            script: dist:linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm ci --omit=optional
+        working-directory: desktop
+      - run: npm run ${{ matrix.script }}
+        working-directory: desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pangclub-${{ matrix.os }}
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.zip
+            desktop/dist/*.AppImage
+          if-no-files-found: error

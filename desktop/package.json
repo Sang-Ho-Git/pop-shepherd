@@ -9,7 +9,9 @@
     "prestart": "npm --prefix .. run build:web && node copy-game.cjs",
     "start": "electron .",
     "smoke": "node copy-game.cjs && electron . --smoke",
-    "dist": "npm --prefix .. run build:web && node copy-game.cjs && electron-builder --win --linux"
+    "dist": "npm --prefix .. run build:web && node copy-game.cjs && electron-builder",
+    "dist:linux": "npm --prefix .. run build:web && node copy-game.cjs && electron-builder --linux",
+    "dist:win": "npm --prefix .. run build:web && node copy-game.cjs && electron-builder --win"
   },
   "devDependencies": {
     "electron": "^33.4.11",
@@ -20,17 +22,39 @@
   },
   "build": {
     "appId": "club.pang.game",
+    "productName": "팡클럽",
+    "artifactName": "pangclub-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
     "files": [
       "main.cjs",
       "preload.cjs",
       "game.html",
-      "steam_appid.txt"
+      "steam_appid.txt",
+      "build/icon.png"
     ],
     "win": {
-      "target": "dir"
+      "target": [
+        "nsis",
+        "zip"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "팡클럽"
     },
     "linux": {
-      "target": "dir"
-    }
-  }
+      "target": [
+        "AppImage"
+      ],
+      "icon": "build/icon.png",
+      "category": "Game"
+    },
+    "publish": null
+  },
+  "author": "Pang Club"
 }
