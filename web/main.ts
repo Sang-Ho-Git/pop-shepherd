@@ -44,7 +44,23 @@ const canvas = $<HTMLCanvasElement>("game");
 const ctx = canvas.getContext("2d", { alpha: false })!;
 const overlay = $<HTMLDivElement>("overlay");
 const hud = $<HTMLDivElement>("hud");
-const store = browserStore("pop-shepherd-save-v1");
+/** 데스크톱판(Electron)이 내주는 기능: 세이브 파일(스팀 클라우드용), 스팀 업적, 종료. 웹에서는 없다 */
+const desktop = (window as unknown as { popDesktop?: { initialSave: string | null; saveWritten(text: string): void; achieve(id: string): void; quit(): void } }).popDesktop;
+const SAVE_KEY = "pop-shepherd-save-v1";
+// 데스크톱판은 세이브 파일이 기준이다 (저장할 때마다 파일에도 쓰므로 같고, 클라우드로 받은 새 파일이 있으면 그것을 쓴다)
+try {
+  if (desktop?.initialSave) localStorage.setItem(SAVE_KEY, desktop.initialSave);
+} catch {
+  // 저장소를 못 써도 게임은 된다
+}
+const store = ((): ReturnType<typeof browserStore> => {
+  const base = browserStore(SAVE_KEY);
+  if (!desktop) return base;
+  return { ...base, write: (text: string) => {
+    base.write(text);
+    desktop.saveWritten(text);
+  } };
+})();
 let save: SaveData = loadSave(store);
 
 /** 색 공 던지기 규칙만 남겼다 (12/4: 옛 규칙 "무기로만 날리기"와 켜고 끄는 버튼을 뺐다). 엔진의 ballMode 옵션은 테스트·시뮬용으로 남아 있다 */
@@ -564,6 +580,11 @@ function finishRun(won: boolean): void {
     });
     writeSave(store, save);
     fresh = newlyUnlocked(before, save);
+    // 스팀 업적 (데스크톱판만): 첫 완주, 하드 완주, 캐릭터 해금
+    if (desktop) {
+      if (won) desktop.achieve(run.hard ? "WIN_HARD" : "WIN_RUN");
+      for (const id of fresh) desktop.achieve(`UNLOCK_${id.toUpperCase()}`);
+    }
     extras = newlyUnlockedExtras(before, save);
   }
   screen = "result";
@@ -643,6 +664,7 @@ function renderTitle(): void {
       row([button("시작", () => renderSelect()), button("영구 강화", () => renderMeta(), "btn ghost"), button("스테이지 시험", () => renderDevPick(), "btn ghost"), button("테스트 설정", () => renderTestSave(), "btn ghost")]),
       row([
         button("설정", () => renderSettings(() => renderTitle()), "btn ghost toggle"),
+        ...(desktop ? [button("종료", () => desktop.quit(), "btn ghost toggle")] : []),
         // 하드 모드: 완주 전에는 버튼 대신 아래에 조건을 적는다
         ...(isHardUnlocked(save)
           ? [button(`하드 모드: ${hardMode ? "켜짐" : "꺼짐"}`, () => {
