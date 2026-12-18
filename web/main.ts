@@ -26,7 +26,7 @@ import type { CharacterDef } from "../src/core/types.ts";
 import { computeView, drawBubble, drawWorld, PALETTE } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
-import { isMuted, setMuted, sfx, unlock } from "./audio.ts";
+import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, unlock } from "./audio.ts";
 import devBuildsJson from "./dev-builds.json" with { type: "json" };
 
 /** 시험 진입로 빌드: 봇 런에서 스테이지 N 시작 때 실제로 넘어온 상태 (tools/dev-builds.ts로 만든다) */
@@ -601,10 +601,7 @@ function renderTitle(): void {
       el("p", "lede", "같은 색 방울 셋이 모이면 팡! 날리고, 모으고, 연쇄로 방울 나라의 밤을 버텨라."),
       row([button("시작", () => renderSelect()), button("영구 강화", () => renderMeta(), "btn ghost"), button("스테이지 시험", () => renderDevPick(), "btn ghost"), button("테스트 설정", () => renderTestSave(), "btn ghost")]),
       row([
-        button(`소리: ${isMuted() ? "꺼짐" : "켜짐"} (M)`, () => {
-          setMuted(!isMuted());
-          renderTitle();
-        }, "btn ghost toggle"),
+        button("설정", () => renderSettings(() => renderTitle()), "btn ghost toggle"),
         // 하드 모드: 완주 전에는 버튼 대신 아래에 조건을 적는다
         ...(isHardUnlocked(save)
           ? [button(`하드 모드: ${hardMode ? "켜짐" : "꺼짐"}`, () => {
@@ -1009,7 +1006,83 @@ function renderPause(): void {
           : []),
       ]
     : [];
-  show([el("p", "eyebrow", run ? `일시정지 · ${run.hard ? "HARD · " : ""}STAGE ${run.stageIndex + 1}` : "일시정지"), el("h2", "", "PAUSE"), ...build, row([button("계속", () => resume()), button("포기하고 결과로", () => finishRun(false), "btn ghost")])]);
+  show([el("p", "eyebrow", run ? `일시정지 · ${run.hard ? "HARD · " : ""}STAGE ${run.stageIndex + 1}` : "일시정지"), el("h2", "", "PAUSE"), ...build, row([button("계속", () => resume()), button("설정", () => renderSettings(() => renderPause()), "btn ghost"), button("포기하고 결과로", () => finishRun(false), "btn ghost")])]);
+}
+
+/* ───────── 설정: 볼륨·UI 크기·전체 화면 ───────── */
+const UI_KEY = "pop-shepherd-ui-scale";
+/** 0이면 화면 높이에 맞춰 자동 */
+let uiPref = (() => {
+  try {
+    return Number(localStorage.getItem(UI_KEY) ?? "0") || 0;
+  } catch {
+    return 0;
+  }
+})();
+const UI_STEPS = [0, 1, 1.25, 1.5, 1.75, 2];
+function applyUiScale(): void {
+  const auto0 = Math.max(1, Math.min(2.2, innerHeight / 900));
+  document.documentElement.style.setProperty("--ui", (uiPref > 0 ? uiPref : auto0).toFixed(3));
+}
+function toggleFullscreen(): void {
+  if (document.fullscreenElement) void document.exitFullscreen();
+  else void document.documentElement.requestFullscreen().catch(() => {});
+}
+function renderSettings(back: () => void): void {
+  const again = (): void => renderSettings(back);
+  const volRow = (label: string, kind: "sfx" | "music"): HTMLElement => {
+    const v = Math.round(getVolume(kind) * 10);
+    const minus = button("−", () => {
+      setVolume(kind, (v - 1) / 10);
+      if (kind === "sfx") sfx.stick();
+      again();
+    }, "btn ghost toggle");
+    const plus = button("+", () => {
+      setVolume(kind, (v + 1) / 10);
+      if (kind === "sfx") sfx.stick();
+      again();
+    }, "btn ghost toggle");
+    minus.setAttribute("aria-label", `${label} 줄이기`);
+    plus.setAttribute("aria-label", `${label} 키우기`);
+    minus.disabled = v <= 0;
+    plus.disabled = v >= 10;
+    return row([el("span", "set-label", label), minus, el("span", "set-value", `${"●".repeat(v)}${"○".repeat(10 - v)}`), plus], "row set-row");
+  };
+  show([
+    el("p", "eyebrow", "SETTINGS"),
+    el("h2", "", "설정"),
+    volRow("효과음", "sfx"),
+    volRow("음악", "music"),
+    row([
+      el("span", "set-label", "소리"),
+      button(isMuted() ? "꺼짐 (M)" : "켜짐 (M)", () => {
+        setMuted(!isMuted());
+        again();
+      }, "btn ghost toggle"),
+    ], "row set-row"),
+    row([
+      el("span", "set-label", "글자·메뉴 크기"),
+      button(uiPref > 0 ? `${Math.round(uiPref * 100)}%` : "자동", () => {
+        uiPref = UI_STEPS[(UI_STEPS.indexOf(uiPref) + 1) % UI_STEPS.length] ?? 0;
+        try {
+          localStorage.setItem(UI_KEY, String(uiPref));
+        } catch {
+          // 기억하지 못해도 지금은 적용된다
+        }
+        applyUiScale();
+        again();
+      }, "btn ghost toggle"),
+    ], "row set-row"),
+    row([
+      el("span", "set-label", "전체 화면"),
+      button(document.fullscreenElement ? "켜짐 (Alt+Enter)" : "꺼짐 (Alt+Enter)", () => {
+        toggleFullscreen();
+        setTimeout(again, 150);
+      }, "btn ghost toggle"),
+    ], "row set-row"),
+    el("p", "small", "게임패드: 왼쪽 스틱 이동 · 오른쪽 스틱 조준 · RT/A 던지기 · LB/X 공 바꾸기 · RB/B 입바람 · Start 일시정지 · 메뉴는 방향 패드와 A"),
+    row([button("뒤로", back)]),
+  ]);
 }
 
 function resume(): void {
@@ -1047,8 +1120,7 @@ addEventListener("keydown", (e) => {
   // 전체 화면: F11은 브라우저가 하고, Alt+Enter도 받는다
   if (e.code === "Enter" && e.altKey && !e.repeat) {
     e.preventDefault();
-    if (document.fullscreenElement) void document.exitFullscreen();
-    else void document.documentElement.requestFullscreen().catch(() => {});
+    toggleFullscreen();
   }
   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code) && screen === "play") e.preventDefault();
 });
@@ -1126,13 +1198,64 @@ let view: View | null = null;
 function aimPoint(): { x: number; y: number } | null {
   if (!g || !view) return null;
   if (mouse) return screenToWorld(view, mouse.x, mouse.y);
+  if (padAim) return { x: g.player.x + padAim.x * 260, y: g.player.y + padAim.y * 260 };
   return { x: g.player.x + g.player.faceX * 200, y: g.player.y + g.player.faceY * 200 };
+}
+
+/* ───────── 게임패드 ───────── */
+type Pad = { lx: number; ly: number; rx: number; ry: number; b: boolean[] };
+let padPrev: boolean[] = [];
+let padAim: { x: number; y: number } | null = null;
+let padMenuAt = 0;
+function readPad(): Pad | null {
+  const gp = (navigator.getGamepads?.() ?? []).find((p) => p && p.connected && p.mapping === "standard") ?? null;
+  if (!gp) return null;
+  const dz = (v: number): number => (Math.abs(v) < 0.22 ? 0 : v);
+  return { lx: dz(gp.axes[0] ?? 0), ly: dz(gp.axes[1] ?? 0), rx: dz(gp.axes[2] ?? 0), ry: dz(gp.axes[3] ?? 0), b: gp.buttons.map((x) => x.pressed || x.value > 0.4) };
+}
+/** 메뉴에서 게임패드: 방향 패드·왼쪽 스틱으로 버튼 포커스 이동, A로 누르기, B로 뒤로. 플레이 중 Start는 일시정지 */
+function padMenu(now: number): void {
+  const pad = readPad();
+  if (!pad) return;
+  const pressed = (i: number): boolean => !!pad.b[i] && !padPrev[i];
+  if (pressed(9) && screen === "play") {
+    if (paused) resume();
+    else if (!choiceShown) renderPause();
+  }
+  if (!overlay.hidden) {
+    const btns = [...overlay.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
+    const dir = pad.b[13] || pad.b[15] || pad.ly > 0.5 || pad.lx > 0.5 ? 1 : pad.b[12] || pad.b[14] || pad.ly < -0.5 || pad.lx < -0.5 ? -1 : 0;
+    if (dir !== 0 && now - padMenuAt > 180 && btns.length > 0) {
+      padMenuAt = now;
+      const i = btns.indexOf(document.activeElement as HTMLButtonElement);
+      btns[(i + dir + btns.length) % btns.length]?.focus();
+    }
+    if (pressed(0)) (document.activeElement instanceof HTMLButtonElement ? document.activeElement : btns[0])?.click();
+    if (pressed(1)) btns.find((x) => x.textContent === "뒤로" || x.textContent === "돌아가기" || x.textContent === "계속")?.click();
+    padPrev = pad.b;
+  }
 }
 
 function readInput(): Input {
   if (auto && g) return botInput(g);
   let x = 0;
   let y = 0;
+  const pad = readPad();
+  if (pad && g) {
+    x += pad.lx;
+    y += pad.ly;
+    // 오른쪽 스틱을 기울인 방향으로 조준 (놓으면 마지막 방향을 유지)
+    if (Math.hypot(pad.rx, pad.ry) > 0.3) {
+      const m = Math.hypot(pad.rx, pad.ry);
+      padAim = { x: pad.rx / m, y: pad.ry / m };
+      mouse = null; // 패드를 쓰는 동안은 마우스 조준을 끈다 (마우스를 움직이면 다시 켜진다)
+    }
+    if (pad.b[7] || pad.b[0]) keys.add("PadThrow");
+    else keys.delete("PadThrow");
+    if ((pad.b[4] && !padPrev[4]) || (pad.b[2] && !padPrev[2])) swapTap = true;
+    if ((pad.b[5] && !padPrev[5]) || (pad.b[1] && !padPrev[1])) whistleTap = true;
+    if (overlay.hidden) padPrev = pad.b;
+  }
   if (keys.has("KeyA") || keys.has("ArrowLeft")) x -= 1;
   if (keys.has("KeyD") || keys.has("ArrowRight")) x += 1;
   if (keys.has("KeyW") || keys.has("ArrowUp")) y -= 1;
@@ -1148,7 +1271,7 @@ function readInput(): Input {
   const whistle = keys.has("Space") || whistleTap;
   whistleTap = false;
   let aim = aimPoint();
-  let throwBall = mouseDown || keys.has("KeyF"); // F: 키보드 던지기 (조준은 마우스)
+  let throwBall = mouseDown || keys.has("KeyF") || keys.has("PadThrow"); // F: 키보드 던지기 (조준은 마우스)
   if (tapThrow && view) {
     aim = screenToWorld(view, tapThrow.x, tapThrow.y);
     throwBall = true;
@@ -1715,9 +1838,8 @@ function resize(): void {
 }
 addEventListener("resize", resize);
 // 큰 모니터에서 메뉴·HUD가 작아 보이지 않게 화면 높이에 맞춰 키운다 (900px 아래는 그대로)
-const uiScale = (): void => document.documentElement.style.setProperty("--ui", String(Math.max(1, Math.min(2.2, innerHeight / 900)).toFixed(3)));
-addEventListener("resize", uiScale);
-uiScale();
+addEventListener("resize", applyUiScale);
+applyUiScale();
 resize();
 
 let last = performance.now();
@@ -1735,6 +1857,8 @@ function perfReset(): void {
 }
 
 function frame(now: number): void {
+  padMenu(now);
+  setMusicMood(screen === "play" && !paused ? "play" : "menu");
   const t0 = performance.now();
   if (g && screen === "play" && !paused) {
     perf.gaps.push(now - last);

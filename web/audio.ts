@@ -17,6 +17,35 @@ let muted = (() => {
   }
 })();
 
+const VOL_KEY = "pop-shepherd-volume";
+/** 볼륨 0~1 (효과음, 음악). 저장해 두고 다음에도 쓴다 */
+const vol = (() => {
+  try {
+    const v = JSON.parse(localStorage.getItem(VOL_KEY) ?? "null") as { sfx?: number; music?: number } | null;
+    return { sfx: Math.min(1, Math.max(0, v?.sfx ?? 0.7)), music: Math.min(1, Math.max(0, v?.music ?? 0.5)) };
+  } catch {
+    return { sfx: 0.7, music: 0.5 };
+  }
+})();
+let musicBus: GainNode | null = null;
+const applyGain = (): void => {
+  // 효과음 0.7이 전과 같은 크기(0.5)다
+  if (master) master.gain.value = muted ? 0 : vol.sfx / 1.4;
+  if (musicBus) musicBus.gain.value = muted ? 0 : vol.music * 0.5;
+};
+export function getVolume(kind: "sfx" | "music"): number {
+  return vol[kind];
+}
+export function setVolume(kind: "sfx" | "music", v: number): void {
+  vol[kind] = Math.min(1, Math.max(0, v));
+  try {
+    localStorage.setItem(VOL_KEY, JSON.stringify(vol));
+  } catch {
+    // 기억하지 못해도 지금은 적용된다
+  }
+  applyGain();
+}
+
 export function isMuted(): boolean {
   return muted;
 }
@@ -28,7 +57,7 @@ export function setMuted(m: boolean): void {
   } catch {
     // 기억하지 못해도 지금은 적용된다
   }
-  if (master) master.gain.value = m ? 0 : 0.5;
+  applyGain();
 }
 
 export function unlock(): void {
@@ -39,8 +68,11 @@ export function unlock(): void {
   try {
     ac = new AudioContext();
     master = ac.createGain();
-    master.gain.value = muted ? 0 : 0.5;
     master.connect(ac.destination);
+    musicBus = ac.createGain();
+    musicBus.connect(ac.destination);
+    applyGain();
+    setInterval(musicTick, 120);
   } catch {
     ac = null;
   }
@@ -169,3 +201,55 @@ export const sfx = {
     [12, 16, 19].forEach((s) => tone(comboPitch(0) * Math.pow(2, s / 12), 0.5, "sine", 0.1, undefined, 0.5));
   },
 };
+
+
+/* ───────── 배경 음악: 파일 없이 합성한 잔잔한 5음계 돌림 ─────────
+ * 네 마디 화음(도·라·파·솔)을 돌며 낮은 음 + 물방울 아르페지오 + 가끔 높은 방울.
+ * mood "play"는 조금 빠르고 아르페지오가 촘촘하다. */
+let mood: "menu" | "play" | "off" = "menu";
+let nextBeat = 0;
+let beat = 0;
+export function setMusicMood(m: "menu" | "play" | "off"): void {
+  mood = m;
+}
+const ROOTS = [0, -3, -7, -5]; // 도 라 파 솔 (반음)
+const ARP = [0, 7, 12, 16, 12, 7, 19, 12];
+function mnote(semi: number, dur: number, v: number, t: number, type: OscillatorType = "sine"): void {
+  if (!ac || !musicBus) return;
+  const o = ac.createOscillator();
+  const gn = ac.createGain();
+  o.type = type;
+  o.frequency.value = 261.63 * Math.pow(2, semi / 12);
+  gn.gain.setValueAtTime(0.0001, t);
+  gn.gain.exponentialRampToValueAtTime(v, t + 0.02);
+  gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(gn).connect(musicBus);
+  o.start(t);
+  o.stop(t + dur + 0.05);
+}
+function musicTick(): void {
+  if (!ac || !musicBus || ac.state !== "running") return;
+  if (mood === "off" || muted || vol.music <= 0) {
+    nextBeat = 0;
+    return;
+  }
+  const step = mood === "play" ? 0.21 : 0.3; // 8분음표 길이(초)
+  if (nextBeat < ac.currentTime) nextBeat = ac.currentTime + 0.05;
+  while (nextBeat < ac.currentTime + 0.3) {
+    const bar = Math.floor(beat / 8) % 4;
+    const i = beat % 8;
+    const root = ROOTS[bar] as number;
+    if (i === 0) {
+      mnote(root - 12, step * 7, 0.22, nextBeat, "triangle");
+      mnote(root + 7 - 12, step * 7, 0.1, nextBeat);
+    }
+    if (mood === "play" || i % 2 === 0) mnote(root + (ARP[i] as number), step * 1.8, i % 4 === 0 ? 0.16 : 0.11, nextBeat);
+    // 두 마디에 한 번 높은 방울 두 개
+    if (i === 6 && bar % 2 === 1) {
+      mnote(root + 24, 0.25, 0.07, nextBeat);
+      mnote(root + 28, 0.3, 0.06, nextBeat + step);
+    }
+    beat++;
+    nextBeat += step;
+  }
+}
