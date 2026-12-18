@@ -144,7 +144,7 @@ export function startStage(
     seed,
     character: meta?.character ?? character(characterId),
     enemyDefs: ENEMIES,
-    stage: extra.hard ? hardStage(stage(stageId)) : stage(stageId),
+    stage: extra.hard ? hardStage(stage(stageId), CAMPAIGN.indexOf(stageId)) : stage(stageId),
     lockedWeapons: extra.lockedWeapons,
     weapons: (carry?.weapons ?? [{ id: startWeapon(characterId), lv: startLv, branch: null }]).map((w) => makeWeapon(weapon(w.id), w.lv, w.branch)),
     leveling: true,

@@ -271,7 +271,7 @@ export const RULES = {
       echo: { chain_radius: 0.2 },
     } as Record<string, Partial<Record<"rainbow" | "gold_find" | "luck" | "move_speed" | "chain_radius", number>>>,
   },
-  hard: { enemyHpMul: 1.7, contactMul: 1.7, coinMul: 2 },
+  hard: { enemyHpMul: 1.7, contactMul: 1.7, earlyContactMul: 1.3, earlyStages: 5, coinMul: 2 },
 
   /** 1.6 막힘 방지 */
   antiStall: {
