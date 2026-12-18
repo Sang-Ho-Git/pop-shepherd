@@ -12,6 +12,8 @@ const out = await build({
   write: false,
   charset: "utf8",
   legalComments: "none",
+  // 그림 파일(web/art/*.webp)은 한 파일 안에 같이 넣는다
+  loader: { ".webp": "dataurl" },
 });
 const js = out.outputFiles[0].text.replaceAll("</script", "<\\/script");
 // 글꼴 내장 (오프라인에서도 같은 글꼴): tools/subset-fonts.py가 만든 web/fonts.css를 넣는다

@@ -1,0 +1,30 @@
+# 그림 파일
+
+게임이 불러 쓰는 배경·물건 그림이다. `npm run build:web` 때 한 파일(html) 안에 같이 들어간다.
+
+| 파일 | 쓰이는 곳 | 크기 | 기준 |
+| --- | --- | --- | --- |
+| floor1~3.webp | 경기장 바닥 (스테이지 1~5, 6~10, 11~) | 1920×1080 | 경기장 전체. 어둡고 옅게 (방울이 주인공) |
+| menu.webp | 메뉴 배경 | 1920×1080 | 화면을 덮게 잘라 쓴다 |
+| block.webp | 블록(바위) | 300×300 | 팔각 블록, 투명 배경 |
+| bumper.webp | 꽃 범퍼 | 300×300 | 가운데 기준으로 돈다 |
+| cherry / coin / bomb.webp | 회복, 골드, 폭탄 | 128~160 | 투명 배경 |
+| chest / chest-boss.webp | 상자 | 260×210 | 투명 배경 |
+| post.webp | 울타리 모서리 기둥 | 128×128 | |
+| shadow.webp | 물건 그림자 | 128×64 | 번진 타원 |
+
+## 다시 굽기
+
+지금 그림은 `tools/build-art.mjs` 안의 벡터 원화를 구운 것이다.
+
+    node tools/build-art.mjs && npm run build:web
+
+## 다른 그림으로 바꾸기 (AI 그림, 외주 그림)
+
+같은 이름·같은 비율의 webp로 바꿔 넣고 `npm run build:web`만 돌리면 된다 (물건은 투명 배경, 물건이 그림 가운데에 꽉 차게).
+이때 `tools/build-art.mjs`를 다시 돌리면 덮어쓰이므로, 바꾼 그림은 그 도구의 목록(ASSETS)에서 빼 둔다.
+
+이미지 생성 도구에 넣을 글 예시:
+
+- 바닥: "top-down 2D game arena floor, dark navy night candy playground, soft rounded glossy tiles, faint court lines and a star emblem in the center, very dark and low contrast, stylized casual game art, orthographic view from directly above, no characters, no text, 16:9"
+- 물건: "single game item icon, glossy candy style, thick dark navy outline, soft highlights, centered, transparent background, casual arcade game art" + 물건 이름 (octagonal jelly gem block / pink flower bumper / pair of cherries / gold star coin / round black bomb / purple treasure chest with gold bands)

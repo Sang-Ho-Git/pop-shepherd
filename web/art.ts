@@ -1,0 +1,41 @@
+// 그림 파일 불러오기. 그림은 web/art/*.webp (tools/build-art.mjs가 굽는다. 같은 이름의 다른 그림으로 바꿔 넣어도 된다).
+// 빌드할 때 한 파일(html) 안에 같이 들어간다.
+import block from "./art/block.webp";
+import bomb from "./art/bomb.webp";
+import bumper from "./art/bumper.webp";
+import cherry from "./art/cherry.webp";
+import chestBoss from "./art/chest-boss.webp";
+import chest from "./art/chest.webp";
+import coin from "./art/coin.webp";
+import floor1 from "./art/floor1.webp";
+import floor2 from "./art/floor2.webp";
+import floor3 from "./art/floor3.webp";
+import menu from "./art/menu.webp";
+import post from "./art/post.webp";
+import shadow from "./art/shadow.webp";
+
+function load(src: string): HTMLImageElement | null {
+  if (typeof Image === "undefined") return null;
+  const img = new Image();
+  img.src = src;
+  return img;
+}
+
+export const ART = {
+  floors: [load(floor1), load(floor2), load(floor3)],
+  menu: load(menu),
+  block: load(block),
+  bumper: load(bumper),
+  cherry: load(cherry),
+  coin: load(coin),
+  bomb: load(bomb),
+  chest: load(chest),
+  chestBoss: load(chestBoss),
+  post: load(post),
+  shadow: load(shadow),
+};
+
+/** 그림이 다 읽혔는가 (읽히기 전 한두 프레임은 그리지 않는다) */
+export function ready(img: HTMLImageElement | null | undefined): img is HTMLImageElement {
+  return !!img && img.complete && img.naturalWidth > 0;
+}
