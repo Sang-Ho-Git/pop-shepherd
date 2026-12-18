@@ -1002,7 +1002,8 @@ function renderChoice(): void {
   const cards = row(
     ch.cards.map((c, i) => {
       const info = cardInfo(g!, c);
-      const b = button("", () => pick(i), "card");
+      // 반짝 카드는 금색 테, 한계 돌파는 하늘색 테로 구별한다 (보통 카드와 똑같이 보였다)
+      const b = button("", () => pick(i), c.kind === "boon" ? "card card-boon" : c.kind === "surge" ? "card card-surge" : "card");
       b.dataset.key = String(i + 1);
       b.append(el("span", "tag", `${i + 1} · ${info.tag}`), el("strong", "", info.title), el("span", "", info.body));
       return b;
