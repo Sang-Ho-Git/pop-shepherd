@@ -23,7 +23,7 @@ import { carryOf, startStage } from "../src/sim/campaign.ts";
 import type { Carry } from "../src/sim/campaign.ts";
 import { makeWeapon, weaponLevel, MAX_LEVEL, BRANCH_LEVEL } from "../src/weapons/weapons.ts";
 import type { CharacterDef } from "../src/core/types.ts";
-import { computeView, drawBubble, drawWorld, PALETTE } from "./render.ts";
+import { computeView, drawBubble, drawWorld, PALETTE, setColorAssist } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, unlock } from "./audio.ts";
@@ -1084,6 +1084,15 @@ let uiPref = (() => {
   }
 })();
 const UI_STEPS = [0, 1, 1.25, 1.5, 1.75, 2];
+const CVD_KEY = "pop-shepherd-color-assist";
+let colorAssist = (() => {
+  try {
+    return localStorage.getItem(CVD_KEY) === "on";
+  } catch {
+    return false;
+  }
+})();
+setColorAssist(colorAssist);
 function applyUiScale(): void {
   const auto0 = Math.max(1, Math.min(2.2, innerHeight / 900));
   document.documentElement.style.setProperty("--ui", (uiPref > 0 ? uiPref : auto0).toFixed(3));
@@ -1163,6 +1172,19 @@ function renderSettings(back: () => void): void {
           // 기억하지 못해도 지금은 적용된다
         }
         applyUiScale();
+        again();
+      }, "btn ghost toggle"),
+    ], "row set-row"),
+    row([
+      el("span", "set-label", "색약 보조 색"),
+      button(colorAssist ? "켜짐" : "꺼짐", () => {
+        colorAssist = !colorAssist;
+        try {
+          localStorage.setItem(CVD_KEY, colorAssist ? "on" : "off");
+        } catch {
+          // 기억하지 못해도 지금은 적용된다
+        }
+        setColorAssist(colorAssist);
         again();
       }, "btn ghost toggle"),
     ], "row set-row"),

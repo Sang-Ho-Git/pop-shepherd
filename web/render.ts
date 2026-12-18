@@ -137,6 +137,15 @@ function glyph(ctx: CanvasRenderingContext2D, color: Color, x: number, y: number
  * face: 눈이 있는 적 방울 / 없으면 내 색 공 (흰 테, 표식이 가운데).
  */
 const spriteCache = new Map<string, { canvas: HTMLCanvasElement; r: number }>();
+
+/** 기본 색과 색약 보조 색 (tools/cvd-check.mjs: 가장 헷갈리는 쌍의 구별 정도 11 → 29) */
+const PALETTE_DEFAULT = { ...PALETTE };
+const PALETTE_CVD: Partial<Record<Color, string>> = { red: "#e6004c", green: "#79ec9f", blue: "#1a8cff" };
+/** 색약 보조 색을 켜거나 끈다 (그려 둔 방울 그림은 버린다) */
+export function setColorAssist(on: boolean): void {
+  Object.assign(PALETTE, PALETTE_DEFAULT, on ? PALETTE_CVD : {});
+  spriteCache.clear();
+}
 function bubbleSprite(color: Color, rPx: number, face: boolean): { canvas: HTMLCanvasElement; r: number } | null {
   if (typeof document === "undefined") return null;
   const r = Math.max(3, Math.round(rPx));
