@@ -683,7 +683,7 @@ function renderTitle(): void {
       // 터치 화면이면 손가락 조작을 알려 준다 (폰에서 WASD·마우스 안내가 나오던 것)
       el("p", "small keys", COARSE
         ? "이동 누르고 끌기 · 던지기 톡 · 공 바꾸기 '바꾸기' 버튼 · 입바람 '후!' 버튼"
-        : "이동 WASD/방향키 · 조준 마우스 · 던지기 클릭 · 공 바꾸기 오른쪽 클릭/Q · 입바람 Space · 일시정지 Esc · 카드 1/2/3"),
+        : `이동 ${keyLabel(binds.up)}${keyLabel(binds.left)}${keyLabel(binds.down)}${keyLabel(binds.right)}/방향키 · 조준 마우스 · 던지기 클릭/${keyLabel(binds.throw)} · 공 바꾸기 오른쪽 클릭/${keyLabel(binds.swap)} · 입바람 ${keyLabel(binds.whistle)} · 일시정지 Esc · 카드 1/2/3`),
     ],
     "panel title",
   );
@@ -1092,6 +1092,35 @@ function toggleFullscreen(): void {
   if (document.fullscreenElement) void document.exitFullscreen();
   else void document.documentElement.requestFullscreen().catch(() => {});
 }
+function renderKeys(back: () => void): void {
+  const again = (): void => renderKeys(back);
+  show([
+    el("p", "eyebrow", "KEYS"),
+    el("h2", "", "키 설정"),
+    el("p", "small", rebinding ? "바꿀 키를 누른다 (Esc: 그만두기). 다른 동작이 쓰는 키면 서로 맞바뀐다." : "바꿀 동작을 고른 뒤 새 키를 누른다. 방향키 이동, 마우스 조준·던지기, Esc 일시정지, 숫자 키 카드 고르기는 그대로다."),
+    ...ACTIONS.map((a) => {
+      const waiting = rebinding?.action === a.id;
+      const b = button(waiting ? "키를 누르세요…" : keyLabel(binds[a.id]), () => {
+        rebinding = { action: a.id, done: again };
+        again();
+      }, `btn ghost toggle${waiting ? " waiting" : ""}`);
+      b.setAttribute("aria-label", `${a.name}: ${keyLabel(binds[a.id])}. 눌러서 바꾸기`);
+      return row([el("span", "set-label", a.name), b], "row set-row");
+    }),
+    row([
+      button("기본값으로", () => {
+        for (const a of ACTIONS) binds[a.id] = a.def;
+        saveBinds();
+        again();
+      }, "btn ghost"),
+      button("뒤로", () => {
+        rebinding = null;
+        back();
+      }),
+    ]),
+  ]);
+}
+
 function renderSettings(back: () => void): void {
   const again = (): void => renderSettings(back);
   const volRow = (label: string, kind: "sfx" | "music"): HTMLElement => {
@@ -1119,7 +1148,7 @@ function renderSettings(back: () => void): void {
     volRow("음악", "music"),
     row([
       el("span", "set-label", "소리"),
-      button(isMuted() ? "꺼짐 (M)" : "켜짐 (M)", () => {
+      button(`${isMuted() ? "꺼짐" : "켜짐"} (${keyLabel(binds.mute)})`, () => {
         setMuted(!isMuted());
         again();
       }, "btn ghost toggle"),
@@ -1144,6 +1173,7 @@ function renderSettings(back: () => void): void {
         setTimeout(again, 150);
       }, "btn ghost toggle"),
     ], "row set-row"),
+    row([el("span", "set-label", "키보드"), button("키 설정", () => renderKeys(again), "btn ghost toggle")], "row set-row"),
     el("p", "small", "게임패드: 왼쪽 스틱 이동 · 오른쪽 스틱 조준 · RT/A 던지기 · LB/X 공 바꾸기 · RB/B 입바람 · Start 일시정지 · 메뉴는 방향 패드와 A"),
     row([button("뒤로", back)]),
   ]);
@@ -1158,12 +1188,62 @@ function resume(): void {
 /* ───────────────────────── 입력 ───────────────────────── */
 
 const keys = new Set<string>();
+/* ───────── 키 설정: 동작마다 키 하나 (방향키는 늘 이동으로도 쓴다) ───────── */
+type Action = "up" | "down" | "left" | "right" | "throw" | "swap" | "whistle" | "mute";
+const ACTIONS: { id: Action; name: string; def: string }[] = [
+  { id: "up", name: "위로", def: "KeyW" },
+  { id: "down", name: "아래로", def: "KeyS" },
+  { id: "left", name: "왼쪽", def: "KeyA" },
+  { id: "right", name: "오른쪽", def: "KeyD" },
+  { id: "throw", name: "던지기", def: "KeyF" },
+  { id: "swap", name: "공 바꾸기", def: "KeyQ" },
+  { id: "whistle", name: "입바람", def: "Space" },
+  { id: "mute", name: "소리 끄기", def: "KeyM" },
+];
+const BIND_KEY = "pop-shepherd-keys";
+/** 바꿀 수 없는 키: 일시정지·카드 고르기·확인에 쓴다 */
+const RESERVED = /^(Escape|Enter|Tab|F\d+|Digit\d|Numpad\d|NumpadEnter|Arrow.*|Meta.*|Alt.*|Control.*)$/;
+const binds: Record<Action, string> = (() => {
+  const out = Object.fromEntries(ACTIONS.map((a) => [a.id, a.def])) as Record<Action, string>;
+  try {
+    const saved = JSON.parse(localStorage.getItem(BIND_KEY) ?? "{}") as Partial<Record<Action, string>>;
+    for (const a of ACTIONS) if (typeof saved[a.id] === "string" && !RESERVED.test(saved[a.id]!)) out[a.id] = saved[a.id]!;
+  } catch {
+    // 못 읽으면 기본 키
+  }
+  return out;
+})();
+const saveBinds = (): void => {
+  try {
+    localStorage.setItem(BIND_KEY, JSON.stringify(binds));
+  } catch {
+    // 기억하지 못해도 지금은 적용된다
+  }
+};
+/** 키 이름 (KeyW → W, Space → Space, ShiftLeft → 왼쪽 Shift) */
+const keyLabel = (code: string): string => code.replace(/^Key/, "").replace(/^Shift(Left|Right)$/, (_m, s: string) => `${s === "Left" ? "왼쪽" : "오른쪽"} Shift`).replace(/^Digit/, "");
+/** 키 설정 화면에서 다음에 누르는 키를 받는 중인 동작 */
+let rebinding: { action: Action; done: () => void } | null = null;
 addEventListener("pointerdown", () => unlock(), { capture: true });
 addEventListener("keydown", (e) => {
   unlock();
+  if (rebinding) {
+    e.preventDefault();
+    const r = rebinding;
+    rebinding = null;
+    if (e.code !== "Escape" && !RESERVED.test(e.code)) {
+      // 다른 동작이 쓰던 키면 서로 맞바꾼다
+      const other = ACTIONS.find((a) => a.id !== r.action && binds[a.id] === e.code);
+      if (other) binds[other.id] = binds[r.action];
+      binds[r.action] = e.code;
+      saveBinds();
+    }
+    r.done();
+    return;
+  }
   keys.add(e.code);
-  if (e.code === "KeyQ" && !e.repeat) swapTap = true;
-  if (e.code === "KeyM") {
+  if (e.code === binds.swap && !e.repeat) swapTap = true;
+  if (e.code === binds.mute) {
     setMuted(!isMuted());
     if (screen === "title") renderTitle();
   }
@@ -1186,7 +1266,7 @@ addEventListener("keydown", (e) => {
     e.preventDefault();
     toggleFullscreen();
   }
-  if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code) && screen === "play") e.preventDefault();
+  if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", binds.whistle].includes(e.code) && screen === "play") e.preventDefault();
 });
 addEventListener("keyup", (e) => keys.delete(e.code));
 addEventListener("blur", () => keys.clear());
@@ -1320,10 +1400,10 @@ function readInput(): Input {
     if ((pad.b[5] && !padPrev[5]) || (pad.b[1] && !padPrev[1])) whistleTap = true;
     if (overlay.hidden) padPrev = pad.b;
   }
-  if (keys.has("KeyA") || keys.has("ArrowLeft")) x -= 1;
-  if (keys.has("KeyD") || keys.has("ArrowRight")) x += 1;
-  if (keys.has("KeyW") || keys.has("ArrowUp")) y -= 1;
-  if (keys.has("KeyS") || keys.has("ArrowDown")) y += 1;
+  if (keys.has(binds.left) || keys.has("ArrowLeft")) x -= 1;
+  if (keys.has(binds.right) || keys.has("ArrowRight")) x += 1;
+  if (keys.has(binds.up) || keys.has("ArrowUp")) y -= 1;
+  if (keys.has(binds.down) || keys.has("ArrowDown")) y += 1;
   if (touch) {
     const dx = touch.x - touch.x0;
     const dy = touch.y - touch.y0;
@@ -1332,10 +1412,10 @@ function readInput(): Input {
       y = dy;
     }
   }
-  const whistle = keys.has("Space") || whistleTap;
+  const whistle = keys.has(binds.whistle) || whistleTap;
   whistleTap = false;
   let aim = aimPoint();
-  let throwBall = mouseDown || keys.has("KeyF") || keys.has("PadThrow"); // F: 키보드 던지기 (조준은 마우스)
+  let throwBall = mouseDown || keys.has(binds.throw) || keys.has("PadThrow"); // 키보드 던지기 (조준은 마우스)
   if (tapThrow && view) {
     aim = screenToWorld(view, tapThrow.x, tapThrow.y);
     throwBall = true;
