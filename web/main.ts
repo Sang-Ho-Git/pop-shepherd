@@ -345,10 +345,23 @@ let mission: { need: number; got: number; done: boolean } | null = null;
 let missionEl: HTMLElement | null = null;
 const missionText = (): string => (mission ? (mission.done ? " · 도전 성공!" : ` · 도전: ×${MISSION.depth} 연쇄 ${mission.got}/${mission.need}`) : "");
 
+// 도전 카드: 상점에서 다음 스테이지에 거는 위험과 보상. 안 고르면 그대로다 (새 세이브는 안 고르면 된다)
+type Dare = "tough" | "spicy";
+const DARES: Record<Dare, { name: string; risk: string; reward: string }> = {
+  tough: { name: "거센 방울", risk: `방울 체력 +${Math.round((RULES.dare.tough.hpMul - 1) * 100)}%`, reward: "클리어하면 엘리트 상자 +1" },
+  spicy: { name: "매운 방울", risk: `받는 피해 +${Math.round((RULES.dare.spicy.contactMul - 1) * 100)}%`, reward: `클리어하면 골드 +${RULES.dare.spicyGold}` },
+};
+/** 상점에서 고른 것(다음 스테이지용)과 지금 스테이지에 걸린 것 */
+let darePick: Dare | null = null;
+let stageDare: Dare | null = null;
+
 function beginStage(): void {
   if (!run) return;
   const id = CAMPAIGN[run.stageIndex] as string;
-  g = startStage(run.seed + run.stageIndex * 7919, run.character, id, run.carry, run.meta, true, ballMode, { lockedWeapons: run.locked, hard: run.hard, news: !auto?.nonews });
+  g = startStage(run.seed + run.stageIndex * 7919, run.character, id, run.carry, run.meta, true, ballMode, { lockedWeapons: run.locked, hard: run.hard, news: !auto?.nonews, dare: darePick ? RULES.dare[darePick] : undefined });
+  stageDare = darePick;
+  darePick = null;
+  if (stageDare && auto) dbg.log.push(`도전 카드 s${run.stageIndex + 1} ${DARES[stageDare].name}`);
   missAt.clear();
   levelWait = null;
   lastPopAt = -9;
@@ -373,7 +386,7 @@ function beginStage(): void {
   stageNews = g.news ? (STAGE_NEWS[g.news] ?? null) : null;
   if (stageNews && auto) dbg.log.push(`소식 s${run.stageIndex + 1} ${stageNews.name}`);
   mission = run.stageIndex >= MISSION.from && run.stageIndex <= MISSION.to && st.clear !== "boss" ? { need: MISSION.need[run.stageIndex - MISSION.from] ?? 2, got: 0, done: false } : null;
-  banner = { text: `${run.hard ? "HARD · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${stageNews ? ` · 소식: ${stageNews.name} (${stageNews.text})` : ""}${mission ? ` · 도전: ×${MISSION.depth} 이상 연쇄 ${mission.need}번 (골드 +${MISSION.gold})` : ""}`, t: stageNews || mission ? 4.5 : 3 };
+  banner = { text: `${run.hard ? "HARD · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${stageNews ? ` · 소식: ${stageNews.name} (${stageNews.text})` : ""}${mission ? ` · 도전: ×${MISSION.depth} 이상 연쇄 ${mission.need}번 (골드 +${MISSION.gold})` : ""}${stageDare ? ` · 도전 카드: ${DARES[stageDare].name} (${DARES[stageDare].risk})` : ""}`, t: stageNews || mission || stageDare ? 4.5 : 3 };
   hint = null;
   hintQueue = run.stageIndex === 0 && hintsLeft() > 0 ? [...HINTS_BALL] : [];
   if (hintQueue.length > 0) {
@@ -476,6 +489,24 @@ function renderChestScreen(): void {
       endStage();
     })]),
   ]);
+}
+
+/** 상점의 도전 카드 줄: 다음 스테이지가 보스가 아니고 스테이지 4 이후일 때만 */
+function dareRow(): HTMLElement[] {
+  if (!run) return [];
+  const next = run.stageIndex + 1;
+  const nextId = CAMPAIGN[next];
+  if (!nextId || next < RULES.dare.fromStage || stage(nextId).clear === "boss") return [];
+  const btn = (d: Dare): HTMLButtonElement => {
+    const b = button("", () => {
+      darePick = darePick === d ? null : d;
+      renderShop();
+    }, `card dare-card${darePick === d ? " picked" : ""}`);
+    b.append(el("span", "tag", darePick === d ? "도전 카드 · 골랐음" : "도전 카드"), el("strong", "", DARES[d].name), el("span", "", DARES[d].risk), el("span", "price", DARES[d].reward));
+    b.setAttribute("aria-pressed", String(darePick === d));
+    return b;
+  };
+  return [el("p", "small", "다음 스테이지에 도전 카드를 걸 수 있다 (하나만, 안 골라도 된다. 다시 누르면 취소)"), row([btn("tough"), btn("spicy")], "cards dare-cards")];
 }
 
 function leaveShop(): void {
@@ -728,6 +759,7 @@ function renderShop(): void {
     el("p", "lede", `골드 ${Math.floor(g.player.gold)} · 체력 ${Math.ceil(g.player.hp)}/${Math.round(g.player.maxHp)}`),
     el("p", "small", `남은 골드는 런이 끝나면 영구 강화 코인이 된다. 멀리 갈수록 비율이 오른다 (지금 끝나면 코인 +${runCoins(run.stageIndex + 1, 0, g.player.gold).fromGold})`),
     items,
+    ...dareRow(),
     row([rr, button(`스테이지 ${run.stageIndex + 2}로`, () => leaveShop())]),
   ]);
 }
@@ -1473,6 +1505,11 @@ function handleEvents(game: Game): void {
       case "stage-clear": {
         sfx.clear();
         clearHold = CLEAR_HOLD;
+        // 도전 카드 보상
+        if (stageDare === "tough") game.held.push("elite");
+        if (stageDare === "spicy") game.player.gold += RULES.dare.spicyGold;
+        if (stageDare) fx.push({ kind: "text", x: game.player.x, y: game.player.y - 60, t: 0, life: 2, color: "#ff9d5c", text: `도전 카드 성공! ${stageDare === "tough" ? "엘리트 상자 +1" : `골드 +${RULES.dare.spicyGold}`}`, size: 1.2 });
+        stageDare = null;
         const clearKind = game.stage?.clear ?? "survive";
         banner = { text: clearKind === "boss" ? "BOSS CLEAR!" : clearKind === "elites" ? "ELITE CLEAR!" : "STAGE CLEAR!", sub: e.vanished > 0 ? `남은 방울 ${e.vanished}마리가 둥실 흩어진다` : "", t: CLEAR_HOLD + 0.2 };
         // 남은 방울은 작은 빈 방울이 되어 둥실 떠오르며 흩어진다 (터지는 팝과 구별, 많으면 일부만)
@@ -1727,6 +1764,7 @@ function renderHud(game: Game): void {
     const mid = el("div", "mid");
     const tag = el("div", run?.hard ? "stage-tag hard" : "stage-tag", `${run?.hard ? "HARD · " : ""}STAGE ${(run?.stageIndex ?? 0) + 1}`);
     if (stageNews) tag.append(el("span", "news", ` · ${stageNews.name}`));
+    if (stageDare) tag.append(el("span", "dare", ` · ${DARES[stageDare].name}`));
     missionEl = el("span", "news", missionText());
     tag.append(missionEl);
     mid.append(tag, goalEl);
@@ -2103,6 +2141,8 @@ interface AutoState {
   lock?: boolean;
   /** 점검용: 방울 나라 소식을 끈다 (-nonews) */
   nonews?: boolean;
+  /** 점검용: 봇이 상점에서 늘 도전 카드를 건다 (-tough, -spicy) */
+  dare?: Dare;
   /** 다음 UI 동작까지 남은 시간 (사람처럼 조금 기다렸다 누른다) */
   wait: number;
   runs: number;
@@ -2267,6 +2307,7 @@ function parseAuto(): AutoState | null {
     else if (t === "hard") st.hard = true;
     else if (t === "lock") st.lock = true;
     else if (t === "nonews") st.nonews = true;
+    else if (t === "tough" || t === "spicy") st.dare = t;
     else if (/^x\d+$/.test(t)) st.speed = Math.max(1, Math.min(8, Number(t.slice(1))));
     // 11/25 응집 시험안 화면 비교용: coh0 = 응집 없앰, flock = 짝이 무리로 함께 걷기
     else if (t === "coh0") (RULES.cohesion as { speed: number }).speed = 0;
@@ -2351,6 +2392,7 @@ function autoTick(dt: number): void {
     }
     // 시뮬의 봇 상점과 같은 점수로 고른다 (체력이 60% 아래면 회복부터). 살 것이 없으면 다음 스테이지로
     if (g && shop) {
+      if (auto?.dare && !darePick && overlay.querySelector(".dare-card")) darePick = auto.dare;
       const sc = (i: number): number => {
         const it = shop!.items[i]!;
         if (it.sold || it.price > g!.player.gold) return 0;

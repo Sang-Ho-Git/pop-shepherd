@@ -271,6 +271,8 @@ export const RULES = {
       echo: { chain_radius: 0.2 },
     } as Record<string, Partial<Record<"rainbow" | "gold_find" | "luck" | "move_speed" | "chain_radius", number>>>,
   },
+  /** 도전 카드: 상점에서 다음 스테이지에 걸 수 있는 위험과 보상 (안 골라도 된다) */
+  dare: { tough: { hpMul: 1.3 }, spicy: { contactMul: 1.3 }, spicyGold: 80, fromStage: 3 },
   hard: { enemyHpMul: 1.7, contactMul: 1.7, earlyContactMul: 1.3, earlyStages: 5, coinMul: 2 },
 
   /** 1.6 막힘 방지 */

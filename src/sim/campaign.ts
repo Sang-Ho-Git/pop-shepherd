@@ -137,14 +137,16 @@ export function startStage(
   /** 색 공 규칙 (실험) */
   ballMode = false,
   /** 잠긴 무기(해금 전), 하드 모드 */
-  extra: { lockedWeapons?: string[]; hard?: boolean; /** false면 방울 나라 소식을 끈다 */ news?: boolean } = {},
+  extra: { lockedWeapons?: string[]; hard?: boolean; /** false면 방울 나라 소식을 끈다 */ news?: boolean; /** 도전 카드 배율 */ dare?: { hpMul?: number; contactMul?: number } } = {},
 ): Game {
   const startLv = meta?.specials.startWeaponLevel ?? 1;
+  const base = extra.hard ? hardStage(stage(stageId), CAMPAIGN.indexOf(stageId)) : stage(stageId);
+  const st0 = extra.dare ? { ...base, enemyHpMul: base.enemyHpMul * (extra.dare.hpMul ?? 1), contactMul: (base.contactMul ?? 1) * (extra.dare.contactMul ?? 1) } : base;
   const g = createGame({
     seed,
     character: meta?.character ?? character(characterId),
     enemyDefs: ENEMIES,
-    stage: extra.hard ? hardStage(stage(stageId), CAMPAIGN.indexOf(stageId)) : stage(stageId),
+    stage: st0,
     lockedWeapons: extra.lockedWeapons,
     weapons: (carry?.weapons ?? [{ id: startWeapon(characterId), lv: startLv, branch: null }]).map((w) => makeWeapon(weapon(w.id), w.lv, w.branch)),
     leveling: true,
