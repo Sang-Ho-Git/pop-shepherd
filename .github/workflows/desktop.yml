@@ -1,10 +1,12 @@
 # 데스크톱 설치 파일 만들기: 윈도우(설치 프로그램 + zip), 리눅스(AppImage).
-# 손으로 돌리거나(Actions → 데스크톱 빌드 → Run workflow) desktop-v* 태그를 올리면 돈다.
+# 손으로 돌리거나(Actions → 데스크톱 빌드 → Run workflow), desktop-v* 태그를 올리거나, desktop/ 폴더가 바뀐 커밋을 올리면 돈다.
 name: 데스크톱 빌드
 on:
   workflow_dispatch:
   push:
     tags: ["desktop-v*"]
+    # 데스크톱 폴더나 이 파일이 바뀌면 어느 브랜치에서든 돈다
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
 jobs:
   build:
     strategy:
