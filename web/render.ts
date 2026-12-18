@@ -86,7 +86,9 @@ export interface View {
 export function computeView(g: Game, cw: number, ch: number): View {
   const vw = RULES.view.w;
   const vh = RULES.view.h;
-  const scale = Math.max(Math.min(cw / vw, ch / vh), Math.min(cw, ch) / 620);
+  // 가로 화면(PC): 세로 620, 가로 1102(16:9 기준)가 늘 다 보이게 한다. 4:3에서 옆이 30% 좁아져 불리했다.
+  // 세로 화면은 전처럼 짧은 변에 620을 맞춘다.
+  const scale = cw >= ch ? Math.min(ch / 620, cw / 1102) : Math.max(Math.min(cw / vw, ch / vh), Math.min(cw, ch) / 620);
   const hw = cw / scale / 2;
   const hh = ch / scale / 2;
   const clamp = (c: number, half: number, size: number, lo = 0, hi = 0): number => (half * 2 >= size ? size / 2 : Math.min(size - half + hi, Math.max(half - lo, c)));

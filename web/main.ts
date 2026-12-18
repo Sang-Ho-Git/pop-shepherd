@@ -714,6 +714,7 @@ function renderShop(): void {
         renderShop();
       }, "card");
       b.disabled = it.sold || g!.player.gold < it.price;
+      b.dataset.key = String(i + 1); // 숫자 키로 산다
       b.append(el("span", "tag", info.tag), el("strong", "", info.title), el("span", "", info.body), el("span", "price", it.sold ? "샀음" : `${it.price} 골드`));
       return b;
     }),
@@ -1033,9 +1034,21 @@ addEventListener("keydown", (e) => {
     if (paused) resume();
     else if (!choiceShown) renderPause();
   }
-  if (/^Digit[1-4]$/.test(e.code) && !overlay.hidden) {
-    const b = overlay.querySelector<HTMLButtonElement>(`button[data-key="${e.code.slice(5)}"]`);
+  // 숫자 키(키패드 포함)로 카드·상점 품목을 고른다
+  if (/^(Digit|Numpad)[1-9]$/.test(e.code) && !overlay.hidden) {
+    const b = overlay.querySelector<HTMLButtonElement>(`button[data-key="${e.code.slice(-1)}"]`);
     b?.click();
+  }
+  // 메뉴에서 Esc: 뒤로 가기 버튼이 있으면 누른다
+  if (e.code === "Escape" && screen !== "play" && !overlay.hidden) {
+    const back = [...overlay.querySelectorAll<HTMLButtonElement>("button")].find((x) => x.textContent === "뒤로" || x.textContent === "돌아가기");
+    back?.click();
+  }
+  // 전체 화면: F11은 브라우저가 하고, Alt+Enter도 받는다
+  if (e.code === "Enter" && e.altKey && !e.repeat) {
+    e.preventDefault();
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void document.documentElement.requestFullscreen().catch(() => {});
   }
   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code) && screen === "play") e.preventDefault();
 });
@@ -1135,7 +1148,7 @@ function readInput(): Input {
   const whistle = keys.has("Space") || whistleTap;
   whistleTap = false;
   let aim = aimPoint();
-  let throwBall = mouseDown;
+  let throwBall = mouseDown || keys.has("KeyF"); // F: 키보드 던지기 (조준은 마우스)
   if (tapThrow && view) {
     aim = screenToWorld(view, tapThrow.x, tapThrow.y);
     throwBall = true;
@@ -1701,6 +1714,10 @@ function resize(): void {
   canvas.height = Math.round(canvas.clientHeight * dpr);
 }
 addEventListener("resize", resize);
+// 큰 모니터에서 메뉴·HUD가 작아 보이지 않게 화면 높이에 맞춰 키운다 (900px 아래는 그대로)
+const uiScale = (): void => document.documentElement.style.setProperty("--ui", String(Math.max(1, Math.min(2.2, innerHeight / 900)).toFixed(3)));
+addEventListener("resize", uiScale);
+uiScale();
 resize();
 
 let last = performance.now();
