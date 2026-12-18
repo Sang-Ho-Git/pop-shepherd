@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
   push:
     tags: ["desktop-v*"]
+    branches: ["**"]
     # 데스크톱 폴더나 이 파일이 바뀌면 어느 브랜치에서든 돈다
     paths: ["desktop/**", ".github/workflows/desktop.yml"]
 jobs:
