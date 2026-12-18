@@ -648,6 +648,112 @@ function groundShadow(ctx: CanvasRenderingContext2D, x: number, y: number, rx: n
   ctx.fill();
 }
 
+let menuCache: { canvas: HTMLCanvasElement; key: string } | null = null;
+/**
+ * 메뉴 배경: 방울 나라의 밤. 하늘 빛 번짐, 큰 달 방울, 별, 아래쪽 둥근 언덕 세 겹.
+ * 움직이지 않는 부분은 한 번 그려 두고(절반 해상도), 반짝이는 별만 매 프레임 그린다.
+ */
+export function drawMenuBackdrop(ctx: CanvasRenderingContext2D, time: number): void {
+  const cw = ctx.canvas.width;
+  const ch = ctx.canvas.height;
+  const key = `${cw}x${ch}`;
+  if (menuCache?.key !== key && typeof document !== "undefined") {
+    const c = document.createElement("canvas");
+    const k = 0.5;
+    c.width = Math.max(1, Math.ceil(cw * k));
+    c.height = Math.max(1, Math.ceil(ch * k));
+    const x = c.getContext("2d", { alpha: false });
+    if (x) {
+      x.scale(k, k);
+      const sky = x.createLinearGradient(0, 0, 0, ch);
+      sky.addColorStop(0, "#070925");
+      sky.addColorStop(0.6, "#131447");
+      sky.addColorStop(1, "#2a1a63");
+      x.fillStyle = sky;
+      x.fillRect(0, 0, cw, ch);
+      const u = Math.min(cw, ch) / 720;
+      // 달 방울: 오른쪽 위의 큰 방울과 그 둘레 빛
+      const mx = cw * 0.84;
+      const my = ch * 0.2;
+      const halo = x.createRadialGradient(mx, my, 0, mx, my, 330 * u);
+      halo.addColorStop(0, "rgba(126,232,255,0.20)");
+      halo.addColorStop(1, "rgba(126,232,255,0)");
+      x.fillStyle = halo;
+      x.fillRect(0, 0, cw, ch);
+      x.fillStyle = "rgba(190,240,255,0.16)";
+      x.beginPath();
+      x.arc(mx, my, 78 * u, 0, Math.PI * 2);
+      x.fill();
+      x.strokeStyle = "rgba(190,240,255,0.42)";
+      x.lineWidth = 4 * u;
+      x.stroke();
+      x.lineCap = "round";
+      x.strokeStyle = "rgba(255,255,255,0.5)";
+      x.lineWidth = 6 * u;
+      x.beginPath();
+      x.arc(mx, my, 58 * u, Math.PI * 1.12, Math.PI * 1.42);
+      x.stroke();
+      // 아래쪽 분홍 빛 번짐
+      const dawn = x.createRadialGradient(cw * 0.3, ch * 1.1, 0, cw * 0.3, ch * 1.1, ch * 0.75);
+      dawn.addColorStop(0, "rgba(255,111,181,0.22)");
+      dawn.addColorStop(1, "rgba(255,111,181,0)");
+      x.fillStyle = dawn;
+      x.fillRect(0, 0, cw, ch);
+      // 가만히 있는 작은 별
+      for (let i = 0; i < 90; i++) {
+        const sx = (i * 197.3) % cw;
+        const sy = ((i * 113.7) % (ch * 0.78));
+        x.fillStyle = `rgba(255,255,255,${0.18 + (i % 5) * 0.07})`;
+        x.beginPath();
+        x.arc(sx, sy, (0.8 + (i % 3) * 0.5) * u, 0, Math.PI * 2);
+        x.fill();
+      }
+      // 둥근 언덕 세 겹 (뒤가 옅고 앞이 짙다)
+      const hills = [
+        { y: 0.80, r: 0.34, n: 5, col: "#1d1b5c", off: 0.1 },
+        { y: 0.88, r: 0.30, n: 6, col: "#181650", off: 0.45 },
+        { y: 0.96, r: 0.26, n: 7, col: "#110f3d", off: 0.8 },
+      ];
+      for (const hl of hills) {
+        x.fillStyle = hl.col;
+        x.beginPath();
+        for (let i = -1; i <= hl.n; i++) {
+          const hx = ((i + hl.off) / hl.n) * cw * 1.1;
+          const rr = hl.r * ch * (0.8 + ((i * 7 + 13) % 5) * 0.08);
+          x.moveTo(hx + rr, ch * hl.y + rr * 0.72);
+          x.arc(hx, ch * hl.y + rr * 0.72, rr, 0, Math.PI * 2);
+        }
+        x.fill();
+        x.fillRect(0, ch * (hl.y + 0.12), cw, ch);
+      }
+    }
+    menuCache = { canvas: c, key };
+  }
+  if (menuCache) ctx.drawImage(menuCache.canvas, 0, 0, cw, ch);
+  else {
+    ctx.fillStyle = "#0b0d2a";
+    ctx.fillRect(0, 0, cw, ch);
+  }
+  // 반짝이는 별 (네 갈래)
+  const u = Math.min(cw, ch) / 720;
+  ctx.fillStyle = "#fff";
+  for (let i = 0; i < 16; i++) {
+    const sx = (i * 331.7 + 60) % cw;
+    const sy = (i * 149.3 + 30) % (ch * 0.7);
+    const tw = 0.5 + 0.5 * Math.sin(time * (1.2 + (i % 4) * 0.5) + i * 1.7);
+    const r = (3 + (i % 3) * 2) * u * (0.6 + 0.4 * tw);
+    ctx.globalAlpha = 0.25 + 0.6 * tw;
+    ctx.beginPath();
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2 - Math.PI / 2;
+      const d = k % 2 ? r * 0.3 : r;
+      ctx.lineTo(sx + Math.cos(a) * d, sy + Math.sin(a) * d);
+    }
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
 export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: Fx[], time: number, aim: Aim | null = null): void {
   const cw = ctx.canvas.width;
   const ch = ctx.canvas.height;

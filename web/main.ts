@@ -23,7 +23,7 @@ import { carryOf, startStage } from "../src/sim/campaign.ts";
 import type { Carry } from "../src/sim/campaign.ts";
 import { makeWeapon, weaponLevel, MAX_LEVEL, BRANCH_LEVEL } from "../src/weapons/weapons.ts";
 import type { CharacterDef } from "../src/core/types.ts";
-import { computeView, drawBubble, drawWorld, PALETTE, setColorAssist } from "./render.ts";
+import { computeView, drawBubble, drawMenuBackdrop, drawWorld, PALETTE, setColorAssist } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, unlock } from "./audio.ts";
@@ -2249,9 +2249,8 @@ function frame(now: number): void {
     if (screen === "play") renderHud(g);
     tHud = performance.now() - h0;
   } else {
-    // 메뉴 배경: 남색 밤 위로 천천히 떠오르는 방울 떼
-    ctx.fillStyle = "#0b0d2a";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // 메뉴 배경: 방울 나라의 밤(달 방울·별·언덕) 위로 천천히 떠오르는 방울 떼
+    drawMenuBackdrop(ctx, clock);
     const colors = ["red", "blue", "yellow", "green"] as const;
     const ms = Math.max(1, Math.min(canvas.width, canvas.height) / 720);
     ctx.globalAlpha = 0.6;
@@ -2270,6 +2269,8 @@ function frame(now: number): void {
     ctx.globalAlpha = 1;
   }
   hud.hidden = screen !== "play";
+  // 메뉴에서는 뒤 배경 그림이 보이게 덮개를 옅게 한다 (판 안에서는 방울이 가려지게 짙게)
+  overlay.classList.toggle("over-menu", screen !== "play");
   $("whistle").hidden = screen !== "play";
   $("swap").hidden = screen !== "play" || !g?.ball;
   $("pausebtn").hidden = screen !== "play" || paused || choiceShown;
