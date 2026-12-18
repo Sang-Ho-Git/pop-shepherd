@@ -340,10 +340,20 @@ const STAGE_NEWS: Record<string, { name: string; text: string }> = {
 let stageNews: { name: string; text: string } | null = null;
 // 연쇄 도전: 스테이지 6~10(보스 제외)에서 큰 연쇄를 몇 번 내면 골드를 준다. 실패해도 벌은 없다.
 // (강화 세이브는 이 구간이 조용했다. 위험을 올리면 새 세이브가 죽어서, 하고 싶은 목표를 준다)
-const MISSION = { from: 5, to: 9, depth: 6, need: [1, 2, 2, 3, 3], gold: 60 };
-let mission: { need: number; got: number; done: boolean } | null = null;
+// 통통(cue)은 큰 연쇄가 드물어 거의 못 받았다 → 통통은 쿠션 팝 횟수로 센다 (강화 세이브 기준 스테이지당 40~72번).
+const MISSION = { from: 5, to: 9, depth: 6, need: [1, 2, 2, 3, 3], cushionNeed: [15, 20, 25, 28, 30], gold: 60 };
+let mission: { need: number; got: number; done: boolean; cushion: boolean } | null = null;
 let missionEl: HTMLElement | null = null;
-const missionText = (): string => (mission ? (mission.done ? " · 도전 성공!" : ` · 도전: ×${MISSION.depth} 연쇄 ${mission.got}/${mission.need}`) : "");
+const missionGoal = (): string => (mission?.cushion ? `쿠션 팝 ${mission.need}번` : `×${MISSION.depth} 이상 연쇄 ${mission?.need ?? 0}번`);
+const missionText = (): string => (mission ? (mission.done ? " · 도전 성공!" : mission.cushion ? ` · 도전: 쿠션 팝 ${mission.got}/${mission.need}` : ` · 도전: ×${MISSION.depth} 연쇄 ${mission.got}/${mission.need}`) : "");
+function missionWin(game: Game): void {
+  if (!mission) return;
+  mission.done = true;
+  game.player.gold += MISSION.gold;
+  banner = { text: "도전 성공!", sub: `${missionGoal()} · 골드 +${MISSION.gold}`, t: 2.2 };
+  sfx.chest();
+  if (auto) dbg.log.push(`도전 성공 s${(run?.stageIndex ?? 0) + 1} ${Math.round(game.time)}초`);
+}
 
 // 도전 카드: 상점에서 다음 스테이지에 거는 위험과 보상. 안 고르면 그대로다 (새 세이브는 안 고르면 된다)
 type Dare = "tough" | "spicy";
@@ -385,8 +395,8 @@ function beginStage(): void {
   const goal = st.clear === "boss" ? "보스를 쓰러뜨려라" : st.clear === "elites" ? `엘리트 ${st.elites?.length ?? 0}마리를 쓰러뜨려라` : goalTime(st.duration);
   stageNews = g.news ? (STAGE_NEWS[g.news] ?? null) : null;
   if (stageNews && auto) dbg.log.push(`소식 s${run.stageIndex + 1} ${stageNews.name}`);
-  mission = run.stageIndex >= MISSION.from && run.stageIndex <= MISSION.to && st.clear !== "boss" ? { need: MISSION.need[run.stageIndex - MISSION.from] ?? 2, got: 0, done: false } : null;
-  banner = { text: `${run.hard ? "HARD · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${stageNews ? ` · 소식: ${stageNews.name} (${stageNews.text})` : ""}${mission ? ` · 도전: ×${MISSION.depth} 이상 연쇄 ${mission.need}번 (골드 +${MISSION.gold})` : ""}${stageDare ? ` · 도전 카드: ${DARES[stageDare].name} (${DARES[stageDare].risk})` : ""}`, t: stageNews || mission || stageDare ? 4.5 : 3 };
+  mission = run.stageIndex >= MISSION.from && run.stageIndex <= MISSION.to && st.clear !== "boss" ? (run.character === "cue" && ballMode ? { need: MISSION.cushionNeed[run.stageIndex - MISSION.from] ?? 30, got: 0, done: false, cushion: true } : { need: MISSION.need[run.stageIndex - MISSION.from] ?? 2, got: 0, done: false, cushion: false }) : null;
+  banner = { text: `${run.hard ? "HARD · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${stageNews ? ` · 소식: ${stageNews.name} (${stageNews.text})` : ""}${mission ? ` · 도전: ${missionGoal()} (골드 +${MISSION.gold})` : ""}${stageDare ? ` · 도전 카드: ${DARES[stageDare].name} (${DARES[stageDare].risk})` : ""}`, t: stageNews || mission || stageDare ? 4.5 : 3 };
   hint = null;
   hintQueue = run.stageIndex === 0 && hintsLeft() > 0 ? [...HINTS_BALL] : [];
   if (hintQueue.length > 0) {
@@ -1323,7 +1333,7 @@ function autoLog(game: Game): void {
     if (e.type === "stage-clear" && run) dbg.log.push(`연쇄 s${st} 지금까지 가장 긴 연쇄 ${run.bestChain}`);
     if (e.type === "boss-spawn") dbg.log.push(`보스 등장 s${st} ${game.time.toFixed(1)}`);
     else if (e.type === "special-killed") dbg.log.push(`${e.rank === "boss" ? "보스" : "엘리트"} 처치 s${st} ${game.time.toFixed(1)} ${e.kind}`);
-    else if (e.type === "stage-clear") dbg.log.push(`클리어 s${st} ${game.time.toFixed(1)} 체력 ${Math.round(game.player.hp)}/${Math.round(game.player.maxHp)}`);
+    else if (e.type === "stage-clear") dbg.log.push(`클리어 s${st} ${game.time.toFixed(1)} 체력 ${Math.round(game.player.hp)}/${Math.round(game.player.maxHp)} 쿠션 ${game.stats.cushionPops}`);
     else if (e.type === "player-dead") dbg.log.push(`사망 s${st} ${game.time.toFixed(1)} 공격피해 ${Math.round(game.stats.damageFromAttacks)}/${Math.round(game.stats.damageTaken)}`);
     else if (e.type === "groggy") dbg.log.push(`그로기 s${st} ${game.time.toFixed(1)} ${e.why}`);
   }
@@ -2049,18 +2059,18 @@ function frame(now: number): void {
       if (chainRun.depth >= CHAIN_SUMMARY_FROM) chainSummary = { text: `연쇄 ×${chainRun.depth} · 방울 ${chainRun.pops}`, t: 1.8, big: chainRun.depth >= 8 };
       if (auto && chainRun.depth >= CHAIN_SUMMARY_FROM) dbg.log.push(`연쇄 총합 s${(run?.stageIndex ?? 0) + 1} ×${chainRun.depth} 방울 ${chainRun.pops}`);
       // 연쇄 도전 집계
-      if (mission && !mission.done && chainRun.depth >= MISSION.depth) {
+      if (mission && !mission.done && !mission.cushion && chainRun.depth >= MISSION.depth) {
         mission.got++;
-        if (mission.got >= mission.need) {
-          mission.done = true;
-          g.player.gold += MISSION.gold;
-          banner = { text: "도전 성공!", sub: `×${MISSION.depth} 이상 연쇄 ${mission.need}번 · 골드 +${MISSION.gold}`, t: 2.2 };
-          sfx.chest();
-          if (auto) dbg.log.push(`도전 성공 s${(run?.stageIndex ?? 0) + 1} ${Math.round(g.time)}초`);
-        }
+        if (mission.got >= mission.need) missionWin(g);
         if (missionEl) missionEl.textContent = missionText();
       }
       chainRun = null;
+    }
+    // 통통의 도전: 쿠션 팝 횟수
+    if (mission && mission.cushion && !mission.done && g.stats.cushionPops !== mission.got) {
+      mission.got = g.stats.cushionPops;
+      if (mission.got >= mission.need) missionWin(g);
+      if (missionEl) missionEl.textContent = missionText();
     }
     if (chainSummary) {
       chainSummary.t -= dt;
