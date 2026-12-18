@@ -1,0 +1,44 @@
+# 팡클럽 설명문
+
+쓰임새별로 세 가지. 내용은 12/18 빌드 기준.
+
+## 1. 한 줄
+같은 색 방울 셋을 모아 팡! 튕기고, 모으고, 연쇄로 방울 나라의 밤을 버티는 서바이벌 아케이드.
+
+## 2. 짧은 소개 (상점 요약용)
+밤마다 색깔 방울이 몰려오는 방울 나라. 색 공을 던져 같은 색 방울 셋을 붙이면 팡 터지고, 튕겨 나간 방울이 같은 색을 만나면 연쇄가 이어진다. 벽 쿠션과 범퍼를 써서 큰 연쇄를 만들고, 무기와 카드로 빌드를 키워 열다섯 스테이지 끝의 무지개 대왕을 터뜨려라.
+
+## 3. 긴 소개
+**팡클럽**은 색 맞추기와 서바이벌을 섞은 한 판 30분짜리 아케이드 게임이다.
+
+**터뜨리는 법**
+- 조준해서 색 공을 던진다. 같은 색 방울 셋이 붙으면 팡 터진다.
+- 터질 때 나오는 충격파가 둘레 방울을 날려 보내고, 날아간 방울이 같은 색 무리에 닿으면 다시 터진다. 이게 연쇄다.
+- 방울은 당구공처럼 구르고 벽에 튕긴다. 벽 쿠션, 꽃 범퍼, 블록을 써서 각을 만들면 연쇄가 커진다.
+- 급하면 입바람으로 방울 떼를 밀어낸다.
+
+**한 판의 흐름**
+- 스테이지 15개. 대부분은 정해진 시간을 버티면 되고, 10스테이지는 엘리트 전부, 5와 15스테이지는 보스를 잡아야 한다.
+- 레벨이 오르면 카드 셋 중 하나를 고른다. 무기 11종과 패시브 11종을 모으고, 짝이 맞으면 무기가 진화한다.
+- 스테이지 사이 정비 상점에서 골드로 회복과 강화를 사고, 다음 스테이지에 위험을 거는 도전 카드로 보상을 더 노릴 수 있다.
+- 스테이지마다 무대가 다르다: 소다 개울, 안개, 꽃 범퍼, 블록, 돌풍.
+
+**넷의 주인공**
+- 뽀글(방패): 범퍼 방패로 방울을 받아치는 든든한 기본형.
+- 통통(당구): 브레이크 샷과 벽 쿠션으로 각을 재는 기술형.
+- 몽글(모으기): 짝꿍 방울이 같은 색을 몰아 준다.
+- 알록(물감): 색 웅덩이로 방울 색을 바꿔 판을 짠다.
+
+**판 밖 성장**
+- 판이 끝나면 받은 코인으로 영구 강화를 찍고, 조건을 채워 캐릭터와 무기를 연다.
+- 다 깨면 하드 모드: 방울이 더 단단하고 아프지만 코인을 두 배로 받는다.
+
+**PC판**
+- 키보드·마우스와 게임패드, 키 바꾸기, 색약 보정, 화면 배율, 전체 화면.
+
+## 4. 그림 요청용 설명 (영문, 이미지 생성기에 맨 처음 붙여 넣기)
+```
+"Pang Club" is a casual arcade survival game seen from directly above. It takes place at night in the Bubble Kingdom, a candy-like playground under a starry sky. Swarms of cute colored bubbles with simple faces (red, blue, yellow, green, plus rainbow and gray ones) roll toward the player like billiard balls. The player throws colored balls: when three bubbles of the same color touch, they pop with sparkles, and the blast knocks other bubbles into more matches, creating chain reactions. Bubbles bounce off candy walls, pink flower bumpers and angular jelly blocks. There are four round, cute heroes: Ppogeul (shield), Tongtong (billiards), Monggeul (gathering) and Allok (paint). Bosses are a giant cotton-candy bubble and a rainbow king bubble.
+Mood: cheerful, cute, night-time arcade, neon candy. Palette: deep navy and purple backgrounds with pink (#ff6fb5), cyan (#7ee8ff) and yellow (#ffd43b) accents; bubble colors red #ff5470, blue #42a5ff, yellow #ffd43b, green #3ddc84.
+Style: polished 2D casual game art, glossy candy shapes, thick dark navy outlines (#170f3a), soft gradients and highlights. Backgrounds stay dark and calm so the bright bubbles stand out. Never add text or watermarks.
+```
