@@ -23,7 +23,7 @@ import { carryOf, startStage } from "../src/sim/campaign.ts";
 import type { Carry } from "../src/sim/campaign.ts";
 import { makeWeapon, weaponLevel, MAX_LEVEL, BRANCH_LEVEL } from "../src/weapons/weapons.ts";
 import type { CharacterDef } from "../src/core/types.ts";
-import { PORTRAITS } from "./art.ts";
+import { icon, PORTRAITS } from "./art.ts";
 import { computeView, drawBubble, drawMenuBackdrop, drawWorld, PALETTE, setColorAssist } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
@@ -171,6 +171,34 @@ function rewardName(label: string): string {
 
 function weaponName(id: string): string {
   return WEAPONS[id]?.name ?? id;
+}
+
+/** 카드에 붙는 아이콘 */
+function cardIcon(c: Card): HTMLElement | null {
+  if (c.kind === "surge" || c.kind === "boon" || c.kind === "heal" || c.kind === "gold" || c.kind === "vigor") return icon(c.kind);
+  return icon(c.id, c.kind === "evolve");
+}
+/** 카드 윗줄: 아이콘 + 종류 글 */
+function cardHead(ic: HTMLElement | null, tag: string): HTMLElement {
+  const h = el("div", "head");
+  if (ic) h.append(ic);
+  h.append(el("span", "tag", tag));
+  return h;
+}
+/** 상자 보상 라벨("weaponUp:kick", "heal" …)의 아이콘 */
+function rewardIcon(label: string): HTMLElement | null {
+  return icon(label.split(":")[1] ?? label);
+}
+/** 아이콘이 붙은 목록 한 줄 (일시정지 화면의 무기·패시브) */
+function iconLine(head: string, items: { id: string; text: string; evo?: boolean }[]): HTMLElement {
+  const p = el("p", "small build", head);
+  items.forEach((it, k) => {
+    if (k > 0) p.append(" / ");
+    const ic = icon(it.id, it.evo);
+    if (ic) p.append(ic);
+    p.append(it.text);
+  });
+  return p;
 }
 
 /** 갈래 이름 (Lv4 효과 설명의 앞부분: "껌딱지: 끌어온 방울끼리 …" → "껌딱지") */
@@ -396,6 +424,7 @@ function beginStage(): void {
   chestAck = false;
   chestSettled = false;
   chestLog = [];
+  chestIcons = [];
   chestFresh = -1;
   afterChoice = null;
   fx = [];
@@ -438,6 +467,8 @@ let stageClosed = false;
 let chestAck = false;
 let chestSettled = false;
 let chestLog: string[] = [];
+/** chestLog와 같은 차례의 아이콘 (진화한 무기는 "evo:무기", 나머지는 보상 라벨) */
+let chestIcons: string[][] = [];
 /** 방금 연 상자의 보상 줄 (튀어나오는 연출을 한 번만) */
 let chestFresh = -1;
 /** 선택 창(레벨업·갈래)을 다 고른 뒤 돌아갈 곳 (상자 화면). 없으면 오버레이를 닫는다 */
@@ -456,7 +487,10 @@ function endStage(): void {
     chestSettled = true;
     if (!last) {
       const ev = grantEvolutionChest(g);
-      if (ev) chestLog.push(`정비 상점의 진화 상자: ${ownedName(g.weapons.find((w) => w.def.id === ev)!)} 진화!`);
+      if (ev) {
+        chestLog.push(`정비 상점의 진화 상자: ${ownedName(g.weapons.find((w) => w.def.id === ev)!)} 진화!`);
+        chestIcons.push([`evo:${ev}`]);
+      }
     }
   }
   if (!chestAck && (g.held.length > 0 || chestLog.length > 0)) return renderChestScreen();
@@ -480,6 +514,8 @@ function renderChestScreen(): void {
     sfx.chest();
     const parts = [...r.evolved.map((id) => `${ownedName(gg.weapons.find((w) => w.def.id === id)!)} 진화!`), ...r.picked.map(rewardName)];
     chestLog.push(`${r.kind === "boss" ? "보스" : "엘리트"} 상자: ${parts.join(", ") || "체력 회복"}`);
+    const labels = [...r.evolved.map((id) => `evo:${id}`), ...r.picked];
+    chestIcons.push(labels.length > 0 ? labels : ["heal"]);
     chestFresh = chestLog.length - 1;
     if (auto) dbg.log.push(`상자 s${run!.stageIndex + 1} ${r.kind}: ${[...r.evolved.map((x) => `진화 ${x}`), ...r.picked].join(", ") || "heal"}`);
     // 갈래가 필요한 Lv4 강화는 상자가 창을 남긴다: 다 고른 뒤 이 화면으로 돌아온다
@@ -496,6 +532,7 @@ function renderChestScreen(): void {
     ...chestLog.map((t, i) => {
       // 방금 연 상자의 보상은 튀어나오며 방울이 솟는다 (진화는 금색)
       const p = el("p", `lede reward${i === chestFresh ? " reward-new" : ""}${t.includes("진화!") ? " reward-evo" : ""}`, t);
+      p.prepend(...(chestIcons[i] ?? []).map((x) => (x.startsWith("evo:") ? icon(x.slice(4), true) : rewardIcon(x))).filter((x) => x !== null));
       if (i === chestFresh) {
         const burst = el("span", "reward-burst");
         for (let k = 0; k < 12; k++) {
@@ -529,7 +566,7 @@ function dareRow(): HTMLElement[] {
       darePick = darePick === d ? null : d;
       renderShop();
     }, `card dare-card${darePick === d ? " picked" : ""}`);
-    b.append(el("span", "tag", darePick === d ? "도전 카드 · 골랐음" : "도전 카드"), el("strong", "", DARES[d].name), el("span", "", DARES[d].risk), el("span", "price", DARES[d].reward));
+    b.append(cardHead(icon(d), darePick === d ? "도전 카드 · 골랐음" : "도전 카드"), el("strong", "", DARES[d].name), el("span", "", DARES[d].risk), el("span", "price", DARES[d].reward));
     b.setAttribute("aria-pressed", String(darePick === d));
     return b;
   };
@@ -736,7 +773,10 @@ function renderSelect(): void {
         pic.alt = "";
         b.append(pic);
       }
-      b.append(el("strong", "", `${open ? "" : "🔒 "}${CHAR_NAME[id] ?? id}`), el("span", "weapon", `전용 무기 · ${weaponName(ch.startWeapon)} (시작)`), el("span", "", CHAR_BLURB[id] ?? ""));
+      const own = el("span", "weapon", `전용 무기 · ${weaponName(ch.startWeapon)} (시작)`);
+      const ownIcon = icon(ch.startWeapon);
+      if (ownIcon) own.prepend(ownIcon);
+      b.append(el("strong", "", `${open ? "" : "🔒 "}${CHAR_NAME[id] ?? id}`), own, el("span", "", CHAR_BLURB[id] ?? ""));
       // 얻을 수 있는 무기 풀: 슬롯 4칸에 이 6종 중에서 고른다
       if (ch.weaponPool) b.append(el("span", "pool", `무기 풀 · ${ch.weaponPool.filter((w) => w !== ch.startWeapon).map((w) => `${isWeaponUnlocked(save, w) ? "" : "🔒"}${weaponName(w)}`).join(" · ")}`));
       b.append(el("span", "stats", `체력 ${s.max_hp} · 방어 ${s.armor} · 속도 ${Math.round(s.move_speed * 100)}%`));
@@ -799,7 +839,7 @@ function renderShop(): void {
       }, "card");
       b.disabled = it.sold || g!.player.gold < it.price;
       b.dataset.key = String(i + 1); // 숫자 키로 산다
-      b.append(el("span", "tag", info.tag), el("strong", "", info.title), el("span", "", info.body), el("span", "price", it.sold ? "샀음" : `${it.price} 골드`));
+      b.append(cardHead(cardIcon(it.card), info.tag), el("strong", "", info.title), el("span", "", info.body), el("span", "price", it.sold ? "샀음" : `${it.price} 골드`));
       return b;
     }),
     "cards",
@@ -885,7 +925,10 @@ function renderMeta(characterId?: string): void {
   const cols = row(
     branches.map(([key, label]) => {
       const col = el("div", key === "own" ? "branch own" : "branch");
-      col.append(el("h3", "", label));
+      const h3 = el("h3", "", label);
+      const branchIcon = icon({ own: "own", survival: "vigor", power: "power", cue: "aim", economy: "gold" }[key] ?? "");
+      if (branchIcon) h3.prepend(branchIcon);
+      col.append(h3);
       for (const n of nodes.filter((x: MetaNode) => x.branch === key)) {
         const lv = profile[n.id] ?? 0;
         const c = costFor(save.meta, ch, n.id);
@@ -1013,7 +1056,7 @@ function renderChoice(): void {
       // 반짝 카드는 금색 테, 한계 돌파는 하늘색 테로 구별한다 (보통 카드와 똑같이 보였다)
       const b = button("", () => pick(i), c.kind === "boon" ? "card card-boon" : c.kind === "surge" ? "card card-surge" : "card");
       b.dataset.key = String(i + 1);
-      b.append(el("span", "tag", `${i + 1} · ${info.tag}`), el("strong", "", info.title), el("span", "", info.body));
+      b.append(cardHead(cardIcon(c), `${i + 1} · ${info.tag}`), el("strong", "", info.title), el("span", "", info.body));
       return b;
     }),
     "cards",
@@ -1066,7 +1109,7 @@ function branchScreen(c: Card, onPick: (b: "A" | "B") => void, onBack?: () => vo
     const lv7 = weaponLevel(w.def, MAX_LEVEL, b);
     const btn = button("", () => onPick(b), "card");
     btn.dataset.key = String(k + 1);
-    btn.append(el("span", "tag", `${k + 1} · 갈래 ${b}`), el("strong", "", lv4.note.split(":")[0] ?? b), el("span", "", lv4.note), el("span", "small", `Lv7 ${lv7.note}`));
+    btn.append(cardHead(icon(w.def.id), `${k + 1} · 갈래 ${b}`), el("strong", "", lv4.note.split(":")[0] ?? b), el("span", "", lv4.note), el("span", "small", `Lv7 ${lv7.note}`));
     return btn;
   });
   show([el("p", "eyebrow", `${weaponName(w.def.id)} Lv4`), el("h2", "", "갈래를 고른다"), row(opts, "cards"), el("p", "small", "진화해도 고른 갈래의 Lv7 효과는 남는다."), ...(onBack ? [row([button("취소", onBack, "btn ghost")])] : [])]);
@@ -1086,8 +1129,8 @@ function renderPause(): void {
   // 지금 빌드: 폰에서는 HUD의 무기 목록을 짧게 줄였으므로 갈래와 패시브는 여기서 본다
   const build = g
     ? [
-        el("p", "small", `무기 · ${g.weapons.map((w) => `${ownedName(w)} ${lvText(w.level.lv)}`).join(" / ")}`),
-        ...(Object.keys(g.player.passives).length > 0 ? [el("p", "small", `패시브 · ${Object.entries(g.player.passives).map(([id, lv]) => `${PASSIVES[id]?.name ?? id} Lv${lv}`).join(" / ")}`)] : []),
+        iconLine("무기 · ", g.weapons.map((w) => ({ id: w.def.id, text: `${ownedName(w)} ${lvText(w.level.lv)}`, evo: w.level.lv === "evo" }))),
+        ...(Object.keys(g.player.passives).length > 0 ? [iconLine("패시브 · ", Object.entries(g.player.passives).map(([id, lv]) => ({ id, text: `${PASSIVES[id]?.name ?? id} Lv${lv}` })))] : []),
         ...((g.player.boons ?? []).length > 0 ? [el("p", "small", `반짝 카드 (이번 스테이지) · ${g.player.boons!.map((id) => cardInfo(g!, { kind: "boon", id }).title).join(" / ")}`)] : []),
         ...(stageNews ? [el("p", "small", `방울 나라 소식 · ${stageNews.name}: ${stageNews.text}`)] : []),
         ...(Object.values(g.player.surge).some((n) => (n ?? 0) > 0)
@@ -1944,7 +1987,12 @@ function renderHud(game: Game): void {
     const lv = bar(`Lv${p.level}`, lvFrac, "#7ee8ff", "");
     bottom.append(lv.root);
     const ws = el("div", "weapons");
-    for (const t of weaponTexts) ws.append(el("span", "w", t));
+    game.weapons.forEach((w, k) => {
+      const chip = el("span", "w", weaponTexts[k]);
+      const ic = icon(w.def.id, w.level.lv === "evo");
+      if (ic) chip.prepend(ic);
+      ws.append(chip);
+    });
     const whistle = el("span", "w whistle-cd", whistleText);
     ws.append(whistle);
     let cur: HTMLElement | null = null;
