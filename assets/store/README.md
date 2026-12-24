@@ -30,7 +30,7 @@
 | WIN_HARD | 하드 모드 런 완주 |
 | UNLOCK_SHEPHERD / UNLOCK_CUE / UNLOCK_PALE | 뽀글 / 통통 / 알록 해금 |
 
-몽글은 처음부터 열려 있어 해금 업적이 없다. 하드 모드로 완주하면 WIN_HARD만 불린다 (WIN_RUN은 따로 불리지 않는다).
+몽글은 처음부터 열려 있어 해금 업적이 없다. 하드 모드로 완주하면 WIN_RUN과 WIN_HARD가 함께 불린다.
 
 ## 다시 굽기
 
