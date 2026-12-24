@@ -24,7 +24,7 @@ const poolPath = process.argv.includes("--pool") ? process.argv[process.argv.ind
 const pool = poolPath ? (JSON.parse(readFileSync(poolPath, "utf8")) as Record<string, Carry[]>) : null;
 const parts: string[] = [];
 let total = 0;
-for (const ch of ["shepherd", "cue", "olly", "pale"]) {
+for (const ch of ["shepherd", "cue", "olly", "pale", "frost", "boomer", "breeze"]) {
   const one = builds[ch]![String(stageNo)]!;
   let won = 0, deathT = 0, deaths = 0, bossLeft = 0, special = 0, dmg = 0, bp = 0, cp = 0;
   const bossT: number[] = [];

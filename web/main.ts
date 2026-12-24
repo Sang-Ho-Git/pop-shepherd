@@ -23,7 +23,7 @@ import { carryOf, startStage } from "../src/sim/campaign.ts";
 import type { Carry } from "../src/sim/campaign.ts";
 import { makeWeapon, weaponLevel, MAX_LEVEL, BRANCH_LEVEL } from "../src/weapons/weapons.ts";
 import type { CharacterDef } from "../src/core/types.ts";
-import { icon, PORTRAITS } from "./art.ts";
+import { icon, portrait } from "./art.ts";
 import { computeView, drawBubble, drawMenuBackdrop, drawWorld, PALETTE, setColorAssist } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
@@ -85,14 +85,17 @@ function setHardMode(on: boolean): void {
   }
 }
 
-const CHAR_ORDER = ["olly", "shepherd", "cue", "pale"];
-const CHAR_NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록" };
+const CHAR_ORDER = ["olly", "shepherd", "cue", "pale", "frost", "boomer", "breeze"];
+const CHAR_NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑" };
 /** 캐릭터 소개. 숫자는 쓰지 않는다 (능력치 줄이 data/characters.json에서 만든다: 예전에 소개의 체력·쿨다운이 데이터와 어긋났다) */
 const CHAR_BLURB: Record<string, string> = {
   olly: "모으기 달인. 느리지만 단단하다. 짝꿍 방울이 같은 색을 한 무리로 모아 주어, 한 방에 크게 터뜨린다. 처음이라면 몽글.",
   shepherd: "튼튼한 방패지기. 범퍼 방패를 앞세워 방울을 막고 밀어낸다. 공은 방패에서 쿠션이 된다.",
   cue: "당구 고수. 조준선이 늘 보이고 쿠션에서 속도를 덜 잃는다. 브레이크 샷이 쿠션 길을 계산해 보조 공을 쏜다.",
   pale: "물감 장인. 터질 때 연쇄가 멀리 번진다. 색 웅덩이로 주변을 한 색으로 물들여 큰 무리를 만든다.",
+  frost: "얼음 술사. 방울을 얼려 멈춰 세우고, 언 방울은 팝에 맞으면 더 멀리 날아 연쇄를 잇는다.",
+  boomer: "폭죽쟁이. 몸은 약하지만 한 방이 크다. 폭죽 통을 두고 빠지면 방울이 벽과 무리로 날아간다.",
+  breeze: "바람 춤꾼. 가장 빠르고 멀리서도 줍는다. 부채 바람으로 방울을 한쪽으로 몰아 줄을 세운다.",
 };
 /** 기본값(1, 쿨다운은 0)과 다른 능력치 (선택 화면의 둘째 능력치 줄) */
 const STAT_NAME: [keyof CharacterDef["stats"], string][] = [
@@ -765,8 +768,8 @@ const STAT_LABEL: Record<string, string> = {
   wins: "완주",
 };
 function conditionText(c: UnlockCondition): string {
-  const v = Math.min(c.n, statValue(save, c.kind, c.stat));
-  return `${c.kind === "best" && c.stat !== "runs" ? "최고 " : ""}${STAT_LABEL[c.stat] ?? c.stat} ${v}/${c.n}`;
+  const v = Math.min(c.n, statValue(save, c.kind, c.stat, c.char));
+  return `${c.char ? `${CHAR_NAME[c.char] ?? c.char} ` : ""}${c.kind === "best" && c.stat !== "runs" ? "최고 " : ""}${STAT_LABEL[c.stat] ?? c.stat} ${v}/${c.n}`;
 }
 
 function renderSelect(): void {
@@ -777,10 +780,12 @@ function renderSelect(): void {
       const open = isCharacterUnlocked(save, id);
       const b = button("", () => startRun(id), open ? "char" : "char locked");
       const s = ch.stats;
-      if (PORTRAITS[id]) {
+      const face = portrait(id);
+      if (face) {
         const pic = document.createElement("img");
         pic.className = "portrait";
-        pic.src = PORTRAITS[id];
+        pic.src = face.src;
+        if (face.filter) pic.style.filter = face.filter;
         pic.alt = "";
         b.append(pic);
       }
@@ -818,16 +823,16 @@ function renderSelect(): void {
   const lockedW = lockedWeapons(save).map((id) => {
     const rule = UNLOCKS.weapons![id]!;
     const sorted = [...rule.any].sort((x, y) => conditionProgress(save, y) - conditionProgress(save, x));
-    return el("p", "small", `🔒 ${weaponName(id)} · ${rule.text} · ${sorted.map(conditionText).join(" · ")}`);
+    return el("span", "small", `🔒 ${weaponName(id)} · ${rule.text} · ${sorted.map(conditionText).join(" · ")}`);
   });
   show([
     el("p", "eyebrow", hardMode && isHardUnlocked(save) ? "캐릭터 · HARD MODE" : "캐릭터"),
     el("h2", "", "누구로 터뜨릴까"),
     cards,
-    ...lockedW,
+    ...(lockedW.length > 0 ? [row(lockedW)] : []),
     ...(locked > 0 ? [el("p", "small", "잠긴 캐릭터는 런 기록으로 열린다. 스테이지 시험에서는 모든 캐릭터를 써 볼 수 있다 (기록에 남지 않음).")] : []),
     row([button("뒤로", () => renderTitle(), "btn ghost")]),
-  ]);
+  ], "panel select");
 }
 
 /** 상점에서 산 품목의 글 (살 때의 이름·설명) */
@@ -1662,6 +1667,25 @@ function handleEvents(game: Game): void {
         }
         break;
       }
+      case "blast":
+        sfx.whistle();
+        shake = Math.min(14, shake + 4);
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.4, color: "#ffd43b", radius: e.radius });
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.3, color: "#ff5d8f", radius: e.radius * 0.6 });
+        for (let k = 0; k < 14; k++) {
+          const a = (k / 14) * Math.PI * 2;
+          fx.push({ kind: "spark", x: e.x, y: e.y, t: 0, life: 0.5, color: k % 2 ? "#ffd43b" : "#7ee8ff", radius: 3, vx: Math.cos(a) * e.radius * 2.2, vy: Math.sin(a) * e.radius * 2.2 });
+        }
+        break;
+      case "gust": {
+        const mid = Math.atan2(e.dy, e.dx);
+        const half = (e.coneDeg * Math.PI) / 180;
+        for (let k = 0; k < 9; k++) {
+          const a = mid - half + (half * 2 * k) / 8;
+          fx.push({ kind: "line", x: e.x + Math.cos(a) * 30, y: e.y + Math.sin(a) * 30, x2: e.x + Math.cos(a) * e.range * 0.85, y2: e.y + Math.sin(a) * e.range * 0.85, t: 0, life: 0.22, color: "#d9fbff", radius: 3 });
+        }
+        break;
+      }
       case "player-hit":
         hitFlash = 0.25;
         shake = Math.min(14, shake + 6);
@@ -2412,6 +2436,10 @@ interface PopDebug {
   carried?: number;
   aux?: number;
   puddle?: number;
+  /** 점검용: 언 방울 수, 도화선이 타는 폭죽 통 수, 부채 바람을 부친 횟수 */
+  frozen?: number;
+  kegs?: number;
+  fans?: number;
   /** 점검용: 지금 판에 무기를 준다 (스크린샷용, 예: give("whirlwind", 6, "A")) */
   give: (id: string, lv: number | "evo", branch?: string | null) => void;
   /** 점검용: 플레이어 무기 범위(area) 배율을 바꾼다 (범위 상한 확인용) */
@@ -2583,6 +2611,9 @@ function autoTick(dt: number): void {
     dbg.carried = g.walls.filter((w) => w.carried).length;
     dbg.aux = g.balls.filter((b) => b.by).length;
     dbg.puddle = g.totems.filter((t) => t.paintRate).length;
+    dbg.frozen = g.enemies.filter((e) => (e.frozenT ?? 0) > 0).length;
+    dbg.kegs = g.effects.filter((f) => f.kind === "cracker").length;
+    dbg.fans = g.weapons.reduce((a, w) => a + (w.def.id === "fan_wind" ? w.fires : 0), 0);
     dbg.phase = g.phase;
     const bs = g.enemies.find((e) => e.rank === "boss" && !e.dead)?.boss;
     dbg.boss = !bs ? "" : bs.groggy > 0 ? "groggy" : bs.shield > 0 ? "shield" : "walk";

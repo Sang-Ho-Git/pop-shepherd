@@ -363,7 +363,7 @@ function resolveBallHit(g: Game, ball: Game["balls"][number], hitIdx: number): b
   const gap = e.radius + 14;
   const j = spawnEnemy(g, "jelly", ball.color, e.x + ((ball.x - e.x) / d) * gap, e.y + ((ball.y - e.y) / d) * gap);
   j.state = "stunned";
-  j.stunT = RULES.ball.stickStun;
+  j.stunT = Math.max(RULES.ball.stickStun, j.frozenT ?? 0);
   g.stats.spawned--; // 소환 통계에는 넣지 않는다
   g.events.push({ type: "ball-stick", id: j.id, x: j.x, y: j.y });
   return false;

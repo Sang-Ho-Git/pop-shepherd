@@ -535,6 +535,12 @@ export function step(g: Game, input: Input): void {
   if (g.choices.length > 0 && !g.choiceWait) return;
 
   movePlayer(g, input);
+  if (input.aimX !== undefined && input.aimY !== undefined) {
+    const ax = input.aimX - g.player.x;
+    const ay = input.aimY - g.player.y;
+    const al = Math.hypot(ax, ay);
+    if (al > 1e-9) g.player.aim = { x: ax / al, y: ay / al, t: g.time };
+  }
   if (g.ballMode) {
     if (!g.ball) initBall(g);
     tickBallThrow(g, input);

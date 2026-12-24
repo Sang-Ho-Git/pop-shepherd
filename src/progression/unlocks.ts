@@ -31,6 +31,8 @@ export interface UnlockCondition {
   kind: "best" | "total";
   stat: UnlockStat;
   n: number;
+  /** 이 캐릭터의 기록만 본다 (stat reached·runs·wins에만) */
+  char?: string;
 }
 export interface UnlockRule {
   /** 이 중 하나만 채우면 열린다 */
@@ -56,7 +58,11 @@ export function emptyTotals(): RunTotals {
 }
 
 /** 세이브에서 조건 하나의 현재 값 */
-export function statValue(save: SaveData, kind: UnlockCondition["kind"], stat: UnlockStat): number {
+export function statValue(save: SaveData, kind: UnlockCondition["kind"], stat: UnlockStat, char?: string): number {
+  if (char !== undefined) {
+    const rec = save.characters[char];
+    return stat === "reached" ? (rec?.bestStage ?? 0) : stat === "wins" ? (rec?.wins ?? 0) : stat === "runs" ? (rec?.runs ?? 0) : 0;
+  }
   if (stat === "wins") return save.wins;
   if (stat === "runs") return save.runs; // 한 판 최고 런 수는 뜻이 없으니 best도 누적으로 본다
   if (stat === "reached") return kind === "best" ? save.bestStage : save.totals.reached;
@@ -64,12 +70,12 @@ export function statValue(save: SaveData, kind: UnlockCondition["kind"], stat: U
 }
 
 export function conditionMet(save: SaveData, c: UnlockCondition): boolean {
-  return statValue(save, c.kind, c.stat) >= c.n;
+  return statValue(save, c.kind, c.stat, c.char) >= c.n;
 }
 
 /** 조건 하나의 진행 (0~1) */
 export function conditionProgress(save: SaveData, c: UnlockCondition): number {
-  return c.n <= 0 ? 1 : Math.min(1, statValue(save, c.kind, c.stat) / c.n);
+  return c.n <= 0 ? 1 : Math.min(1, statValue(save, c.kind, c.stat, c.char) / c.n);
 }
 
 /** 기록만으로 열려야 하는 캐릭터 (처음부터 열린 캐릭터 포함, 데이터 순서) */

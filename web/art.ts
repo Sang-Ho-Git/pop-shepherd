@@ -57,6 +57,23 @@ export const ART = {
 export const PORTRAITS: Record<string, string> = { shepherd: portraitShepherd, cue: portraitCue, olly: portraitOlly, pale: portraitPale };
 
 /**
+ * 아직 그림이 없는 주인공의 임시 표시: 다른 주인공 그림에 색만 돌려 쓴다.
+ * 그림(web/art/hero-<id>.webp, portrait-<id>.webp)을 넣고 위 heroes·PORTRAITS에 연결하면 이 표는 쓰이지 않는다.
+ */
+export const PLACEHOLDER: Record<string, { base: string; filter: string }> = {
+  frost: { base: "cue", filter: "hue-rotate(170deg) saturate(0.8) brightness(1.15)" },
+  boomer: { base: "shepherd", filter: "hue-rotate(150deg) saturate(1.3)" },
+  breeze: { base: "olly", filter: "hue-rotate(100deg)" },
+};
+
+export function portrait(id: string): { src: string; filter: string } | null {
+  const own = PORTRAITS[id];
+  if (own) return { src: own, filter: "" };
+  const ph = PLACEHOLDER[id];
+  return ph ? { src: PORTRAITS[ph.base]!, filter: ph.filter } : null;
+}
+
+/**
  * 아이콘 시트(8×8칸)의 차례. tools/build-art.mjs의 ICON_ORDER와 맞물린다.
  * 앞의 11칸은 무기, 다음 11칸은 패시브(data의 id 그대로), 그다음은 도전 카드 둘, 그다음은 회복·골드·한계 돌파 같은 그 밖의 것,
  * 나머지는 영구 강화 항목(data/meta_tree.json의 id).
@@ -78,11 +95,21 @@ if (typeof document !== "undefined") {
   document.head.append(st);
 }
 /**
+ * 시트에 아직 그림이 없는 id가 임시로 쓰는 칸 (무기는 '그 밖' 칸, 전용 강화는 전용 가지 표시).
+ * 시트와 ICONS에 그 id가 들어가면 저절로 제 그림을 쓴다.
+ */
+const ICON_PLACEHOLDER: Record<string, string> = {
+  frost_breath: "boon", firework_keg: "boon", fan_wind: "boon",
+  frost_coat: "own", frost_air: "own", frost_core: "own",
+  boom_powder: "own", boom_apron: "own", boom_finale: "own",
+  breeze_fan: "own", breeze_step: "own", breeze_tail: "own",
+};
+/**
  * 아이콘 하나 (장식이라 글자가 없고 화면 읽기 프로그램에는 숨긴다). 크기는 CSS의 --ico로 정한다.
  * evo면 진화 표시(금테와 별)를 더한다. 시트에 없는 id면 null.
  */
 export function icon(id: string, evo = false): HTMLElement | null {
-  const k = ICONS.indexOf(id);
+  const k = ICONS.indexOf(ICONS.includes(id) ? id : (ICON_PLACEHOLDER[id] ?? id));
   if (k < 0) return null;
   const e = document.createElement("i");
   e.className = evo ? "ico evo" : "ico";

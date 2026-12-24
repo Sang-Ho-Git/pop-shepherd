@@ -2,7 +2,7 @@ import { RULES } from "../src/core/rules.ts";
 import type { Color, Enemy, Game } from "../src/core/types.ts";
 import { BLADE_RADIUS } from "../src/weapons/weapons.ts";
 import { predictBallPath } from "../src/combat/ball.ts";
-import { ART, ready } from "./art.ts";
+import { ART, ready, PLACEHOLDER } from "./art.ts";
 
 /**
  * 캔버스 그리기. 시뮬 상태를 읽기만 한다.
@@ -408,7 +408,23 @@ function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: numbe
     ctx.setLineDash([]);
   }
   if (!drawn) glyph(ctx, e.color, x, y + r * 0.1, r);
-  if (e.state === "stunned") {
+  if ((e.frozenT ?? 0) > 0) {
+    // 언 방울: 옅은 얼음 껍질과 반짝임. 녹기 직전 0.4초는 깜빡인다
+    ctx.globalAlpha = (e.frozenT as number) < 0.4 && Math.floor(time * 12) % 2 ? 0.35 : 0.85;
+    ctx.fillStyle = "rgba(190,235,255,0.45)";
+    ctx.strokeStyle = "#e4f7ff";
+    ctx.lineWidth = Math.max(1.5, 2.5 * v.scale);
+    ctx.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2 + 0.3;
+      ctx.lineTo(x + Math.cos(a) * r * 1.3, y + Math.sin(a) * r * 1.3);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  if (e.state === "stunned" && !((e.frozenT ?? 0) > 0)) {
     ctx.fillStyle = "#fff6b0";
     for (let k = 0; k < 3; k++) {
       const a = time * 5 + (k * Math.PI * 2) / 3;
@@ -589,10 +605,31 @@ function groundShadow(ctx: CanvasRenderingContext2D, x: number, y: number, rx: n
 }
 
 /** 그림 한 장을 (x, y)에 가운데 맞춰 그린다. ax, ay는 그림 안에서 기준점의 위치(0~1) */
-function sprite(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, x: number, y: number, w: number, ax = 0.5, ay = 0.5): void {
-  if (!ready(img)) return;
-  const h = (w * img.naturalHeight) / img.naturalWidth;
+function sprite(ctx: CanvasRenderingContext2D, img: HTMLImageElement | HTMLCanvasElement | null, x: number, y: number, w: number, ax = 0.5, ay = 0.5): void {
+  if (!img || (img instanceof HTMLImageElement && !ready(img))) return;
+  const h = img instanceof HTMLImageElement ? (w * img.naturalHeight) / img.naturalWidth : (w * img.height) / img.width;
   ctx.drawImage(img, x - w * ax, y - h * ay, w, h);
+}
+
+/** 그림이 없는 주인공: 다른 주인공 그림에 색만 돌린 것을 한 번 구워 둔다 */
+const placeholderCache = new Map<string, HTMLCanvasElement>();
+function placeholderHero(id: string): HTMLImageElement | HTMLCanvasElement | null {
+  const ph = PLACEHOLDER[id];
+  const base = ART.heroes[ph?.base ?? "shepherd"] ?? null;
+  if (!ready(base)) return null;
+  if (!ph) return base;
+  let c = placeholderCache.get(id);
+  if (!c) {
+    c = document.createElement("canvas");
+    c.width = base.naturalWidth;
+    c.height = base.naturalHeight;
+    const cx = c.getContext("2d");
+    if (!cx) return base;
+    cx.filter = ph.filter;
+    cx.drawImage(base, 0, 0);
+    placeholderCache.set(id, c);
+  }
+  return c;
 }
 
 /** 주인공 그림(web/art/hero-*.webp)의 폭, 몸 가운데, 몸 반지름 (tools/build-art.mjs의 heroSvg와 맞물린다) */
@@ -604,8 +641,8 @@ let heroSide = 1;
  * 몸 반지름이 충돌 반지름(r)과 같다. 통통 튀는 흔들림은 발을 붙인 채 위아래로 늘었다 줄었다 한다.
  */
 function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, r: number, faceX: number, faceY: number, time: number): void {
-  const art = ART.heroes[id] ?? ART.heroes.shepherd;
-  if (!ready(art)) return;
+  const art = ART.heroes[id] ?? placeholderHero(id);
+  if (!art) return;
   if (Math.abs(faceX) > 0.2) heroSide = faceX > 0 ? 1 : -1;
   const bob = Math.sin(time * 7) * 0.035;
   ctx.save();
@@ -835,6 +872,32 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.lineTo(x + Math.cos(a) * d, y - 26 * v.scale + Math.sin(a) * d);
     }
     ctx.stroke();
+  }
+  // 폭죽 통: 터질 범위(점선)와 도화선. 터지기 직전에는 깜빡인다 (전용 그림이 생기기 전의 임시 그리기)
+  for (const f of g.effects) {
+    if (f.kind !== "cracker" || f.total < 0.6) continue;
+    const [x, y] = toScreen(v, f.x, f.y);
+    const u = v.scale;
+    const left = Math.max(0, Math.min(1, f.t / f.total));
+    ctx.strokeStyle = "rgba(255,159,67,0.6)";
+    ctx.lineWidth = 2 * u;
+    ctx.setLineDash([6 * u, 8 * u]);
+    ctx.beginPath();
+    ctx.arc(x, y, f.radius * u, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = left < 0.3 && Math.floor(time * 16) % 2 ? "#ffffff" : "#ff5d8f";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3 * u;
+    ctx.beginPath();
+    ctx.roundRect(x - 11 * u, y - 16 * u, 22 * u, 28 * u, 6 * u);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#ffe14d";
+    ctx.fillRect(x - 11 * u, y - 6 * u, 22 * u, 7 * u);
+    ctx.beginPath();
+    ctx.arc(x, y - 16 * u - 9 * u * left, (3 + Math.sin(time * 24)) * u, 0, Math.PI * 2);
+    ctx.fill();
   }
   // 반사벽: 공과 날아온 양이 튕기는 단단한 쿠션 (캐릭터는 지나간다). 어두운 테두리 + 밝은 면 + 양끝 기둥
   for (const w of g.walls) {

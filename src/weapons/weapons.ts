@@ -774,10 +774,10 @@ export function fireWeapons(g: Game): void {
     let hits: number;
     switch (w.def.behavior) {
       case "pulse":
-        hits = firePulse(g, w, buf);
+        hits = w.level.params.frost ? fireFrost(g, w, buf) : w.level.params.fuse ? fireKegs(g, w, buf) : firePulse(g, w, buf);
         break;
       case "directional":
-        hits = fireDirectional(g, w, buf);
+        hits = w.level.params.fan ? fireFan(g, w, buf) : fireDirectional(g, w, buf);
         break;
       case "zone":
         hits = w.level.params.paint ? firePuddle(g, w, buf) : fireZone(g, w, buf);
@@ -879,6 +879,11 @@ export function tickEffects(g: Game): void {
     if (f.kind === "pulse") {
       const hit = pulseOnce(g, f.weapon, f.radius, f.knock, f.coneDeg, buf);
       f.weapon.hits += hit.length;
+    } else if (f.kind === "cracker") {
+      explodeKeg(g, f, buf);
+    } else if (f.kind === "fan") {
+      const n = gust(g, f.weapon, buf);
+      f.weapon.hits += n;
     } else {
       shockwave(g, f.x, f.y, f.radius, f.knock, { chainDepth: 0, chainT: 0 });
     }
@@ -1228,4 +1233,128 @@ function tickPuddle(g: Game, t: Totem): void {
       if (Math.hypot(e.x - t.x, e.y - t.y) <= t.radius + e.radius) slowEnemy(e, t.slow, 0.3);
     }
   }
+}
+
+/* ───────────────────────── 꽁꽁·펑펑·살랑 전용 무기 ───────────────────────── */
+
+/**
+ * 얼음 숨 (pulse 모듈 재사용): 둘레의 일반 방울을 가까운 것부터 cap마리까지 freeze초 얼려 멈춘다 (기절 상태라 닿아도 아프지 않다).
+ * 얼어 있는 방울이 팝 충격파를 맞으면 boost배 세게, flight배 멀리 난다 (world/physics.ts의 launch). 이미 언 방울은 다시 얼리지 않는다.
+ */
+function fireFrost(g: Game, w: WeaponInstance, buf: number[]): number {
+  const p = g.player;
+  const lv = w.level;
+  const radius = param(lv, "radius") * p.stats.area;
+  const targets = enemiesWithin(g, p.x, p.y, radius, buf)
+    .filter((e) => e.rank === "normal" && e.state !== "launched" && !((e.frozenT ?? 0) > 0))
+    .sort((a, b) => (a.x - p.x) ** 2 + (a.y - p.y) ** 2 - ((b.x - p.x) ** 2 + (b.y - p.y) ** 2) || a.id - b.id)
+    .slice(0, param(lv, "cap"));
+  if (targets.length < 2) return -1;
+  const sec = param(lv, "freeze");
+  for (const e of targets) {
+    damage(g, e, lv.damage);
+    e.state = "stunned";
+    e.stunT = sec;
+    e.frozenT = sec;
+    e.ice = { boost: param(lv, "boost"), flight: param(lv, "flight"), homing: lv.params.homing };
+    e.vx = 0;
+    e.vy = 0;
+  }
+  firedIds = targets.map((e) => e.id);
+  return targets.length;
+}
+
+/** 폭죽 통을 더 놓을 자리를 찾는 거리 (px) */
+const KEG_SEEK = 420;
+
+/**
+ * 폭죽 통 (pulse 모듈 재사용): 발밑에 통을 두면 fuse초 뒤 터진다. kegs가 2 이상이면 나머지는 방울이 가장 몰린 곳에
+ * (앞 통과 겹치지 않게) 조금씩 늦게 터지게 놓는다. 첫 통 둘레에 방울이 2마리 이상 있을 때만 놓는다.
+ * 타격 수는 터질 때 센다.
+ */
+function fireKegs(g: Game, w: WeaponInstance, buf: number[]): number {
+  const p = g.player;
+  const lv = w.level;
+  const radius = param(lv, "radius") * p.stats.area;
+  if (enemiesWithin(g, p.x, p.y, radius * 1.4, buf).length < 2) return -1;
+  const fuse = param(lv, "fuse");
+  const spots = [{ x: p.x, y: p.y }];
+  const near = enemiesWithin(g, p.x, p.y, KEG_SEEK, buf);
+  const count = (at: { x: number; y: number }): number => near.filter((e) => (e.x - at.x) ** 2 + (e.y - at.y) ** 2 <= radius * radius).length;
+  const free = near.map((e) => ({ x: e.x, y: e.y, n: count(e) })).sort((a, b) => b.n - a.n);
+  for (const c of free) {
+    if (spots.length >= param(lv, "kegs", 1)) break;
+    if (spots.every((s) => Math.hypot(s.x - c.x, s.y - c.y) > radius)) spots.push({ x: c.x, y: c.y });
+  }
+  const knock = knockOf(g, lv);
+  spots.forEach((s, k) => {
+    const t = fuse + k * 0.15;
+    g.effects.push({ kind: "cracker", t, total: t, weapon: w, x: s.x, y: s.y, radius, knock });
+    const second = lv.params.second;
+    if (second) g.effects.push({ kind: "cracker", t: t + 0.45, total: 0.45, weapon: w, x: s.x, y: s.y, radius, knock: second * p.stats.knock_power });
+  });
+  firedIds = [];
+  return 0;
+}
+
+function explodeKeg(g: Game, f: { weapon: WeaponInstance; x: number; y: number; radius: number; knock: number }, buf: number[]): void {
+  const w = f.weapon;
+  for (const e of enemiesWithin(g, f.x, f.y, f.radius, buf)) {
+    // 엘리트·보스는 밀지 않는다 (계속 밀려 다가오지도 공격하지도 못하면 후반 보스가 너무 쉽다). 피해만 준다
+    if (e.rank === "normal") launch(e, e.x - f.x, e.y - f.y, f.knock, src(w.level));
+    e.cause = w.def.id;
+    damage(g, e, w.level.damage);
+    w.hits++;
+  }
+  g.events.push({ type: "blast", x: f.x, y: f.y, radius: f.radius });
+}
+
+/** 겨눈 방향을 기억하는 시간 (s). 그보다 오래되면 바라보는 쪽 */
+const AIM_HOLD = 2.5;
+/** 색 바람에서 색 줄 사이 간격 (px) */
+const LANE_GAP = 34;
+
+/**
+ * 부채 바람 (directional 모듈 재사용): 겨눈 쪽(없으면 바라보는 쪽) 부채꼴의 방울을 앞으로 보내며 가운데 줄로 모은다.
+ * sort면 색마다 나란한 다른 줄로 보내 같은 색끼리 붙게 한다. gusts번 연달아 부친다.
+ */
+function fireFan(g: Game, w: WeaponInstance, buf: number[]): number {
+  const n = gust(g, w, buf);
+  if (n < 0) return -1;
+  for (let k = 1; k < param(w.level, "gusts", 1); k++) g.effects.push({ kind: "fan", t: 0.35 * k, weapon: w });
+  return n;
+}
+
+function gust(g: Game, w: WeaponInstance, buf: number[]): number {
+  const p = g.player;
+  const lv = w.level;
+  const range = param(lv, "range") * p.stats.area;
+  const coneDeg = param(lv, "coneDeg");
+  const cos = Math.cos((coneDeg * Math.PI) / 180);
+  const aim = p.aim && g.time - p.aim.t <= AIM_HOLD ? p.aim : { x: p.faceX, y: p.faceY };
+  const fx = aim.x;
+  const fy = aim.y;
+  const targets = enemiesWithin(g, p.x, p.y, range, buf).filter((e) => {
+    if (e.trait === "spiky" || e.rank !== "normal") return false;
+    const dx = e.x - p.x;
+    const dy = e.y - p.y;
+    const d = Math.hypot(dx, dy);
+    return d < 1e-9 || (dx * fx + dy * fy) / d >= cos;
+  });
+  if (targets.length < 2) return -1;
+  const knock = knockOf(g, lv);
+  const focus = param(lv, "focus");
+  for (const e of targets) {
+    // 가운데 줄에서 벗어난 거리 (왼쪽이 +). sort면 색마다 다른 줄
+    const side = -(e.x - p.x) * fy + (e.y - p.y) * fx;
+    const idx = (MATCH_COLORS as readonly string[]).indexOf(e.color);
+    const lane = lv.params.sort && idx >= 0 ? (idx - 1.5) * LANE_GAP : 0;
+    const off = lane - side;
+    launch(e, fx * focus - fy * off, fy * focus + fx * off, knock, src(lv));
+    e.cause = w.def.id;
+    damage(g, e, lv.damage);
+  }
+  firedIds = targets.map((e) => e.id);
+  g.events.push({ type: "gust", x: p.x, y: p.y, dx: fx, dy: fy, range, coneDeg });
+  return targets.length;
 }

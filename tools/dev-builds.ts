@@ -5,7 +5,7 @@
  *   node tools/dev-builds.ts
  *   node tools/dev-builds.ts --pool 5 --out <파일>   스테이지 15 시작 빌드를 캐릭터마다 5개씩 (tools/stage15.ts --pool 용)
  */
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { CAMPAIGN } from "../src/data/index.ts";
 import { step } from "../src/core/game.ts";
 import { RULES } from "../src/core/rules.ts";
@@ -14,10 +14,13 @@ import { runCampaign, startStage } from "../src/sim/campaign.ts";
 import type { Carry } from "../src/sim/campaign.ts";
 
 const argv = process.argv;
+/** --chars a,b: 그 캐릭터만 새로 만들고 나머지는 지금 파일의 것을 둔다 */
+const only = argv.includes("--chars") ? argv[argv.indexOf("--chars") + 1]!.split(",") : null;
+const CHARS = only ?? ["shepherd", "cue", "olly", "pale", "frost", "boomer", "breeze"];
 const poolN = argv.includes("--pool") ? Number(argv[argv.indexOf("--pool") + 1]) : 0;
 if (poolN > 0) {
   const pool: Record<string, Carry[]> = {};
-  for (const ch of ["shepherd", "cue", "olly", "pale"]) {
+  for (const ch of CHARS) {
     pool[ch] = [];
     for (let seed = 100; seed < 200 && pool[ch].length < poolN; seed++) {
       let c15: Carry | null = null;
@@ -29,7 +32,7 @@ if (poolN > 0) {
   writeFileSync(argv[argv.indexOf("--out") + 1]!, JSON.stringify(pool));
   process.exit(0);
 }
-const out: Record<string, Record<number, Carry>> = {};
+const out: Record<string, Record<number, Carry>> = only ? JSON.parse(readFileSync(new URL("../web/dev-builds.json", import.meta.url), "utf8")) : {};
 /** 스테이지 15를 이 빌드로 n번 (체력은 가득) 돌려 깬 횟수 */
 function score15(ch: string, carry: Carry, n = 6): number {
   let won = 0;
@@ -42,7 +45,7 @@ function score15(ch: string, carry: Carry, n = 6): number {
   }
   return won;
 }
-for (const ch of ["shepherd", "cue", "olly", "pale"]) {
+for (const ch of CHARS) {
   let best: { got: Record<number, Carry>; score: number; seed: number } | null = null;
   let found = 0;
   for (let seed = 11; seed < 80 && found < 3; seed++) {

@@ -1,0 +1,23 @@
+{
+  "id": "frost_breath",
+  "name": "얼음 숨",
+  "behavior": "pulse",
+  "tags": ["control", "area"],
+  "evolvesWith": "thick_fleece",
+  "chars": ["frost"],
+  "implemented": true,
+  "levels": [
+    {"lv": 1, "branch": null, "knock": 0, "support": 575, "targets": 6, "aim": 0.8, "cooldown": 5.52, "damage": 1, "params": {"frost": 1, "radius": 150, "freeze": 1.2, "cap": 4, "boost": 1.25, "flight": 1.3}, "note": "기본: 주위 방울을 잠깐 얼려 멈춘다. 언 방울이 팝 충격파를 맞으면 더 세고 멀리 난다"},
+    {"lv": 2, "branch": null, "knock": 0, "support": 641, "targets": 7, "aim": 0.8, "cooldown": 5.52, "damage": 1, "params": {"frost": 1, "radius": 170, "freeze": 1.2, "cap": 6, "boost": 1.25, "flight": 1.3}, "note": "범위 ↑, 얼리는 수 ↑"},
+    {"lv": 3, "branch": null, "knock": 0, "support": 600, "targets": 8, "aim": 0.8, "cooldown": 4.8, "damage": 1, "params": {"frost": 1, "radius": 170, "freeze": 1.42, "cap": 6, "boost": 1.25, "flight": 1.3}, "note": "얼음 시간 ↑, 쿨다운 ↓"},
+    {"lv": 4, "branch": "A", "knock": 0, "support": 545, "targets": 11, "aim": 0.8, "cooldown": 4.8, "damage": 1, "params": {"frost": 1, "radius": 210, "freeze": 1.42, "cap": 9, "boost": 1.25, "flight": 1.3}, "note": "눈보라: 훨씬 넓게, 더 많이 얼린다"},
+    {"lv": 4, "branch": "B", "knock": 0, "support": 750, "targets": 8, "aim": 0.8, "cooldown": 4.8, "damage": 1, "params": {"frost": 1, "radius": 175, "freeze": 1.42, "cap": 6, "boost": 1.5, "flight": 1.6}, "note": "유리 얼음: 언 방울이 팝에 맞으면 훨씬 세고 멀리 난다"},
+    {"lv": 5, "branch": "A", "knock": 0, "support": 600, "targets": 12, "aim": 0.8, "cooldown": 4.8, "damage": 1, "params": {"frost": 1, "radius": 230, "freeze": 1.42, "cap": 10, "boost": 1.25, "flight": 1.3}, "note": "범위 ↑, 얼리는 수 ↑"},
+    {"lv": 5, "branch": "B", "knock": 0, "support": 720, "targets": 9, "aim": 0.8, "cooldown": 4.32, "damage": 1, "params": {"frost": 1, "radius": 185, "freeze": 1.42, "cap": 7, "boost": 1.5, "flight": 1.6}, "note": "쿨다운 ↓"},
+    {"lv": 6, "branch": "A", "knock": 0, "support": 602, "targets": 13, "aim": 0.8, "cooldown": 4.32, "damage": 1, "params": {"frost": 1, "radius": 230, "freeze": 1.65, "cap": 12, "boost": 1.25, "flight": 1.3}, "note": "얼음 시간 ↑, 쿨다운 ↓"},
+    {"lv": 6, "branch": "B", "knock": 0, "support": 783, "targets": 10, "aim": 0.8, "cooldown": 4.32, "damage": 1, "params": {"frost": 1, "radius": 195, "freeze": 1.5, "cap": 8, "boost": 1.6, "flight": 1.7}, "note": "더 세게, 더 멀리"},
+    {"lv": 7, "branch": "A", "knock": 0, "support": 612, "targets": 15, "aim": 0.8, "cooldown": 4.32, "damage": 2, "params": {"frost": 1, "radius": 250, "freeze": 1.88, "cap": 16, "boost": 1.3, "flight": 1.3}, "note": "완성: 넓은 눈밭, 얼음이 오래간다"},
+    {"lv": 7, "branch": "B", "knock": 0, "support": 835, "targets": 11, "aim": 0.8, "cooldown": 4.32, "damage": 2, "params": {"frost": 1, "radius": 200, "freeze": 1.5, "cap": 9, "boost": 1.6, "flight": 1.7, "homing": 3}, "note": "완성: 팝에 튕긴 언 방울이 같은 색을 찾아간다"},
+    {"lv": "evo", "branch": null, "knock": 0, "support": 600, "targets": 18, "aim": 1, "cooldown": 4.32, "damage": 3, "params": {"frost": 1, "radius": 300, "freeze": 2.1, "cap": 22, "boost": 1.6, "flight": 1.6}, "note": "절대 영도 (Lv7 + 두꺼운 방울막): 화면 가까이를 통째로 얼린다. 언 방울은 팝에 세게 튕긴다"}
+  ]
+}

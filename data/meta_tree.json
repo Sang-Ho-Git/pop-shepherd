@@ -33,6 +33,15 @@
     { "id": "olly_saddle", "branch": "own", "chars": ["olly"], "name": "큰 주머니", "maxLevel": 1, "costs": [290], "requires": {"olly_rope": 1, "olly_boots": 1}, "effect": {"gold_find": 0.2}, "note": "골드 +20%" },
     { "id": "pale_splash", "branch": "own", "chars": ["pale"], "name": "번지는 물감", "maxLevel": 2, "costs": [125, 75], "effect": {"chain_radius": 0.1}, "note": "팝 충격파 반경 +10%" },
     { "id": "pale_rainbow", "branch": "own", "chars": ["pale"], "name": "무지개 물감", "maxLevel": 2, "costs": [110, 70], "effect": {"rainbow": 0.03}, "note": "적 짝 옆에 무지개 방울이 섞여 나올 확률 +3%" },
-    { "id": "pale_brush", "branch": "own", "chars": ["pale"], "name": "빠른 붓", "maxLevel": 1, "costs": [290], "requires": {"pale_splash": 1, "pale_rainbow": 1}, "effect": {"cooldown": 0.05}, "note": "쿨다운 -5%" }
+    { "id": "pale_brush", "branch": "own", "chars": ["pale"], "name": "빠른 붓", "maxLevel": 1, "costs": [290], "requires": {"pale_splash": 1, "pale_rainbow": 1}, "effect": {"cooldown": 0.05}, "note": "쿨다운 -5%" },
+    {"id": "frost_coat", "branch": "own", "chars": ["frost"], "name": "털 목도리", "maxLevel": 2, "costs": [125, 75], "effect": {"max_hp_pct": 0.05}, "note": "체력 +5%"},
+    {"id": "frost_air", "branch": "own", "chars": ["frost"], "name": "찬 공기", "maxLevel": 2, "costs": [110, 70], "effect": {"area": 0.08}, "note": "무기 범위 +8% (얼음 숨이 더 넓게)"},
+    {"id": "frost_core", "branch": "own", "chars": ["frost"], "name": "단단한 얼음", "maxLevel": 1, "costs": [290], "requires": {"frost_coat": 1, "frost_air": 1}, "effect": {"cooldown": 0.05}, "note": "쿨다운 -5%"},
+    {"id": "boom_powder", "branch": "own", "chars": ["boomer"], "name": "좋은 화약", "maxLevel": 2, "costs": [125, 75], "effect": {"knock_power": 0.06}, "note": "날리는 힘 +6% (폭죽이 더 세게)"},
+    {"id": "boom_apron", "branch": "own", "chars": ["boomer"], "name": "두꺼운 앞치마", "maxLevel": 2, "costs": [110, 70], "effect": {"max_hp_pct": 0.06}, "note": "체력 +6%"},
+    {"id": "boom_finale", "branch": "own", "chars": ["boomer"], "name": "마지막 한 발", "maxLevel": 1, "costs": [290], "requires": {"boom_powder": 1, "boom_apron": 1}, "effect": {"heal_find": 0.3}, "note": "체리(회복) 드롭 +30%"},
+    {"id": "breeze_fan", "branch": "own", "chars": ["breeze"], "name": "넓은 부채", "maxLevel": 2, "costs": [125, 75], "effect": {"area": 0.08}, "note": "무기 범위 +8% (부채 바람이 더 멀리)"},
+    {"id": "breeze_step", "branch": "own", "chars": ["breeze"], "name": "살랑 걸음", "maxLevel": 2, "costs": [110, 70], "effect": {"move_speed": 0.05}, "note": "이동 속도 +5%"},
+    {"id": "breeze_tail", "branch": "own", "chars": ["breeze"], "name": "순풍", "maxLevel": 1, "costs": [290], "requires": {"breeze_fan": 1, "breeze_step": 1}, "effect": {"gold_find": 0.2}, "note": "골드 +20%"}
   ]
 }

@@ -1,0 +1,23 @@
+{
+  "id": "firework_keg",
+  "name": "폭죽 통",
+  "behavior": "pulse",
+  "tags": ["knock", "place", "area"],
+  "evolvesWith": "elasticity",
+  "chars": ["boomer"],
+  "implemented": true,
+  "levels": [
+    {"lv": 1, "branch": null, "knock": 650, "support": 100, "targets": 4, "aim": 0.6, "cooldown": 3.6, "damage": 4, "params": {"fuse": 1.1, "radius": 120, "kegs": 1}, "note": "기본: 발밑에 폭죽 통을 두면 잠시 뒤 터져 둘레 방울을 크게 날린다"},
+    {"lv": 2, "branch": null, "knock": 700, "support": 80, "targets": 5, "aim": 0.6, "cooldown": 3.6, "damage": 4, "params": {"fuse": 1.1, "radius": 135, "kegs": 1}, "note": "범위 ↑, 날리는 힘 ↑"},
+    {"lv": 3, "branch": null, "knock": 750, "support": 103, "targets": 5, "aim": 0.6, "cooldown": 3.2, "damage": 5, "params": {"fuse": 1.1, "radius": 145, "kegs": 1}, "note": "피해 ↑, 쿨다운 ↓"},
+    {"lv": 4, "branch": "A", "knock": 700, "support": 0, "targets": 7.62, "aim": 0.6, "cooldown": 3.2, "damage": 5, "params": {"fuse": 1.0, "radius": 130, "kegs": 2}, "note": "쌍폭죽: 방울이 몰린 곳에도 하나 더 놓는다"},
+    {"lv": 4, "branch": "B", "knock": 1000, "support": 0, "targets": 6.0, "aim": 0.6, "cooldown": 3.6, "damage": 8, "params": {"fuse": 1.3, "radius": 200, "kegs": 1}, "note": "대형 폭죽: 훨씬 크고 세게 터진다 (도화선이 길다)"},
+    {"lv": 5, "branch": "A", "knock": 700, "support": 103, "targets": 8.29, "aim": 0.6, "cooldown": 3.33, "damage": 4, "params": {"fuse": 1.0, "radius": 135, "kegs": 2}, "note": "쿨다운 ↓"},
+    {"lv": 5, "branch": "B", "knock": 1050, "support": 157, "targets": 6.86, "aim": 0.6, "cooldown": 4.14, "damage": 8, "params": {"fuse": 1.3, "radius": 215, "kegs": 1}, "note": "범위 ↑, 피해 ↑"},
+    {"lv": 6, "branch": "A", "knock": 750, "support": 112, "targets": 9.34, "aim": 0.6, "cooldown": 3.33, "damage": 4, "params": {"fuse": 1.0, "radius": 155, "kegs": 2}, "note": "범위 ↑"},
+    {"lv": 6, "branch": "B", "knock": 1100, "support": 165, "targets": 7.03, "aim": 0.6, "cooldown": 3.68, "damage": 8, "params": {"fuse": 1.3, "radius": 215, "kegs": 1}, "note": "쿨다운 ↓"},
+    {"lv": 7, "branch": "A", "knock": 750, "support": 111, "targets": 10.96, "aim": 0.6, "cooldown": 3.33, "damage": 4, "params": {"fuse": 0.9, "radius": 155, "kegs": 3}, "note": "완성: 폭죽 통 3개"},
+    {"lv": 7, "branch": "B", "knock": 1100, "support": 165, "targets": 8.24, "aim": 0.6, "cooldown": 3.68, "damage": 9, "params": {"fuse": 1.3, "radius": 240, "kegs": 1, "second": 600}, "note": "완성: 터진 자리에서 한 번 더 터진다"},
+    {"lv": "evo", "branch": null, "knock": 1100, "support": 165, "targets": 10.61, "aim": 0.6, "cooldown": 3.22, "damage": 10, "params": {"fuse": 0.9, "radius": 220, "kegs": 3}, "note": "불꽃 대축제 (Lv7 + 탄성): 큰 폭죽 통 여럿이 잇따라 터진다"}
+  ]
+}

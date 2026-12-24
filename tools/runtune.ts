@@ -48,7 +48,7 @@ if (args[0] === "--merge") {
   const v = args[0] ?? "base";
   const n = Number(args[1] ?? "36");
   const start = Number(args[2] ?? "11");
-  const chars = (args[3] ?? "shepherd,cue,olly,pale").split(",");
+  const chars = (args[3] ?? "shepherd,cue,olly,pale,frost,boomer,breeze").split(",");
   const ji = args.indexOf("--json");
   VARIANTS[v]!();
   const rows: Row[] = [];

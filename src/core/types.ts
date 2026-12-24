@@ -158,6 +158,10 @@ export interface Enemy {
   /** 양몰이 개가 몰아세운 무리에 속해 있는 동안 (이 시각까지): 색 공으로 터뜨리면 보상 배율 (7B) */
   herdT?: number;
   boss: BossState | null;
+  /** 얼음 숨에 얼어 있는 남은 시간 (s). 얼어 있는 동안은 기절 상태로 멈춰 있다 */
+  frozenT?: number;
+  /** 얼어 있을 때 팝 충격파에 맞으면 적용되는 값: 날리는 힘 배율, 비행 배율, 같은 색을 찾아가는 회전 속도 */
+  ice?: { boost: number; flight: number; homing?: number };
   dead: boolean;
 }
 
@@ -252,6 +256,8 @@ export interface Player {
   /** 영구 강화 당구 가지: 색 공 쿨다운 감소 비율 (0~1), 쿠션 보너스 배율 증가 (0이면 기본) */
   ballCooldownCut?: number;
   cushionBonusUp?: number;
+  /** 마지막으로 겨눈 방향(단위 벡터)과 그 시각 (부채 바람이 쓴다) */
+  aim?: { x: number; y: number; t: number };
   dead: boolean;
 }
 
@@ -416,7 +422,11 @@ export type DelayedEffect =
   /** 플레이어 자리에서 다시 나가는 충격파 (이중파) */
   | { kind: "pulse"; t: number; weapon: WeaponInstance; radius: number; knock: number; coneDeg: number | null }
   /** 고정 지점의 작은 충격파 (착지 충격파) */
-  | { kind: "shock"; t: number; x: number; y: number; radius: number; knock: number };
+  | { kind: "shock"; t: number; x: number; y: number; radius: number; knock: number }
+  /** 폭죽 통: t초 뒤 (x, y)에서 터진다 (total = 도화선 전체 시간, 화면용) */
+  | { kind: "cracker"; t: number; total: number; weapon: WeaponInstance; x: number; y: number; radius: number; knock: number }
+  /** 부채 바람의 다음 부채질 */
+  | { kind: "fan"; t: number; weapon: WeaponInstance };
 
 export interface Totem {
   x: number;
@@ -496,6 +506,9 @@ export type GameEvent =
   /** ids: 이번 발사로 맞힌(날리거나 끌어당긴) 적 */
   | { type: "fire"; weapon: string; hits: number; ids: number[] }
   | { type: "whistle"; hits: number }
+  /** 화면 표시용: 폭죽이 터진 자리, 부채 바람이 분 방향 */
+  | { type: "blast"; x: number; y: number; radius: number }
+  | { type: "gust"; x: number; y: number; dx: number; dy: number; range: number; coneDeg: number }
   | { type: "player-hit"; damage: number; hp: number }
   | { type: "player-dead" }
   | { type: "player-revive" }

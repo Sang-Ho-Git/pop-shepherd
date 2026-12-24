@@ -33,6 +33,15 @@ export function speedOf(e: { vx: number; vy: number }): number {
 export function launch(e: Enemy, dx: number, dy: number, knock: number, src: LaunchSource = PLAIN_LAUNCH): void {
   // 가시 젤리: 플레이어 무기로는 밀리지 않는다 (팝 충격파·휘슬은 밀린다)
   if (e.trait === "spiky" && src.weapon) return;
+  // 언 방울: 팝 충격파(연쇄 단계 1 이상)에 맞으면 더 세고 멀리 난다. 어떤 발사든 얼음은 깨진다
+  let fx = src.fx ?? null;
+  if (e.frozenT !== undefined && e.frozenT > 0) {
+    if (src.chainDepth >= 1 && e.ice) {
+      knock *= e.ice.boost;
+      fx = { ...fx, dampMul: 1 / e.ice.flight, ...(e.ice.homing ? { homing: e.ice.homing } : {}) };
+    }
+    e.frozenT = 0;
+  }
   let len = Math.hypot(dx, dy);
   let ux = 1;
   let uy = 0;
@@ -49,7 +58,7 @@ export function launch(e: Enemy, dx: number, dy: number, knock: number, src: Lau
   e.chainT = src.chainT;
   e.wallBounces = 0;
   e.shot = src.weapon === true;
-  e.fx = src.fx ?? null;
+  e.fx = fx;
   e.cause = src.by ?? null;
 }
 
@@ -65,7 +74,8 @@ export function land(e: Enemy): void {
 export function stun(e: Enemy): void {
   e.fx = null;
   e.state = "stunned";
-  e.stunT = RULES.physics.stunTime;
+  // 언 방울은 다른 방울에 부딪혀도 녹지 않는다
+  e.stunT = Math.max(RULES.physics.stunTime, e.frozenT ?? 0);
   e.chainDepth = 0;
   e.chainT = 0;
   e.wallBounces = 0;
@@ -206,9 +216,11 @@ export function integrate(g: Game): void {
       e.x = Math.min(w - r, Math.max(r, e.x));
       e.y = Math.min(h - r, Math.max(r, e.y));
       if (e.state === "stunned") {
+        if (e.frozenT !== undefined && e.frozenT > 0) e.frozenT = Math.max(0, e.frozenT - DT);
         e.stunT -= DT;
         if (e.stunT <= 0) {
           e.stunT = 0;
+          e.frozenT = 0;
           e.state = "walk";
         }
       }

@@ -12,7 +12,7 @@
 | chest / chest-boss.webp | 상자 | 260×210 | 투명 배경 |
 | post.webp | 울타리 모서리 기둥 | 128×128 | |
 | shadow.webp | 물건 그림자 | 128×64 | 번진 타원 |
-| hero-*.webp | 판 안 주인공 (shepherd 뽀글, cue 통통, olly 몽글, pale 알록) | 176×176 | 몸 가운데 (88, 103), 몸 반지름 56 = 충돌 반지름. 오른쪽을 보는 모습. **얼굴은 비워 둔다** (render.ts의 drawHero가 바라보는 쪽으로 눈·입·볼을 그린다) |
+| hero-*.webp | 판 안 주인공 (shepherd 뽀글, cue 통통, olly 몽글, pale 알록. frost 꽁꽁, boomer 펑펑, breeze 살랑은 아직 없어 다른 주인공 그림에 색만 바꿔 쓴다: web/art.ts의 PLACEHOLDER) | 176×176 | 몸 가운데 (88, 103), 몸 반지름 56 = 충돌 반지름. 오른쪽을 보는 모습. **얼굴은 비워 둔다** (render.ts의 drawHero가 바라보는 쪽으로 눈·입·볼을 그린다) |
 | portrait-*.webp | 캐릭터 선택 화면 초상 | 360×270 | 배경까지 꽉 찬 그림. 잠긴 캐릭터는 CSS로 어둡게 |
 | boss-*.webp | 보스 장식과 얼굴 (wool_giant 솜사탕 거인, rainbow_shepherd 무지개 대왕) | 288×288 | 몸 반지름 80, 몸 가운데 (폭의 0.5, 폭의 0.56). 아래 참고 |
 | elite-*.webp | 엘리트 장식과 얼굴 (chief_jelly 대장, chameleon 변덕, armored 갑옷) | 180×180 | 몸 반지름 50, 몸 가운데는 보스와 같은 비율 |

@@ -123,5 +123,98 @@
       "shockwave",
       "whirlwind"
     ]
+  },
+  "frost": {
+    "id": "frost",
+    "name": "꽁꽁 (얼음)",
+    "startWeapon": "frost_breath",
+    "stats": {
+      "max_hp": 100,
+      "move_speed": 1,
+      "knock_power": 1,
+      "cooldown": 0.05,
+      "area": 1,
+      "chain_radius": 1,
+      "direct_dmg": 1,
+      "pickup": 1,
+      "armor": 1,
+      "regen": 0,
+      "luck": 0,
+      "heal_find": 0,
+      "gold_find": 0,
+      "bounce": 0,
+      "rainbow": 0,
+      "aim_assist": 0
+    },
+    "weaponPool": [
+      "frost_breath",
+      "kick",
+      "lasso",
+      "magnet_totem",
+      "shockwave",
+      "whirlwind"
+    ]
+  },
+  "boomer": {
+    "id": "boomer",
+    "name": "펑펑 (폭죽)",
+    "startWeapon": "firework_keg",
+    "stats": {
+      "max_hp": 105,
+      "move_speed": 1.1,
+      "knock_power": 1.2,
+      "cooldown": 0,
+      "area": 1,
+      "chain_radius": 1,
+      "direct_dmg": 1.2,
+      "pickup": 1,
+      "armor": 1,
+      "regen": 0,
+      "luck": 0,
+      "heal_find": 0,
+      "gold_find": 0,
+      "bounce": 0,
+      "rainbow": 0,
+      "aim_assist": 0
+    },
+    "weaponPool": [
+      "firework_keg",
+      "kick",
+      "magnet_totem",
+      "paint_gun",
+      "reflect_wall",
+      "shockwave"
+    ]
+  },
+  "breeze": {
+    "id": "breeze",
+    "name": "살랑 (바람)",
+    "startWeapon": "fan_wind",
+    "stats": {
+      "max_hp": 130,
+      "move_speed": 1.35,
+      "knock_power": 1,
+      "cooldown": 0,
+      "area": 1,
+      "chain_radius": 1,
+      "direct_dmg": 1,
+      "pickup": 1.6,
+      "armor": 1,
+      "regen": 0,
+      "luck": 0,
+      "heal_find": 0,
+      "gold_find": 0,
+      "bounce": 0,
+      "rainbow": 0,
+      "aim_assist": 0
+    },
+    "weaponPool": [
+      "fan_wind",
+      "kick",
+      "lasso",
+      "magnet_totem",
+      "paint_gun",
+      "whirlwind"
+    ]
   }
 }
