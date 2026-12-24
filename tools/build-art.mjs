@@ -5,6 +5,7 @@
 // 같은 이름의 webp를 다른 그림(직접 그린 그림, 외주 그림)으로 바꿔 넣어도 된다: 크기 비율만 맞추면 된다.
 import { createRequire } from "node:module";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const INK = "#170f3a";
@@ -902,19 +903,15 @@ function bubbleFig(color, key, look = [0, 0], w = 9) {
     ${eye(-34)}${eye(34)}<g fill="#fff" stroke="${INK}" stroke-width="${w * 0.75}" stroke-linejoin="round">${mouth}</g>`;
 }
 
-function keyartSvg() {
-  const W = 1920;
-  const H = 1080;
-  const r = rng(77);
-  const kit = sceneKit(r, W, H);
-  const { bub, dome, lolly, tower, cloud } = kit;
+/** 등장인물 부품: 색 방울·날아가는 꼬리·팡 폭발·주인공 (대표 그림과 상점 이미지가 같이 쓴다). look = 방울들이 바라보는 곳 */
+function castKit(look) {
   const COLORS = { r: "red", b: "blue", y: "yellow", g: "green" };
   const HEX = { r: "#ff5470", b: "#42a5ff", y: "#ffd43b", g: "#3ddc84" };
   let n = 0;
   // 방울: [x, y, 반지름, 색, 기울기, 흐림]. 눈은 가운데 주인공 쪽을 본다
   const ball = ([x, y, q, c, rot = 0, f = ""]) => {
-    const l = Math.hypot(960 - x, 700 - y);
-    return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${q / 100})"${f ? ` filter="url(#${f})"` : ""}>${bubbleFig(COLORS[c], n++, [(960 - x) / l, (700 - y) / l], q > 60 ? 8 : 10)}</g>`;
+    const l = Math.hypot(look[0] - x, look[1] - y);
+    return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${q / 100})"${f ? ` filter="url(#${f})"` : ""}>${bubbleFig(COLORS[c], n++, [(look[0] - x) / l, (look[1] - y) / l], q > 60 ? 8 : 10)}</g>`;
   };
   // 날아가는 꼬리: 방울 뒤로 갈수록 옅어진다
   const tail = (x0, y0, x1, y1, q, c) => {
@@ -937,6 +934,24 @@ function keyartSvg() {
     }
     return s;
   };
+  const fig = (id, x, y, s, mood, rot, flip = 1) => `<ellipse cx="${x}" cy="${y + s * 108}" rx="${s * 118}" ry="${s * 20}" fill="#1a0c48" fill-opacity="0.55" filter="url(#b8)"/><g transform="translate(${x} ${y}) rotate(${rot}) scale(${s * flip} ${s})">${hero(id, { w: 6.5, face: mood, fine: true, key: "k" })}</g>`;
+  return { ball, tail, pop, fig };
+}
+/** 밤 풍경에 쓰는 정의 모음 (그림을 다 그린 뒤에 부른다) */
+const sceneDefs = () => `${lin("sky", [[0, "#0d1048"], [0.35, "#23247c"], [0.62, "#5a2f9c"], [0.82, "#a84aa8"], [1, "#d868a8"]])}
+      ${lin("wall", [[0, "#5a48b4"], [0.55, "#7c68d4"], [1, "#a894f2"]], 0, 0, 1, 0)}
+      ${lin("cl1", [[0, "#ffc4ec"], [1, "#a86ad8", 0.25]])}${lin("cl2", [[0, "#b8c0ff"], [1, "#6a5fd0", 0.2]])}
+      ${blur("b3", 1.6)}${blur("b8", 7)}${blur("b14", 13)}${blur("b20", 20)}${blur("b46", 46)}${blur("neb", 90)}
+      ${moonDefs(0, 0, 156)}
+      ${rad("vig", [[0, "#0b0634", 0], [0.72, "#0b0634", 0], [1, "#0b0634", 0.5]], 0.5, 0.5, 0.72)}`;
+
+function keyartSvg() {
+  const W = 1920;
+  const H = 1080;
+  const r = rng(77);
+  const kit = sceneKit(r, W, H);
+  const { bub, dome, lolly, tower, cloud } = kit;
+  const { ball, tail, pop, fig } = castKit([960, 700]);
   let stars = "";
   for (let i = 0; i < 420; i++) stars += `<circle cx="${n1(r() * W)}" cy="${n1(r() * 720)}" r="${n1(0.7 + r() * r() * 2.2)}" fill="${["#ffffff", "#ffffff", "#ffd9ef", "#bdefff", "#fff0b8"][Math.floor(r() * 5)]}" fill-opacity="${(0.3 + r() * 0.65).toFixed(2)}"/>`;
   for (const [x, y, s] of [[120, 90, 20], [330, 190, 13], [520, 70, 15], [1390, 76, 14], [1500, 170, 16], [1830, 80, 12], [1860, 380, 12], [60, 250, 12], [610, 300, 11], [1330, 330, 11]])
@@ -951,7 +966,6 @@ function keyartSvg() {
   const stage = dome(960, 1080, 900, 236, "#6a3fb8", "sprinkle");
   const soap = [[700, 180, 34, "#7ee8ff", 0.75, "b3"], [1236, 210, 42, "#ff8fcf", 0.75, "b3"], [232, 330, 30, "#ff8fcf", 0.7, "b3"], [1500, 400, 26, "#7ee8ff", 0.7, "b3"], [1700, 470, 34, "#ffd43b", 0.6, "b3"]].map((a) => bub(...a)).join("");
 
-  const fig = (id, x, y, s, mood, rot, flip = 1) => `<ellipse cx="${x}" cy="${y + s * 108}" rx="${s * 118}" ry="${s * 20}" fill="#1a0c48" fill-opacity="0.55" filter="url(#b8)"/><g transform="translate(${x} ${y}) rotate(${rot}) scale(${s * flip} ${s})">${hero(id, { w: 6.5, face: mood, fine: true, key: "k" })}</g>`;
   const heroes = fig("cue", 478, 772, 1.3, "wink", -7, -1) + fig("pale", 1452, 768, 1.3, "joy", 6) + fig("olly", 794, 806, 1.52, "calm", -3) + fig("shepherd", 1130, 810, 1.52, "brave", 3);
 
   const swarmFar = [[404, 500, 34, "b", -10], [334, 556, 30, "b", 8], [640, 566, 32, "y", 10], [578, 520, 25, "y", -6], [1330, 566, 32, "r", -6], [1560, 470, 38, "g", -8], [1490, 528, 32, "g", 6], [1778, 548, 30, "y", 12], [168, 640, 36, "g", -8], [96, 690, 32, "g", 8], [1748, 640, 36, "r", 10], [1842, 700, 34, "r", -8]].map((a) => ball(a)).join("");
@@ -980,12 +994,7 @@ function keyartSvg() {
     W,
     H,
     `<defs>
-      ${lin("sky", [[0, "#0d1048"], [0.35, "#23247c"], [0.62, "#5a2f9c"], [0.82, "#a84aa8"], [1, "#d868a8"]])}
-      ${lin("wall", [[0, "#5a48b4"], [0.55, "#7c68d4"], [1, "#a894f2"]], 0, 0, 1, 0)}
-      ${lin("cl1", [[0, "#ffc4ec"], [1, "#a86ad8", 0.25]])}${lin("cl2", [[0, "#b8c0ff"], [1, "#6a5fd0", 0.2]])}
-      ${blur("b3", 1.6)}${blur("b8", 7)}${blur("b14", 13)}${blur("b20", 20)}${blur("b46", 46)}${blur("neb", 90)}
-      ${moonDefs(0, 0, 156)}
-      ${rad("vig", [[0, "#0b0634", 0], [0.72, "#0b0634", 0], [1, "#0b0634", 0.5]], 0.5, 0.5, 0.72)}
+      ${sceneDefs()}
       ${kit.defs()}
       ${GRAIN(0.03)}
     </defs>
@@ -1092,30 +1101,42 @@ const ASSETS = [
   ["keyart", keyartSvg(), 1920, 1080, 0.92, "assets/store"],
 ];
 
-const only = process.argv.slice(2);
-const browser = await chromium.launch();
-const page = await browser.newPage();
-let total = 0;
-for (const [name, src, w, h, q, dir = "web/art"] of ASSETS) {
-  if (only.length && !only.includes(name)) continue;
+/** 원화를 구워 바이트로 돌려준다. type: image/webp | image/png | image/jpeg, filter: 캔버스 필터(회색판 등) */
+export async function bake(page, src, w, h, q, type = "image/webp", filter = "none") {
   const b64 = await page.evaluate(
-    async ({ src, w, h, q }) => {
+    async ({ src, w, h, q, type, filter }) => {
       const img = new Image();
       img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(src);
       await img.decode();
       const c = document.createElement("canvas");
       c.width = w;
       c.height = h;
-      c.getContext("2d").drawImage(img, 0, 0, w, h);
-      return c.toDataURL("image/webp", q).split(",")[1];
+      const x = c.getContext("2d");
+      x.filter = filter;
+      x.drawImage(img, 0, 0, w, h);
+      return c.toDataURL(type, q).split(",")[1];
     },
-    { src, w, h, q },
+    { src, w, h, q, type, filter },
   );
-  const buf = Buffer.from(b64, "base64");
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(`${dir}/${name}.webp`, buf);
-  if (dir === "web/art") total += buf.length;
-  console.log(`${name}.webp ${w}×${h} ${(buf.length / 1024).toFixed(1)}KB`);
+  return Buffer.from(b64, "base64");
 }
-await browser.close();
-console.log(`게임에 들어가는 그림 모두 ${(total / 1024).toFixed(0)}KB`);
+
+// 상점 이미지 도구(tools/build-store.mjs)가 같은 원화를 쓴다
+export { INK, rng, n1, polar, poly, roundPoly, arc, starPts, spark, mix, lin, rad, blur, svg, GRAIN, swirl, sceneKit, sceneDefs, moonDefs, moonArt, castKit, hero, HEROES, bubbleFig };
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const only = process.argv.slice(2);
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  let total = 0;
+  for (const [name, src, w, h, q, dir = "web/art"] of ASSETS) {
+    if (only.length && !only.includes(name)) continue;
+    const buf = await bake(page, src, w, h, q);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(`${dir}/${name}.webp`, buf);
+    if (dir === "web/art") total += buf.length;
+    console.log(`${name}.webp ${w}×${h} ${(buf.length / 1024).toFixed(1)}KB`);
+  }
+  await browser.close();
+  console.log(`게임에 들어가는 그림 모두 ${(total / 1024).toFixed(0)}KB`);
+}
