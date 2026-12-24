@@ -1,0 +1,64 @@
+/**
+ * 스팀 상점용 스크린샷: 웹 빌드를 1920×1080으로 열어 자동 플레이 장면을 찍는다.
+ *   node tools/screenshots.mjs [--out assets/store/screenshots] [--save tools/saves/meta2500.json]
+ * 장면마다 여러 장을 찍어 <이름>-1.jpg … 로 남긴다. 그중 좋은 것을 골라 쓴다 (고른 것만 저장소에 둔다).
+ */
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");
+import { mkdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+const arg = (k, d) => {
+  const i = process.argv.indexOf(`--${k}`);
+  return i >= 0 ? process.argv[i + 1] : d;
+};
+const out = arg("out", "assets/store/screenshots");
+const save = readFileSync(arg("save", "tools/saves/meta2500.json"), "utf8");
+const page = fileURLToPath(new URL("../dist/pop-shepherd.html", import.meta.url));
+mkdirSync(out, { recursive: true });
+
+// 장면: [이름, 주소 해시, 찍기 시작(초), 장수, 간격(초), 조건]
+// 조건 play = 판이 보일 때만, boss = 보스가 있을 때만, card = 레벨업 카드가 떴을 때만
+const SCENES = [
+  ["early", "auto-olly-x2-s2", 14, 4, 4, "play"],
+  ["mid", "auto-cue-x2-s8", 18, 4, 4, "play"],
+  ["late", "auto-pale-x2-s13", 18, 4, 4, "play"],
+  ["boss5", "auto-shepherd-x2-s5", 20, 4, 5, "boss"],
+  ["boss15", "auto-olly-x2-s15", 20, 4, 5, "boss"],
+  ["card", "auto-cue-x2-s6", 4, 3, 0.2, "card"],
+];
+
+const browser = await chromium.launch();
+await Promise.all(
+  SCENES.map(async ([name, hash, start, count, gap, cond]) => {
+    const p = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    await p.addInitScript((s) => localStorage.setItem("pop-shepherd-save-v1", s), save);
+    await p.goto(`file://${page}#${hash}`);
+    await p.waitForTimeout(start * 1000);
+    let n = 0;
+    for (let i = 0; i < 400 && n < count; i++) {
+      const ok = await p.evaluate((c) => {
+        const o = document.querySelector("#overlay");
+        if (c === "card") return !!o && !o.hidden && o.innerText.includes("고른다");
+        if (!o || !o.hidden) return false;
+        return c === "boss" ? !!window.__pop?.boss : true;
+      }, cond);
+      if (ok) {
+        n++;
+        await p.screenshot({ path: `${out}/${name}-${n}.jpg`, type: "jpeg", quality: 92 });
+        await p.waitForTimeout(Math.max(gap, 2.5) * 1000);
+      } else await p.waitForTimeout(cond === "card" ? 60 : 500);
+    }
+    console.log(name, n);
+    await p.close();
+  }),
+);
+// 메뉴 화면 둘: 캐릭터 선택, 영구 강화
+const m = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+await m.addInitScript((s) => localStorage.setItem("pop-shepherd-save-v1", s), save);
+await m.goto(`file://${page}`);
+await m.waitForTimeout(1200);
+await m.click('button:text-is("시작")');
+await m.waitForTimeout(800);
+await m.screenshot({ path: `${out}/select-1.jpg`, type: "jpeg", quality: 92 });
+await browser.close();
