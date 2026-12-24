@@ -38,6 +38,7 @@
 | WIN_RUN | 런 완주 |
 | WIN_HARD | 하드 모드 런 완주 |
 | UNLOCK_SHEPHERD / UNLOCK_CUE / UNLOCK_PALE | 뽀글 / 통통 / 알록 해금 |
+| UNLOCK_FROST / UNLOCK_BOOMER / UNLOCK_BREEZE | 꽁꽁 / 펑펑 / 살랑 해금 |
 
 몽글은 처음부터 열려 있어 해금 업적이 없다. 하드 모드로 완주하면 WIN_RUN과 WIN_HARD가 함께 불린다.
 

@@ -39,7 +39,7 @@ function mix(a: string, b: string, k: number): string {
 }
 
 export interface Fx {
-  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash";
+  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust";
   x: number;
   y: number;
   t: number;
@@ -53,6 +53,9 @@ export interface Fx {
   /** spark·star·bubble: 속도 */
   vx?: number;
   vy?: number;
+  /** gust: 부는 방향과 부채꼴 반각 (rad). radius = 닿는 거리 */
+  ang?: number;
+  half?: number;
   /** text: 글자 크기 배율 (기본 1) */
   size?: number;
 }
@@ -409,19 +412,9 @@ function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: numbe
   }
   if (!drawn) glyph(ctx, e.color, x, y + r * 0.1, r);
   if ((e.frozenT ?? 0) > 0) {
-    // 언 방울: 옅은 얼음 껍질과 반짝임. 녹기 직전 0.4초는 깜빡인다
-    ctx.globalAlpha = (e.frozenT as number) < 0.4 && Math.floor(time * 12) % 2 ? 0.35 : 0.85;
-    ctx.fillStyle = "rgba(190,235,255,0.45)";
-    ctx.strokeStyle = "#e4f7ff";
-    ctx.lineWidth = Math.max(1.5, 2.5 * v.scale);
-    ctx.beginPath();
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2 + 0.3;
-      ctx.lineTo(x + Math.cos(a) * r * 1.3, y + Math.sin(a) * r * 1.3);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    // 언 방울: 얼음 껍질 그림 (가운데가 비쳐 방울 색과 표식이 보인다). 녹기 직전 0.4초는 깜빡인다
+    ctx.globalAlpha = (e.frozenT as number) < 0.4 && Math.floor(time * 12) % 2 ? 0.35 : 1;
+    sprite(ctx, ART.ice, x, y, r * 3.3);
     ctx.globalAlpha = 1;
   }
   if (e.state === "stunned" && !((e.frozenT ?? 0) > 0)) {
@@ -873,7 +866,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     }
     ctx.stroke();
   }
-  // 폭죽 통: 터질 범위(점선)와 도화선. 터지기 직전에는 깜빡인다 (전용 그림이 생기기 전의 임시 그리기)
+  // 폭죽 통: 터질 범위(점선)와 도화선. 터지기 직전에는 깜빡인다
   for (const f of g.effects) {
     if (f.kind !== "cracker" || f.total < 0.6) continue;
     const [x, y] = toScreen(v, f.x, f.y);
@@ -886,17 +879,23 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     ctx.arc(x, y, f.radius * u, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = left < 0.3 && Math.floor(time * 16) % 2 ? "#ffffff" : "#ff5d8f";
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 3 * u;
+    groundShadow(ctx, x, y + 14 * u, 15 * u, 5 * u);
+    // 통 그림: 터지기 직전에는 빠르게 부풀었다 줄고 하얗게 번쩍인다
+    const hot = left < 0.3;
+    const kw = 44 * u * (hot ? 1 + 0.09 * Math.sin(time * 40) : 1);
+    sprite(ctx, ART.keg, x, y, kw, 0.5, 0.56);
+    if (hot && Math.floor(time * 16) % 2) {
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(x, y, kw * 0.36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // 심지 끝 불꽃: 그림의 심지를 따라 타 내려간다
+    ctx.fillStyle = Math.floor(time * 10) % 2 ? "#ffe14d" : "#ff9f43";
     ctx.beginPath();
-    ctx.roundRect(x - 11 * u, y - 16 * u, 22 * u, 28 * u, 6 * u);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = "#ffe14d";
-    ctx.fillRect(x - 11 * u, y - 6 * u, 22 * u, 7 * u);
-    ctx.beginPath();
-    ctx.arc(x, y - 16 * u - 9 * u * left, (3 + Math.sin(time * 24)) * u, 0, Math.PI * 2);
+    ctx.arc(x + kw * 0.08 * left, y - kw * (0.31 + 0.13 * left), (3.4 + Math.sin(time * 24)) * u, 0, Math.PI * 2);
     ctx.fill();
   }
   // 반사벽: 공과 날아온 양이 튕기는 단단한 쿠션 (캐릭터는 지나간다). 어두운 테두리 + 밝은 면 + 양끝 기둥
@@ -1289,6 +1288,39 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.moveTo(x, y);
       ctx.lineTo(x2, y2);
       ctx.stroke();
+      ctx.globalAlpha = 1;
+    } else if (f.kind === "gust") {
+      // 부채 바람: 옅은 부채꼴 위로 초승달 물결 셋이 잇따라 밀려 나간다 (끊긴 줄이 바람결로 보인다)
+      const range = (f.radius ?? 190) * v.scale;
+      const half = f.half ?? 0.8;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(f.ang ?? 0);
+      const cone = ctx.createRadialGradient(0, 0, range * 0.12, 0, 0, range);
+      cone.addColorStop(0, "rgba(226,212,255,0.34)");
+      cone.addColorStop(1, "rgba(226,212,255,0)");
+      ctx.globalAlpha = 1 - k;
+      ctx.fillStyle = cone;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, range, -half, half);
+      ctx.fill();
+      ctx.lineCap = "round";
+      for (let q = 0; q < 3; q++) {
+        const go = Math.min(1, Math.max(0, k * 1.5 - q * 0.2));
+        if (go <= 0) continue;
+        const rr = range * (0.2 + 0.76 * (1 - (1 - go) ** 2));
+        const h = half * (0.92 - q * 0.12);
+        ctx.globalAlpha = (1 - k) * (0.95 - q * 0.2);
+        ctx.strokeStyle = q === 1 ? "#cbb4ff" : "#ffffff";
+        ctx.lineWidth = Math.max(1.5, (6 - q) * v.scale * (1 - k * 0.5));
+        ctx.setLineDash([rr * h * 0.62, rr * h * 0.2]);
+        ctx.lineDashOffset = -q * rr * 0.17;
+        ctx.beginPath();
+        ctx.arc(0, 0, rr, -h, h);
+        ctx.stroke();
+      }
+      ctx.restore();
       ctx.globalAlpha = 1;
     } else if (f.kind === "spark") {
       const sx = x + (f.vx ?? 0) * f.t * v.scale;

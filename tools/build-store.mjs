@@ -5,7 +5,7 @@
 import { createRequire } from "node:module";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { INK, arc, bake, blur, bubbleFig, castKit, GRAIN, hero, HEROES, lin, mix, moonArt, moonDefs, n1, polar, poly, rad, rng, roundPoly, sceneDefs, sceneKit, spark, starPts, svg } from "./build-art.mjs";
+import { INK, arc, bake, blur, bubbleFig, castKit, GRAIN, hero, HEROES, HERO_MOOD, lin, mix, moonArt, moonDefs, n1, polar, poly, rad, rng, roundPoly, sceneDefs, sceneKit, spark, starPts, svg } from "./build-art.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const OUT = "assets/store";
@@ -49,7 +49,6 @@ const logoSvg = (w, h) => svg(w, h, `<g transform="translate(${w / 2} ${h / 2 - 
 
 /* ───────────── 장면 ─────────────
  * 세로를 늘 1080으로 놓고 가로만 비율대로 늘린 화면에서 구도를 잡는다. 크기마다 주인공·로고·달·방울 자리를 따로 준다. */
-const MOOD = { cue: "wink", pale: "joy", olly: "calm", shepherd: "brave" };
 /**
  * o.moon [x, y, 배율], o.logo [x, y, 폭], o.cast [[id, x, y, 배율, 기울기, 뒤집기]] (뒤에서 앞으로), o.balls / o.front [x, y, 반지름, 색, 기울기, 흐림],
  * o.pops [x, y, 크기, 색], o.castle [x, 배율], o.ground 앞 언덕 꼭대기 높이,
@@ -79,7 +78,7 @@ function scene(W, H, o) {
   const stage = dome(o.groundX ?? VW / 2, 1080, Math.max(VW * 0.62, 900), 1080 - (o.ground ?? 850), "#6a3fb8", "sprinkle");
   const clouds = (o.clouds ?? []).map(([x, y, k, c = "cl1", op = 0.7]) => cloud(x, y, k, c, op)).join("");
   const soap = (o.soap ?? []).map(([x, y, q, c]) => bub(x, y, q, c, 0.75, "b3")).join("");
-  const cast = (o.cast ?? []).map(([id, x, y, k, rot = 0, flip = 1]) => fig(id, x, y, k, MOOD[id], rot, flip)).join("");
+  const cast = (o.cast ?? []).map(([id, x, y, k, rot = 0, flip = 1]) => fig(id, x, y, k, HERO_MOOD[id], rot, flip)).join("");
   const balls = (o.balls ?? []).map((a) => ball(a)).join("");
   const front = (o.front ?? []).map((a) => ball(a)).join("");
   const pops = (o.pops ?? []).map((a) => pop(...a)).join("");
@@ -220,10 +219,10 @@ const winHard = () => {
 };
 const unlock = (id) => {
   const { tint, bg } = HEROES[id];
-  const [x, y] = { shepherd: [116, 142], cue: [124, 146], pale: [120, 150] }[id];
-  return badge(mix(bg[0], tint, 0.25), bg[1], tint, `<ellipse cx="128" cy="${y + 72}" rx="78" ry="11" fill="#0b0830" fill-opacity="0.5" filter="url(#b6)"/><g transform="translate(${x} ${y}) scale(0.68)">${hero(id, { w: 9, face: MOOD[id], fine: true, key: "ac" })}</g>${sparks([[44, 52, 14], [214, id === "shepherd" ? 60 : 204, 12]])}`);
+  const [x, y] = { shepherd: [116, 142], cue: [124, 146], pale: [120, 150], frost: [120, 154], boomer: [132, 152], breeze: [126, 146] }[id];
+  return badge(mix(bg[0], tint, 0.25), bg[1], tint, `<ellipse cx="128" cy="${y + 72}" rx="78" ry="11" fill="#0b0830" fill-opacity="0.5" filter="url(#b6)"/><g transform="translate(${x} ${y}) scale(${{ boomer: 0.64, breeze: 0.64 }[id] ?? 0.68})">${hero(id, { w: 9, face: HERO_MOOD[id], fine: true, key: "ac" })}</g>${sparks([[44, 52, 14], [214, id === "shepherd" ? 60 : 204, 12]])}`);
 };
-const ACHIEVEMENTS = { WIN_RUN: winRun(), WIN_HARD: winHard(), UNLOCK_SHEPHERD: unlock("shepherd"), UNLOCK_CUE: unlock("cue"), UNLOCK_PALE: unlock("pale") };
+const ACHIEVEMENTS = { WIN_RUN: winRun(), WIN_HARD: winHard(), UNLOCK_SHEPHERD: unlock("shepherd"), UNLOCK_CUE: unlock("cue"), UNLOCK_PALE: unlock("pale"), UNLOCK_FROST: unlock("frost"), UNLOCK_BOOMER: unlock("boomer"), UNLOCK_BREEZE: unlock("breeze") };
 
 /* ───────────── 굽기 ───────────── */
 const jobs = [

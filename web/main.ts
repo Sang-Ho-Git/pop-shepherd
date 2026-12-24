@@ -1680,9 +1680,12 @@ function handleEvents(game: Game): void {
       case "gust": {
         const mid = Math.atan2(e.dy, e.dx);
         const half = (e.coneDeg * Math.PI) / 180;
-        for (let k = 0; k < 9; k++) {
-          const a = mid - half + (half * 2 * k) / 8;
-          fx.push({ kind: "line", x: e.x + Math.cos(a) * 30, y: e.y + Math.sin(a) * 30, x2: e.x + Math.cos(a) * e.range * 0.85, y2: e.y + Math.sin(a) * e.range * 0.85, t: 0, life: 0.22, color: "#d9fbff", radius: 3 });
+        fx.push({ kind: "gust", x: e.x, y: e.y, t: 0, life: 0.42, color: "#e2d4ff", radius: e.range, ang: mid, half });
+        // 바람에 실려 가는 잎과 반짝이
+        for (let k = 0; k < 7; k++) {
+          const a = mid - half * 0.8 + (half * 1.6 * k) / 6;
+          const sp = e.range * (1.4 + (k % 3) * 0.35);
+          fx.push({ kind: k % 2 ? "star" : "spark", x: e.x + Math.cos(a) * 26, y: e.y + Math.sin(a) * 26, t: 0, life: 0.5, color: k % 2 ? "#e2d4ff" : "#d2f060", radius: k % 2 ? 6 : 4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp });
         }
         break;
       }
