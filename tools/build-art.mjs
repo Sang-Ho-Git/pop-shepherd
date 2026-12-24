@@ -1003,7 +1003,7 @@ function keyartSvg() {
   );
 }
 
-/* ───────────── 아이콘 시트 (8×4칸, 한 칸 96px) ─────────────
+/* ───────────── 아이콘 시트 (8×8칸, 한 칸 96px) ─────────────
  * HUD에서는 20px로 보이므로 한 칸에 물체 하나, 굵은 외곽선. 바탕 모양과 색이 종류다:
  * 무기 = 파란 둥근 네모, 패시브 = 분홍 동그라미, 도전 카드 = 주황 팔각, 그 밖(회복·골드·강화 갈래) = 청록 동그라미.
  * 차례는 web/art.ts의 ICONS와 맞물린다. 물체는 가운데 (0, 0), ±46 안에 그린다. */
@@ -1012,6 +1012,11 @@ const ICON_ORDER = [
   "reflect_wall", "shockwave", "whirlwind", "chain_amp", "prism_lens", "shepherd_bell", "centrifuge", "mirror_shard",
   "thick_fleece", "elasticity", "rainbow_ink", "guiding_star", "swift_hooves", "mixing_palette", "tough", "spicy",
   "heal", "gold", "vigor", "surge", "boon", "own", "power", "aim",
+  // 영구 강화 항목 (data/meta_tree.json의 id). 여기 없는 것은 위의 그림을 같이 쓴다 (web/main.ts의 NODE_ICON)
+  "fleece", "lick", "second_chance", "strength", "focus", "shock", "reach", "first_move",
+  "chalk", "boots", "quick_rack", "keen_eye", "thrift", "crook", "clover", "haggle",
+  "regular", "sh_hoof", "sh_dog", "sh_pen", "cue_rail", "cue_english", "cue_break", "olly_rope",
+  "olly_boots", "olly_saddle", "pale_splash", "pale_rainbow", "pale_brush",
 ];
 function iconsSvg() {
   const w = 6.5;
@@ -1054,8 +1059,32 @@ function iconsSvg() {
     boon: p("M0 -44Q4 -8 38 0Q4 8 0 44Q-4 8 -38 0Q-4 -8 0 -44Z", "url(#igd)") + p("M28 -40Q29 -29 40 -27Q29 -25 28 -14Q27 -25 16 -27Q27 -29 28 -40Z", "#fff", `stroke="${INK}" stroke-width="4" stroke-linejoin="round"`) + hi("M-5 -14Q-8 -6 -14 -4"),
     own: p("M-36 28L-42 -22L-18 -4L0 -36L18 -4L42 -22L36 28Q0 38 -36 28Z", "url(#igd)") + c(-41, -23, 5.5, "#ff5470", `stroke="${INK}" stroke-width="4"`) + c(0, -36, 5.5, "#7ee8ff", `stroke="${INK}" stroke-width="4"`) + c(41, -23, 5.5, "#3ddc84", `stroke="${INK}" stroke-width="4"`) + line("M-30 17Q0 25 30 17", 5, "#b8640a", 0.7) + hi("M-29 -5L-27 8"),
     power: p("M2 -43C6 -24 34 -14 34 12C34 30 20 41 0 41S-34 30 -34 12C-34 -2 -24 -10 -20 -22C-14 -18 -10 -14 -9 -8C-2 -16 4 -28 2 -43Z", "url(#ior)") + p("M2 -6C6 6 17 10 17 22C17 32 9 36 0 36S-17 32 -17 22C-17 12 -4 8 2 -6Z", "#fff0a0", ""),
+    lick: `<g transform="rotate(-38)">` + p("M-43 -15H43Q48 -15 48 0T43 15H-43Q-48 15 -48 0T-43 -15Z", "#ffd9a8") + p("M-16 -15H16V15H-16Z", "#fff3e0", `stroke="${INK}" stroke-width="4"`) + [-33, 33].map((x) => c(x, -5, 2.8, "#c98a52", "") + c(x, 5, 2.8, "#c98a52", "")).join("") + c(-6, 0, 2.8, "#e0a878", "") + c(6, 0, 2.8, "#e0a878", "") + `</g>`,
+    second_chance: p("M-15 2C-28 -12 -44 -12 -46 -26C-34 -24 -20 -24 -10 -14ZM15 2C28 -12 44 -12 46 -26C34 -24 20 -24 10 -14Z", "#fff") + p("M0 34C-36 10 -28 -16 -12 -16Q-3 -16 0 -8Q3 -16 12 -16C28 -16 36 10 0 34Z", "url(#ird)") + `<ellipse cx="0" cy="-33" rx="19" ry="6.500" fill="none" stroke="${INK}" stroke-width="15"/><ellipse cx="0" cy="-33" rx="19" ry="6.500" fill="none" stroke="#ffe14d" stroke-width="6"/>` + hi("M-18 2Q-18 -6 -11 -8"),
+    strength: `<g transform="rotate(-28)">` + tube("M-26 0H26", 9, "#e6e9ff") + p("M-32 -26H-18V26H-32ZM18 -26H32V26H18Z", "url(#ird)") + p("M-43 -16H-32V16H-43ZM32 -16H43V16H32Z", "url(#ist)") + hi("M-27 -18V10M23 -18V10", 4) + `</g>`,
+    focus: p("M-7 -44H7V-32H-7Z", "#ffd43b") + c(0, 5, 34, "url(#igd)") + c(0, 5, 24, "#fff", `stroke="${INK}" stroke-width="4"`) + line("M0 5V-9M0 5L10 11", 6, INK) + p("M0 5V-19A24 24 0 0 1 24 5Z", "#ff5470", `fill-opacity="0.55"`) + tube("M27 -23L32 -28", 5, "#ffd43b"),
+    reach: [0, 90, 180, 270].map((a) => `<g transform="rotate(${a})">` + p("M0 -45L17 -26H7V-14H-7V-26H-17Z", "url(#icy)") + `</g>`).join("") + c(0, 0, 11, "url(#igd)"),
+    first_move: tube("M-22 -38V42", 7, "#fff6e0") + p("M-20 -37C-4 -48 10 -26 36 -36V4C12 14 -2 -8 -20 4Z", "url(#ird)") + `<path d="${roundPoly(starPts(8, -16, 13, 0.52), 1)}" fill="#fff3b0"/>`,
+    chalk: p("M-32 -12L0 -28L32 -12V22L0 40L-32 22Z", "#2f7fe0") + p("M-32 -12L0 -28L32 -12L0 5Z", "#8ad0ff") + p("M0 5V40L32 22V-12Z", "#1f5cb8", "") + p("M-32 -12L0 -28L32 -12V22L0 40L-32 22Z", "none") + `<ellipse cx="0" cy="-12" rx="14" ry="7" fill="#2f7fe0"/>` + c(-28, -34, 4.5, "#bfe8ff", "") + c(26, -36, 6, "#bfe8ff", "") + c(8, -42, 4, "#bfe8ff", "") + hi("M-24 0V14", 5, 0.7),
+    quick_rack: line("M0 -36L36 30H-36Z", 9 + w * 1.8, INK) + p("M0 -36L36 30H-36Z", "#5a3a28", "") + [[0, -12, "#ff5470"], [-11, 7, "#ffd43b"], [11, 7, "#42a5ff"], [-20, 25, "#3ddc84"], [0, 25, "#fff"], [20, 25, "#ff5470"]].map(([x, y, k]) => c(x, y, 9.5, k, `stroke="${INK}" stroke-width="3.5"`)).join("") + line("M0 -36L36 30H-36Z", 8, "#f0b060"),
+    keen_eye: p("M-44 0Q0 -44 44 0Q0 44 -44 0Z", "#fff") + c(0, 0, 18, "#42a5ff") + c(0, 0, 8, INK, "") + c(-6, -7, 5.5, "#fff", "") + tube("M-30 -30L-23 -22M0 -42V-33M30 -30L23 -22", 4.5, "#ffe14d"),
+    thrift: p("M-20 24H-8V38H-20ZM12 24H24V38H12Z", "#e0489c") + p("M-34 4C-34 -20 -12 -28 6 -27C10 -34 20 -36 26 -34L25 -20C31 -14 34 -9 35 -4H43V13H33C28 24 14 29 0 29C-20 29 -34 20 -34 4Z", "url(#ipk)") + c(20, -6, 4.5, INK, "") + line("M-10 -18H8", 6, INK) + tube("M-34 0Q-44 -2 -42 -11", 4, "#ff86c8") + c(-2, -38, 9, "url(#igd)", `stroke="${INK}" stroke-width="4"`) + hi("M-25 4Q-24 -8 -16 -12", 5),
+    crook: tube("M-24 40L4 -20Q8 -30 18 -30H36", 12, "#fff") + line("M-24 40L4 -20Q8 -30 18 -30H36", 12, "#ff5470").replace("/>", ` stroke-dasharray="9 11"/>`).replace('stroke-linecap="round"', 'stroke-linecap="butt"') + c(30, 12, 9, "url(#igd)") + c(8, 28, 6.5, "url(#igd)") + c(-28, -22, 6.5, "url(#igd)"),
+    clover: tube("M2 6Q6 28 22 38", 6, "#2fa35e") + [0, 90, 180, 270].map((a) => `<g transform="translate(0 -4) rotate(${a})">` + p("M0 0C-26 -8 -22 -34 -9 -34Q-2 -34 0 -27Q2 -34 9 -34C22 -34 26 -8 0 0Z", "url(#igr)") + `</g>`).join("") + hi("M-12 -30Q-15 -26 -14 -20", 5),
+    haggle: line(arc(0, 0, 31, -150, 0) + arc(0, 0, 31, 30, 180), 10 + w * 1.8, INK) + p("M31 20L14 -2H46ZM-31 -20L-46 2H-14Z", "#7ee8ff") + line(arc(0, 0, 31, -150, 0) + arc(0, 0, 31, 30, 180), 10, "#7ee8ff") + c(0, 0, 15, "url(#igd)", `stroke="${INK}" stroke-width="4.5"`) + `<path d="${roundPoly(starPts(0, 1, 9.5, 0.52), 1)}" fill="#fffbd0"/>`,
+    regular: p("M-34 -6H34V38H-34Z", "#fff6e0") + p("M-6 10H22V38H-6Z", "#6a45ea", `stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"`) + p("M-26 10H-14V24H-26Z", "#7ee8ff", `stroke="${INK}" stroke-width="4"`) + p("M-32 -38H32L42 -10Q42 2 31.500 2T21 -8Q21 2 10.500 2T0 -8Q0 2 -10.500 2T-21 -8Q-21 2 -31.500 2T-42 -10Z", "#fff") + p("M-32 -38H-16L-21 -8Q-21 0 -31.500 0T-40 -10ZM0 -38H16L21 -8Q21 0 10.500 0T0 -8Z", "#ff5470", "") + p("M-32 -38H32L42 -10Q42 2 31.500 2T21 -8Q21 2 10.500 2T0 -8Q0 2 -10.500 2T-21 -8Q-21 2 -31.500 2T-42 -10Z", "none"),
+    sh_hoof: p("M-20 -40H8Q12 -40 12 -34V-10C28 -6 40 2 41 20V26H-26V-34Q-26 -40 -20 -40Z", "url(#ist)") + p("M-30 24H44V38H-30Z", "url(#igd)") + line("M-24 -22H11M-24 -6H14", 4.5, INK, 0.6) + c(28, 13, 4, "#fff", `stroke="${INK}" stroke-width="3"`) + hi("M-16 -32V14", 5),
+    sh_dog: tube("M-16 6Q-10 -24 12 -36M20 10Q20 -18 12 -36", 5, "#3ddc84") + p("M12 -36C16 -48 34 -48 44 -38C36 -26 20 -26 12 -36Z", "url(#igr)") + c(-18, 18, 20, "url(#ird)") + c(22, 22, 18, "url(#ird)") + hi(arc(-18, 18, 12, 190, 245)) + hi(arc(22, 22, 11, 190, 245)),
+    cue_english: c(0, 4, 26, "url(#iwh)") + c(7, 9, 7.5, "#ff5470", "") + hi(arc(0, 4, 17, 195, 245)) + line("M-40 14A42 42 0 0 1 24 -33", 8 + w * 1.7, INK) + p("M42 -24L18 -44L16 -18Z", "#ffd43b") + line("M-40 14A42 42 0 0 1 22 -32", 8, "#ffd43b"),
+    olly_boots: p("M-26 -40H8V-6C24 -4 40 4 40 22V30H-26Z", "url(#ior)") + p("M-31 26H44V39H-31Z", "#fff6e0") + p("M-31 -43H13V-29H-31Z", "#fff6e0") + `<path d="${roundPoly(starPts(-8, -6, 13, 0.52), 1)}" fill="#fff3b0"/>` + hi("M-19 -22V16", 5, 0.8),
+    olly_saddle: line("M-16 -20V-28Q-16 -40 0 -40T16 -28V-20", 7 + w * 1.8, INK) + line("M-16 -20V-28Q-16 -40 0 -40T16 -28V-20", 7, "#ffd43b") + p("M-32 -20H32Q37 -20 37 -14L40 30Q40 39 32 39H-32Q-40 39 -40 30L-37 -14Q-37 -20 -32 -20Z", "url(#ipu)") + p("M-37 -14Q-37 -20 -32 -20H32Q37 -20 37 -14L38 2Q0 18 -38 2Z", "#b8a0ff") + c(0, 10, 9, "url(#igd)", `stroke="${INK}" stroke-width="4.5"`) + hi("M-28 -11H-8", 5),
+    pale_splash: p("M-6 -30C2 -46 18 -38 16 -24C28 -34 44 -22 34 -8C46 -2 42 18 28 14C32 30 14 40 6 26C-2 42 -24 38 -20 20C-36 26 -46 8 -32 -2C-46 -14 -32 -34 -18 -24C-20 -32 -10 -40 -6 -30Z", "url(#ipk)") + c(-36, 32, 6, "#ff86c8") + c(38, 34, 5, "#ff86c8") + hi("M-20 -8Q-16 -18 -6 -18", 6),
+    pale_rainbow: line("M-34 26A34 34 0 0 1 34 26", 30 + w * 1.7, INK) + [[41, "#ff5470"], [33, "#ffd43b"], [25.5, "#3ddc84"]].map(([q, k]) => line(`M${-q} 26A${q} ${q} 0 0 1 ${q} 26`, 8.5, k).replace('stroke-linecap="round"', 'stroke-linecap="butt"')).join("") + p("M-46 34C-50 24 -40 16 -32 21C-28 12 -14 16 -15 26C-8 28 -10 38 -18 38H-38Q-44 38 -46 34ZM46 34C50 24 40 16 32 21C28 12 14 16 15 26C8 28 10 38 18 38H38Q44 38 46 34Z", "#fff"),
+    pale_brush: `<g transform="rotate(40)">` + tube("M0 4V42", 9, "#e8a860") + p("M-11 -8H11V8H-11Z", "url(#ist)") + p("M-13 -8C-20 -26 -4 -34 0 -48C6 -34 20 -26 13 -8Z", "#ff86c8") + `</g>` + tube("M-44 -8H-26M-40 10H-28", 5, "#7ee8ff"),
     aim: c(0, 0, 34, "#fff") + c(0, 0, 23, "#ff5470", "") + c(0, 0, 12, "#fff", "") + c(0, 0, 5.5, "#ff5470", "") + tube("M0 -44V-30M0 44V30M-44 0H-30M44 0H30", 5, "#ffd43b"),
   };
+  // 뜻이 같은 항목은 무기·패시브 그림을 청록 바탕에 다시 얹는다
+  Object.assign(ICON, { fleece: ICON.thick_fleece, shock: ICON.shockwave, boots: ICON.swift_hooves, sh_pen: ICON.hurdle, cue_rail: ICON.reflect_wall, cue_break: ICON.break_shot, olly_rope: ICON.herd_dog });
   const kind = (i) => (i < 11 ? "weapon" : i < 22 ? "passive" : i < 24 ? "dare" : "etc");
   const PLATE = {
     weapon: `<rect x="-44" y="-44" width="88" height="88" rx="22" fill="url(#pw)" stroke="${INK}" stroke-width="5"/><rect x="-39.500" y="-39.500" width="79" height="79" rx="18" fill="none" stroke="#8fd8ff" stroke-width="4"/>`,
@@ -1068,7 +1097,7 @@ function iconsSvg() {
   const g3 = (id, a, b, z) => lin(id, [[0, a], [0.5, b], [1, z]], 0.2, 0, 0.8, 1);
   return svg(
     768,
-    384,
+    768,
     `<defs>${g3("igd", "#fff6b0", "#ffd43b", "#e8940f")}${g3("ird", "#ff9aa8", "#ff4a68", "#c01f48")}${g3("ipk", "#ffd0ea", "#ff86c8", "#e0489c")}${g3("ibl", "#b0dcff", "#42a5ff", "#2068c8")}${g3("icy", "#e0fbff", "#7ee8ff", "#3a9fdc")}${g3("igr", "#b4ffd0", "#3ddc84", "#169a58")}${g3("ior", "#ffd89a", "#ff9d3c", "#d85a1c")}${g3("ipu", "#d0b8ff", "#8f6bff", "#5530c0")}${g3("ist", "#ffffff", "#c0c8e4", "#7f88b0")}${rad("iwh", [[0, "#ffffff"], [0.6, "#f6f2ff"], [1, "#b8b0e0"]], 0.38, 0.32, 0.78)}
       ${lin("pw", [[0, "#4a63d8"], [1, "#2b2f92"]])}${lin("pp", [[0, "#b0449c"], [1, "#6a2478"]])}${lin("pd", [[0, "#e0702c"], [1, "#94301c"]])}${lin("pe", [[0, "#2a9a94"], [1, "#1a5470"]])}
     </defs>${cells}`,
@@ -1096,7 +1125,7 @@ const ASSETS = [
   ]),
   ...["wool_giant", "rainbow_shepherd"].map((id) => [`boss-${id}`, foeSvg(id, 288, 80), 288, 288, 0.9]),
   ...["chief_jelly", "chameleon", "armored"].map((id) => [`elite-${id}`, foeSvg(id, 180, 50), 180, 180, 0.9]),
-  ["icons", iconsSvg(), 768, 384, 0.88],
+  ["icons", iconsSvg(), 768, 768, 0.86],
   // 게임에 넣지 않는 상점용 그림
   ["keyart", keyartSvg(), 1920, 1080, 0.92, "assets/store"],
 ];
