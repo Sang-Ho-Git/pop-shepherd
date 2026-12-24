@@ -23,6 +23,7 @@ import { carryOf, startStage } from "../src/sim/campaign.ts";
 import type { Carry } from "../src/sim/campaign.ts";
 import { makeWeapon, weaponLevel, MAX_LEVEL, BRANCH_LEVEL } from "../src/weapons/weapons.ts";
 import type { CharacterDef } from "../src/core/types.ts";
+import { PORTRAITS } from "./art.ts";
 import { computeView, drawBubble, drawMenuBackdrop, drawWorld, PALETTE, setColorAssist } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
@@ -728,6 +729,13 @@ function renderSelect(): void {
       const open = isCharacterUnlocked(save, id);
       const b = button("", () => startRun(id), open ? "char" : "char locked");
       const s = ch.stats;
+      if (PORTRAITS[id]) {
+        const pic = document.createElement("img");
+        pic.className = "portrait";
+        pic.src = PORTRAITS[id];
+        pic.alt = "";
+        b.append(pic);
+      }
       b.append(el("strong", "", `${open ? "" : "🔒 "}${CHAR_NAME[id] ?? id}`), el("span", "weapon", `전용 무기 · ${weaponName(ch.startWeapon)} (시작)`), el("span", "", CHAR_BLURB[id] ?? ""));
       // 얻을 수 있는 무기 풀: 슬롯 4칸에 이 6종 중에서 고른다
       if (ch.weaponPool) b.append(el("span", "pool", `무기 풀 · ${ch.weaponPool.filter((w) => w !== ch.startWeapon).map((w) => `${isWeaponUnlocked(save, w) ? "" : "🔒"}${weaponName(w)}`).join(" · ")}`));

@@ -29,8 +29,6 @@ const FENCE = "#ff6fb5";
 const FENCE_LIGHT = "#ffc2e2";
 const FENCE_DARK = "#a8327c";
 const INK = "#170f3a";
-/** 캐릭터마다 방울 모자 색 */
-const HERO_TINT: Record<string, string> = { shepherd: "#7ee8ff", cue: "#3ddc84", olly: "#ffb347", pale: "#ff7ac3" };
 
 /** 두 색을 섞는다 (#rrggbb, k=0이면 a, 1이면 b) */
 function mix(a: string, b: string, k: number): string {
@@ -571,6 +569,52 @@ function sprite(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, x: 
   ctx.drawImage(img, x - w * ax, y - h * ay, w, h);
 }
 
+/** 주인공 그림(web/art/hero-*.webp)의 폭, 몸 가운데, 몸 반지름 (tools/build-art.mjs의 heroSvg와 맞물린다) */
+const HERO_ART = { w: 176, cx: 88, cy: 103, r: 56 };
+/** 마지막으로 본 쪽 (위아래로만 볼 때 좌우가 깜빡이며 바뀌지 않게 기억한다) */
+let heroSide = 1;
+/**
+ * 주인공: 몸·모자·소품은 그림 한 장(왼쪽을 보면 좌우로 뒤집는다), 눈·입·볼은 바라보는 쪽으로 쏠리게 여기서 그린다.
+ * 몸 반지름이 충돌 반지름(r)과 같다. 통통 튀는 흔들림은 발을 붙인 채 위아래로 늘었다 줄었다 한다.
+ */
+function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, r: number, faceX: number, faceY: number, time: number): void {
+  const art = ART.heroes[id] ?? ART.heroes.shepherd;
+  if (!ready(art)) return;
+  if (Math.abs(faceX) > 0.2) heroSide = faceX > 0 ? 1 : -1;
+  const bob = Math.sin(time * 7) * 0.035;
+  ctx.save();
+  ctx.translate(x, y + r);
+  ctx.scale((1 - bob) * heroSide, 1 + bob);
+  sprite(ctx, art, 0, -r, (r * HERO_ART.w) / HERO_ART.r, HERO_ART.cx / HERO_ART.w, HERO_ART.cy / HERO_ART.w);
+  // 얼굴 (그림과 같이 뒤집히므로 가로 방향은 늘 앞쪽이 +)
+  const fx = Math.abs(faceX) * r * 0.16;
+  const fy = -r + r * (0.08 + faceY * 0.07);
+  const gap = r * (0.33 - 0.05 * Math.abs(faceX));
+  ctx.fillStyle = "rgba(255,122,158,0.5)";
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(fx + s * gap * 1.75, fy + r * 0.27, r * 0.14, r * 0.09, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (const s of [-1, 1]) {
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.ellipse(fx + s * gap, fy, r * 0.155, r * 0.225, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(fx + s * gap + r * (0.045 * Math.abs(faceX) - 0.02), fy + r * (faceY * 0.07 - 0.07), r * 0.07, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = Math.max(1, r * 0.07);
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(fx, fy + r * 0.24, r * 0.1, Math.PI * 0.15, Math.PI * 0.85);
+  ctx.stroke();
+  ctx.restore();
+}
+
 /**
  * 메뉴 배경: 방울 나라의 밤 그림(web/art/menu.webp)을 화면에 꽉 차게 깔고, 반짝이는 별만 매 프레임 그린다.
  */
@@ -1027,6 +1071,14 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
         ctx.fill();
       }
     }
+  }
+  if (!(p.iframes > 0 && Math.floor(time * 20) % 2 === 0)) {
+    groundShadow(ctx, px, py + pr * 0.98, pr * 0.95, pr * 0.3);
+    drawHero(ctx, p.charId, px, py, pr, p.faceX, p.faceY, time);
+  }
+  // 손에 든 공: 소품에 가려지지 않게 주인공 위에 그린다
+  if (aim && g.ball) {
+    const ang = Math.atan2(aim.y - p.y, aim.x - p.x);
     const hx = px + Math.cos(ang) * (pr + 12 * v.scale);
     const hy = py + Math.sin(ang) * (pr + 12 * v.scale);
     const hr = RULES.ball.radius * v.scale * (g.ball.cd > 0 ? 0.7 : 1);
@@ -1039,52 +1091,6 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.lineWidth = 2 * v.scale;
       ctx.stroke();
       glyph(ctx, g.ball.current, hx, hy, hr);
-    }
-  }
-  if (!(p.iframes > 0 && Math.floor(time * 20) % 2 === 0)) {
-    // 방울 친구: 크림색 몸 + 캐릭터 색 방울 모자 + 바라보는 쪽으로 쏠린 두 눈
-    const tint = HERO_TINT[p.charId] ?? "#7ee8ff";
-    const bob = Math.sin(time * 7) * pr * 0.04;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2.5 * v.scale;
-    ctx.fillStyle = tint;
-    ctx.beginPath();
-    ctx.arc(px, py - pr * 0.98 + bob, pr * 0.36, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    const body = ctx.createRadialGradient(px - pr * 0.35, py - pr * 0.4, pr * 0.1, px, py, pr * 1.05);
-    body.addColorStop(0, "#ffffff");
-    body.addColorStop(0.6, "#fff3d6");
-    body.addColorStop(1, "#e8cfa0");
-    ctx.fillStyle = body;
-    ctx.beginPath();
-    ctx.arc(px, py, pr, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    // 모자 띠
-    ctx.strokeStyle = tint;
-    ctx.lineWidth = pr * 0.2;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.arc(px, py, pr * 0.8, Math.PI * 1.22, Math.PI * 1.78);
-    ctx.stroke();
-    // 눈: 바라보는 방향으로 쏠린다
-    const fx0 = px + p.faceX * pr * 0.26;
-    const fy0 = py + p.faceY * pr * 0.26 + pr * 0.05;
-    for (const sgn of [-1, 1]) {
-      const ex = fx0 - p.faceY * sgn * pr * 0.34;
-      const ey = fy0 + p.faceX * sgn * pr * 0.34;
-      ctx.fillStyle = "#ffffff";
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = Math.max(1, 1.2 * v.scale);
-      ctx.beginPath();
-      ctx.arc(ex, ey, pr * 0.24, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = INK;
-      ctx.beginPath();
-      ctx.arc(ex + p.faceX * pr * 0.09, ey + p.faceY * pr * 0.09, pr * 0.13, 0, Math.PI * 2);
-      ctx.fill();
     }
   }
 

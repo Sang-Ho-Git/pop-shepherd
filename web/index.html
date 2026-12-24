@@ -96,6 +96,9 @@
   .card span, .char span, .node span { font-size: 14px; color: var(--mute); white-space: pre-line; }
   .tag { font-family: var(--display); color: var(--sky) !important; letter-spacing: 0.05em; font-size: 13px !important; }
   .price { color: var(--gold) !important; font-family: var(--display); font-size: 16px !important; margin-top: auto; }
+  .char .portrait { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; box-shadow: 0 0 0 3px var(--ink); margin-bottom: 4px; }
+  @media (max-width: 560px) { .char .portrait { max-width: 210px; align-self: center; } }
+  .char.locked .portrait { filter: brightness(0.35) saturate(0.5); }
   .char .weapon { color: var(--gold) !important; }
   .char .pool { color: var(--sky, #7ee8ff) !important; font-size: 12px; }
   .char .stats { font-variant-numeric: tabular-nums; }

@@ -10,7 +10,15 @@ import coin from "./art/coin.webp";
 import floor1 from "./art/floor1.webp";
 import floor2 from "./art/floor2.webp";
 import floor3 from "./art/floor3.webp";
+import heroShepherd from "./art/hero-shepherd.webp";
+import heroCue from "./art/hero-cue.webp";
+import heroOlly from "./art/hero-olly.webp";
+import heroPale from "./art/hero-pale.webp";
 import menu from "./art/menu.webp";
+import portraitShepherd from "./art/portrait-shepherd.webp";
+import portraitCue from "./art/portrait-cue.webp";
+import portraitOlly from "./art/portrait-olly.webp";
+import portraitPale from "./art/portrait-pale.webp";
 import post from "./art/post.webp";
 import shadow from "./art/shadow.webp";
 
@@ -32,8 +40,13 @@ export const ART = {
   chest: load(chest),
   chestBoss: load(chestBoss),
   post: load(post),
+  /** 판 안 주인공 (얼굴은 비어 있다: render.ts가 바라보는 쪽으로 그린다) */
+  heroes: { shepherd: load(heroShepherd), cue: load(heroCue), olly: load(heroOlly), pale: load(heroPale) } as Record<string, HTMLImageElement | null>,
   shadow: load(shadow),
 };
+
+/** 캐릭터 선택 화면 초상 (주소: <img>에 바로 쓴다) */
+export const PORTRAITS: Record<string, string> = { shepherd: portraitShepherd, cue: portraitCue, olly: portraitOlly, pale: portraitPale };
 
 /** 그림이 다 읽혔는가 (읽히기 전 한두 프레임은 그리지 않는다) */
 export function ready(img: HTMLImageElement | null | undefined): img is HTMLImageElement {
