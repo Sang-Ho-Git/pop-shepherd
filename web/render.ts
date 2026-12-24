@@ -132,7 +132,7 @@ function glyph(ctx: CanvasRenderingContext2D, color: Color, x: number, y: number
 
 /**
  * 방울 그림을 색·크기마다 한 번 그려 두고 복사해 쓴다 (적 수백 마리에 매 프레임 그라데이션을 만들지 않게).
- * face: 눈이 있는 적 방울 / 없으면 내 색 공 (흰 테, 표식이 가운데).
+ * face: 눈이 있는 적 방울 / 없으면 내 색 공 (흰 테, 표식이 가운데) / "plain"은 눈도 표식도 없는 몸 (보스·엘리트: 장식 그림과 표식을 위에 얹는다).
  */
 const spriteCache = new Map<string, { canvas: HTMLCanvasElement; r: number }>();
 
@@ -144,10 +144,10 @@ export function setColorAssist(on: boolean): void {
   Object.assign(PALETTE, PALETTE_DEFAULT, on ? PALETTE_CVD : {});
   spriteCache.clear();
 }
-function bubbleSprite(color: Color, rPx: number, face: boolean): { canvas: HTMLCanvasElement; r: number } | null {
+function bubbleSprite(color: Color, rPx: number, face: boolean | "plain"): { canvas: HTMLCanvasElement; r: number } | null {
   if (typeof document === "undefined") return null;
   const r = Math.max(3, Math.round(rPx));
-  const key = `${color}|${r}|${face ? 1 : 0}`;
+  const key = `${color}|${r}|${face}`;
   const hit = spriteCache.get(key);
   if (hit) return hit;
   if (spriteCache.size > 200) spriteCache.clear();
@@ -192,7 +192,9 @@ function bubbleSprite(color: Color, rPx: number, face: boolean): { canvas: HTMLC
   x.beginPath();
   x.arc(m + Math.cos(Math.PI * 1.5) * r * 0.76, m + Math.sin(Math.PI * 1.5) * r * 0.76, Math.max(0.8, r * 0.07), 0, Math.PI * 2);
   x.fill();
-  if (face && r >= 6) {
+  if (face === "plain") {
+    // 얼굴은 장식 그림에 있다
+  } else if (face && r >= 6) {
     // 눈 둘: 흰자 + 남색 눈동자
     for (const sgn of [-1, 1]) {
       const ex = m + sgn * r * 0.33;
@@ -217,7 +219,7 @@ function bubbleSprite(color: Color, rPx: number, face: boolean): { canvas: HTMLC
 }
 
 /** 방울 하나를 화면에 그린다 (sx, sy: 가로·세로 늘림. 말랑하게 출렁이는 데 쓴다) */
-export function drawBubble(ctx: CanvasRenderingContext2D, color: Color, x: number, y: number, r: number, face = true, sx = 1, sy = 1): boolean {
+export function drawBubble(ctx: CanvasRenderingContext2D, color: Color, x: number, y: number, r: number, face: boolean | "plain" = true, sx = 1, sy = 1): boolean {
   const sp = bubbleSprite(color, r, face);
   if (!sp) return false;
   const half = (sp.canvas.width / 2) * (r / sp.r);
@@ -293,6 +295,13 @@ function drawChainHints(ctx: CanvasRenderingContext2D, g: Game, v: View, time: n
   }
 }
 
+/**
+ * 보스·엘리트 장식 그림(web/art/boss-*, elite-*)의 몸 반지름과 몸 가운데(폭에 대한 비율). tools/build-art.mjs의 foeSvg와 맞물린다.
+ */
+const FOE_ART = { r: 80 / 288, cx: 0.5, cy: 0.56 };
+/** 색 표식(동그라미·네모·세모·마름모)을 놓는 높이와 크기 (몸 반지름에 대한 비율). 콧수염 있는 대왕은 더 아래 작게 */
+const FOE_MARK: Record<string, [number, number]> = { rainbow_shepherd: [0.62, 0.55] };
+
 function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: number): void {
   const [x, y] = toScreen(v, e.x, e.y);
   const r = e.radius * v.scale;
@@ -340,11 +349,21 @@ function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: numbe
   }
   // 방울 몸: 말랑하게 출렁인다 (날아가는 중에는 그대로)
   const wob = e.state === "launched" ? 0 : 0.05 * Math.sin(time * 5 + e.id * 1.7);
-  const drawn = drawBubble(ctx, e.color, x, y, r, true, 1 + wob, 1 - wob);
+  const art = ART.foes[e.kind];
+  const dressed = ready(art);
+  const drawn = drawBubble(ctx, e.color, x, y, r, dressed ? "plain" : true, 1 + wob, 1 - wob);
   if (!drawn) {
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
+  }
+  if (dressed) {
+    // 보스·엘리트: 금테 → 색 표식 → 장식 그림 순서 (왕관·솜사탕이 금테 위로 올라온다). 체력 막대와 보호막은 아래에서 그린다
+    drawRankRing(ctx, v, e, x, y, r);
+    const [my, ms] = FOE_MARK[e.kind] ?? [0.48, 0.72];
+    glyph(ctx, e.color, x, y + r * my, r * ms);
+    const w = r / FOE_ART.r;
+    ctx.drawImage(art, x - w * FOE_ART.cx * (1 + wob), y - w * FOE_ART.cy * (1 - wob), w * (1 + wob), w * (1 - wob));
   }
   ctx.strokeStyle = INK;
   ctx.lineWidth = Math.max(1, 2 * v.scale);
@@ -400,11 +419,9 @@ function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: numbe
   }
   if (e.rank !== "normal") {
     // 엘리트·보스: 금테와 체력 막대
-    ctx.strokeStyle = e.rank === "boss" ? "#ffcf5a" : "#f1e3b5";
-    ctx.lineWidth = Math.max(2, (e.rank === "boss" ? 5 : 3) * v.scale);
-    ctx.beginPath();
-    ctx.arc(x, y, r + 3 * v.scale, 0, Math.PI * 2);
-    ctx.stroke();
+    if (!dressed) drawRankRing(ctx, v, e, x, y, r);
+    // 장식(왕관·모자·솜사탕)이 머리 위로 올라온 만큼 약점 표식과 체력 막대를 올린다
+    const lift = !dressed ? 0 : (e.rank === "boss" ? 20 : 7) * v.scale;
     const b = e.boss;
     if (b && b.shield > 0) {
       // 보호막: 무지개 띠 + 남은 쿠션 수만큼 점
@@ -442,7 +459,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: numbe
       }
     } else if (b && b.weak) {
       // 약점 색: 머리 위 공 표식 (그 색 공을 맞히면 큰 피해). 깜빡이는 테로 눈에 띄게
-      const wy = y - r - (e.rank === "elite" ? 26 : 22) * v.scale;
+      const wy = y - r - (e.rank === "elite" ? 26 : 22) * v.scale - lift;
       const wr = Math.max(7, (e.rank === "boss" ? 13 : 10) * v.scale);
       ctx.fillStyle = PALETTE[b.weak];
       ctx.beginPath();
@@ -462,11 +479,20 @@ function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: numbe
     if (e.rank === "elite") {
       const w = r * 2;
       ctx.fillStyle = "rgba(0,0,0,0.55)";
-      ctx.fillRect(x - w / 2, y - r - 12 * v.scale, w, 5 * v.scale);
+      ctx.fillRect(x - w / 2, y - r - 12 * v.scale - lift, w, 5 * v.scale);
       ctx.fillStyle = "#f1e3b5";
-      ctx.fillRect(x - w / 2, y - r - 12 * v.scale, (w * Math.max(0, e.hp)) / e.maxHp, 5 * v.scale);
+      ctx.fillRect(x - w / 2, y - r - 12 * v.scale - lift, (w * Math.max(0, e.hp)) / e.maxHp, 5 * v.scale);
     }
   }
+}
+
+/** 엘리트·보스의 금테 */
+function drawRankRing(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, y: number, r: number): void {
+  ctx.strokeStyle = e.rank === "boss" ? "#ffcf5a" : "#f1e3b5";
+  ctx.lineWidth = Math.max(2, (e.rank === "boss" ? 5 : 3) * v.scale);
+  ctx.beginPath();
+  ctx.arc(x, y, r + 3 * v.scale, 0, Math.PI * 2);
+  ctx.stroke();
 }
 
 /** 보스·엘리트 공격 예고: 바닥 빨간 영역이 차오른다 (가득 차면 판정). 탄은 솜사탕 뭉치 */

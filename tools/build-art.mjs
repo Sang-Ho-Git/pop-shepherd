@@ -790,6 +790,86 @@ function portraitSvg(id) {
   );
 }
 
+/* ───────────── 보스와 엘리트의 장식 ─────────────
+ * 몸 색은 게임 규칙이라 그림에 넣지 않는다: 색 몸통과 색 표식은 render.ts가 PALETTE로 칠하고, 여기서는 그 위에 얹는
+ * 색 중립(흰색·금색·강철색·보라 천) 장식과 얼굴만 그린다. 몸 반지름을 100으로 놓고 (0, 0) 둘레에 그린다.
+ * 표식 자리(가운데 아래, y 20~70)와 몸통 아래쪽은 비워 둔다. */
+function foe(id, w) {
+  const ink = `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+  const line = (d, sw = w, c = INK, op = 1) => `<path d="${d}" fill="none" stroke="${c}" stroke-opacity="${op}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const defs = `<defs>
+    ${lin("gd", [[0, "#fff6b0"], [0.45, "#ffd43b"], [1, "#d9820f"]], 0.2, 0, 0.8, 1)}
+    ${lin("st", [[0, "#f6f8ff"], [0.4, "#b9c0dc"], [0.75, "#7f86ac"], [1, "#565c86"]], 0.2, 0, 0.75, 1)}
+    ${rad("wh", [[0, "#ffffff"], [0.6, "#fbf3ff"], [1, "#cdbce8"]], 0.38, 0.32, 0.78)}
+    ${lin("nv", [[0, "#6a5fd0"], [0.5, "#3f3698"], [1, "#251c68"]], 0.25, 0, 0.7, 1)}
+  </defs>`;
+  // 흰자 있는 눈 (적 방울 무리와 같은 눈)
+  const eye = (x, y, rx, ry, px, py, q) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#fff" ${ink}/><circle cx="${x + px}" cy="${y + py}" r="${q}" fill="${INK}"/><circle cx="${n1(x + px - q * 0.32)}" cy="${n1(y + py - q * 0.35)}" r="${n1(q * 0.32)}" fill="#fff"/>`;
+  // 겹친 동그라미 덩어리: 외곽선 한 겹 + 그늘 + 밝은 알
+  const fluff = (list) => `<g fill="${INK}" stroke="${INK}" stroke-width="${w * 2}">${list.map(([x, y, q]) => `<circle cx="${x}" cy="${y}" r="${q}"/>`).join("")}</g><g fill="#c3aee0">${list.map(([x, y, q]) => `<circle cx="${x}" cy="${y}" r="${q}"/>`).join("")}</g><g fill="#fff4fb">${list.map(([x, y, q]) => `<circle cx="${n1(x - q * 0.08)}" cy="${n1(y - q * 0.12)}" r="${n1(q * 0.86)}"/>`).join("")}</g>`;
+  if (id === "wool_giant") {
+    // 솜사탕 거인: 온몸을 둘러싼 뭉게뭉게 솜사탕 갈기(연분홍·연하늘), 비스듬히 꽂힌 막대, 심통 난 눈. 앞은 터서 몸 색이 보인다
+    const ring = [];
+    for (let k = 0; k < 15; k++) {
+      const a = 124 + k * 20.86;
+      const [x, y] = polar(0, 0, 109 + (k % 2) * 3, a);
+      ring.push([n1(x), n1(y), k % 2 ? 22 : 26]);
+    }
+    const top = [[-50, -76, 30], [48, -78, 31], [-2, -88, 36], [-30, -118, 27], [32, -118, 25]];
+    const pink = (l, f) => l.filter((_, k) => k % 2 === f);
+    const all = [...ring, ...top];
+    return `${defs}<path d="M34 -112L74 -166" stroke="${INK}" stroke-width="${14 + w * 2}" stroke-linecap="round"/><path d="M34 -112L74 -166" stroke="#fff6e0" stroke-width="14" stroke-linecap="round"/><path d="M34 -112L74 -166" stroke="#c9a7e6" stroke-width="14" stroke-dasharray="7 13"/>
+      ${fluff(all)}
+      <g fill="#ffd0e8" fill-opacity="0.75">${pink(all, 0).map(([x, y, q]) => `<circle cx="${n1(x + q * 0.1)}" cy="${n1(y + q * 0.14)}" r="${n1(q * 0.6)}"/>`).join("")}</g><g fill="#cfe4ff" fill-opacity="0.8">${pink(all, 1).map(([x, y, q]) => `<circle cx="${n1(x + q * 0.1)}" cy="${n1(y + q * 0.14)}" r="${n1(q * 0.6)}"/>`).join("")}</g>
+      <g>${all.filter(([, y]) => y < 40).map(([x, y, q]) => line(arc(x, y, n1(q * 0.6), 190, 265), 6, "#ffffff", 0.95)).join("")}</g>
+      ${line("M-14 -86C-14 -104 14 -104 14 -86C14 -72 -4 -72 -4 -84M-62 -70C-62 -84 -40 -84 -40 -70M42 -76C42 -90 64 -90 64 -76", 5, "#b48ad0", 0.7)}
+      ${eye(-34, -10, 23, 24, 6, 5, 11)}${eye(34, -10, 23, 24, -6, 5, 11)}
+      <path d="M-66 -36Q-40 -42 -10 -18L-14 -8Q-38 -28 -62 -22Z" fill="#fff4fb" ${ink}/><path d="M66 -36Q40 -42 10 -18L14 -8Q38 -28 62 -22Z" fill="#fff4fb" ${ink}/>`;
+  }
+  if (id === "rainbow_shepherd") {
+    // 무지개 대왕: 네 색 보석 왕관, 흰 털깃, 말려 올라간 콧수염
+    const gem = (x, y, c, q = 9) => `<circle cx="${x}" cy="${y}" r="${q}" fill="${c}" stroke="${INK}" stroke-width="${w * 0.6}"/><circle cx="${n1(x - q * 0.3)}" cy="${n1(y - q * 0.35)}" r="${n1(q * 0.3)}" fill="#fff"/>`;
+    const fur = "M-103 22C-116 44 -108 74 -88 84C-78 104 -50 112 -36 104C-18 116 18 116 36 104C50 112 78 104 88 84C108 74 116 44 103 22C96 60 60 82 0 82C-60 82 -96 60 -103 22Z";
+    return `${defs}<path d="${fur}" fill="url(#wh)" ${ink}/>
+      <g fill="${INK}">${[[-92, 58], [-66, 88], [-28, 97], [12, 97], [50, 93], [84, 70]].map(([x, y]) => `<path d="M${x} ${y - 7}q5 6 0 13q-5 -7 0 -13Z"/>`).join("")}</g>
+      <path d="M-24 82L0 90L24 82L18 110L0 100L-18 110Z" fill="url(#gd)" ${ink}/>
+      <path d="M-74 -56L-94 -114L-50 -91L-34 -131L0 -97L34 -131L50 -91L94 -114L74 -56Q0 -34 -74 -56Z" fill="url(#gd)" ${ink}/>
+      <path d="M-74 -56Q0 -34 74 -56L79 -76Q0 -54 -79 -76Z" fill="#fff0a0" stroke="${INK}" stroke-width="${w * 0.7}" stroke-linejoin="round"/>
+      ${gem(-94, -114, "#ff5470", 11)}${gem(-34, -131, "#ffffff", 12)}${gem(34, -131, "#ffffff", 12)}${gem(94, -114, "#3ddc84", 11)}
+      ${gem(-48, -61, "#42a5ff", 8)}${gem(0, -55, "#ff6fb5", 10)}${gem(48, -61, "#3ddc84", 8)}
+      ${line("M-78 -96L-71 -76M-30 -112L-22 -92", 6, "#ffffff", 0.8)}
+      ${eye(-34, -10, 21, 25, 5, 4, 11)}${eye(34, -10, 21, 25, -5, 4, 11)}${line("M-60 -40Q-38 -46 -14 -28M60 -40Q38 -46 14 -28", w * 1.2)}
+      <path d="M0 22C-10 10 -32 14 -42 24C-52 34 -66 30 -68 16C-80 34 -62 50 -42 44C-24 42 -8 36 0 28C8 36 24 42 42 44C62 50 80 34 68 16C66 30 52 34 42 24C32 14 10 10 0 22Z" fill="url(#wh)" ${ink}/>`;
+  }
+  if (id === "chief_jelly") {
+    // 대장 방울: 정모와 금 휘장, 엄한 눈썹
+    return `${defs}
+      <path d="M-86 -62C-122 -92 -96 -130 -52 -132Q0 -150 52 -132C96 -130 122 -92 86 -62Z" fill="url(#nv)" ${ink}/>${line("M-92 -92Q-84 -114 -56 -119", 9, "#ffffff", 0.75)}
+      <path d="M-86 -66Q0 -92 86 -66L88 -42Q0 -68 -88 -42Z" fill="url(#gd)" ${ink}/>
+      <path d="M-84 -44Q0 -70 84 -44Q74 -18 50 -30Q0 -46 -50 -30Q-74 -18 -84 -44Z" fill="#251c68" ${ink}/>${line("M-52 -44Q0 -58 40 -47", 6, "#ffffff", 0.55)}
+      <path d="${roundPoly(starPts(0, -96, 27, 0.52), 4)}" fill="url(#gd)" ${ink}/>
+      ${eye(-34, -2, 20, 22, 5, 4, 11)}${eye(34, -2, 20, 22, -5, 4, 11)}${line("M-58 -26L-16 -16M58 -26L16 -16", w * 1.35)}`;
+  }
+  if (id === "chameleon") {
+    // 변덕 방울: 툭 튀어나온 짝짝이 눈(서로 딴 데를 본다), 돌돌 말린 볏, 뺨의 소용돌이
+    const ball = (x, y, q, px, py) => `<circle cx="${x}" cy="${y}" r="${q}" fill="url(#wh)" ${ink}/><circle cx="${x + px}" cy="${y + py}" r="${n1(q * 0.42)}" fill="${INK}"/><circle cx="${n1(x + px - q * 0.14)}" cy="${n1(y + py - q * 0.15)}" r="${n1(q * 0.14)}" fill="#fff"/><path d="M${x - q} ${y - 3}A${q} ${q} 0 0 1 ${x + q} ${y - 3}Q${x} ${y - q * 0.62} ${x - q} ${y - 3}Z" fill="#8f80e0" ${ink}/>`;
+    const curl = "M0 -78C-6 -112 14 -142 42 -134C64 -126 60 -98 40 -98C26 -98 24 -114 36 -116";
+    return `${defs}${line(curl, 22 + w * 2)}${line(curl, 22, "#e8dcff")}${line(curl, 22, "#8f80e0").replace("/>", ` stroke-dasharray="11 20"/>`).replaceAll('stroke-linecap="round"', 'stroke-linecap="butt"')}
+      ${ball(-54, -40, 41, -10, 8)}${ball(56, -36, 35, 9, -2)}
+      ${line("M-78 38C-88 30 -76 18 -66 26C-58 36 -72 50 -84 44M78 38C88 30 76 18 66 26C58 36 72 50 84 44", 7, "#ffffff", 0.85)}${line("M-14 4Q-8 10 -2 4M6 4Q12 10 18 4", 6)}`;
+  }
+  // 갑옷 방울: 강철 투구. 앞이 트여 몸 색이 보이고, 가운데 볏과 양 볼 가리개
+  return `${defs}<path d="M-10 -96C-30 -142 6 -166 46 -152C30 -146 28 -140 32 -132C52 -134 62 -124 64 -112C40 -118 22 -112 14 -92Z" fill="url(#wh)" ${ink}/>
+    <path d="M-106 34C-116 -62 -66 -112 0 -112C66 -112 116 -62 106 34C104 62 90 78 74 84Q66 58 70 34L74 12Q40 24 14 14L0 30L-14 14Q-40 24 -74 12L-70 34Q-66 58 -74 84C-90 78 -104 62 -106 34Z" fill="url(#st)" ${ink}/>
+    <path d="M-12 -110H12L10 12L0 26L-10 12Z" fill="url(#gd)" stroke="${INK}" stroke-width="${w * 0.75}" stroke-linejoin="round"/>
+    <path d="M-80 -30Q-46 -44 -20 -22Q-18 4 -30 4Q-60 8 -78 -2Z" fill="${INK}"/><path d="M80 -30Q46 -44 20 -22Q18 4 30 4Q60 8 78 -2Z" fill="${INK}"/>
+    <ellipse cx="-46" cy="-13" rx="13" ry="11" fill="#fff3a0"/><ellipse cx="46" cy="-13" rx="13" ry="11" fill="#fff3a0"/><circle cx="-42" cy="-12" r="6" fill="${INK}"/><circle cx="42" cy="-12" r="6" fill="${INK}"/>
+    ${line("M-86 -48Q-70 -88 -36 -98", 9, "#ffffff", 0.9)}${line("M94 -20Q100 14 94 44", 6, "#e6e9ff", 0.55)}
+    ${[[-90, 14], [-86, 52], [90, 14], [86, 52], [-60, -70], [60, -70]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6.500" fill="#f4f6ff" stroke="${INK}" stroke-width="${w * 0.45}"/>`).join("")}`;
+}
+/** 보스 288×288·몸 반지름 80, 엘리트 180×180·몸 반지름 50. 몸 가운데는 (폭의 절반, 폭의 0.56) (render.ts의 FOE_ART와 맞물린다) */
+const foeSvg = (id, size, r) => svg(size, size, `<g transform="translate(${size / 2} ${size * 0.56}) scale(${r / 100})">${foe(id, size > 200 ? 9 : 10)}</g>`);
+
 /** [이름, 원화, 저장 너비, 저장 높이, 품질] */
 const ASSETS = [
   ["floor1", floorSvg(FLOORS[0]), 1920, 1080, 0.82],
@@ -809,6 +889,8 @@ const ASSETS = [
     [`hero-${id}`, heroSvg(id), 176, 176, 0.9],
     [`portrait-${id}`, portraitSvg(id), 360, 270, 0.86],
   ]),
+  ...["wool_giant", "rainbow_shepherd"].map((id) => [`boss-${id}`, foeSvg(id, 288, 80), 288, 288, 0.9]),
+  ...["chief_jelly", "chameleon", "armored"].map((id) => [`elite-${id}`, foeSvg(id, 180, 50), 180, 180, 0.9]),
 ];
 
 mkdirSync("web/art", { recursive: true });

@@ -2,11 +2,16 @@
 // 빌드할 때 한 파일(html) 안에 같이 들어간다.
 import block from "./art/block.webp";
 import bomb from "./art/bomb.webp";
+import bossRainbow from "./art/boss-rainbow_shepherd.webp";
+import bossWoolGiant from "./art/boss-wool_giant.webp";
 import bumper from "./art/bumper.webp";
 import cherry from "./art/cherry.webp";
 import chestBoss from "./art/chest-boss.webp";
 import chest from "./art/chest.webp";
 import coin from "./art/coin.webp";
+import eliteArmored from "./art/elite-armored.webp";
+import eliteChameleon from "./art/elite-chameleon.webp";
+import eliteChief from "./art/elite-chief_jelly.webp";
 import floor1 from "./art/floor1.webp";
 import floor2 from "./art/floor2.webp";
 import floor3 from "./art/floor3.webp";
@@ -43,6 +48,8 @@ export const ART = {
   /** 판 안 주인공 (얼굴은 비어 있다: render.ts가 바라보는 쪽으로 그린다) */
   heroes: { shepherd: load(heroShepherd), cue: load(heroCue), olly: load(heroOlly), pale: load(heroPale) } as Record<string, HTMLImageElement | null>,
   shadow: load(shadow),
+  /** 보스·엘리트의 장식과 얼굴 (몸 색은 없다: render.ts가 PALETTE로 칠한 몸 위에 얹는다) */
+  foes: { wool_giant: load(bossWoolGiant), rainbow_shepherd: load(bossRainbow), chief_jelly: load(eliteChief), chameleon: load(eliteChameleon), armored: load(eliteArmored) } as Record<string, HTMLImageElement | null>,
 };
 
 /** 캐릭터 선택 화면 초상 (주소: <img>에 바로 쓴다) */
