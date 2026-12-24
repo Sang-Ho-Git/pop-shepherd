@@ -622,7 +622,11 @@ function finishRun(won: boolean): void {
     fresh = newlyUnlocked(before, save);
     // 스팀 업적 (데스크톱판만): 첫 완주, 하드 완주, 캐릭터 해금
     if (desktop) {
-      if (won) desktop.achieve(run.hard ? "WIN_HARD" : "WIN_RUN");
+      // 하드 완주도 완주다: 옛 세이브로 하드부터 깬 사람도 첫 완주 업적을 받게 둘 다 부른다
+      if (won) {
+        desktop.achieve("WIN_RUN");
+        if (run.hard) desktop.achieve("WIN_HARD");
+      }
       for (const id of fresh) desktop.achieve(`UNLOCK_${id.toUpperCase()}`);
     }
     extras = newlyUnlockedExtras(before, save);
