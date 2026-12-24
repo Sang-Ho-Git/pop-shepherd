@@ -19,6 +19,7 @@ import heroShepherd from "./art/hero-shepherd.webp";
 import heroCue from "./art/hero-cue.webp";
 import heroOlly from "./art/hero-olly.webp";
 import heroPale from "./art/hero-pale.webp";
+import icons from "./art/icons.webp";
 import menu from "./art/menu.webp";
 import portraitShepherd from "./art/portrait-shepherd.webp";
 import portraitCue from "./art/portrait-cue.webp";
@@ -54,6 +55,36 @@ export const ART = {
 
 /** 캐릭터 선택 화면 초상 (주소: <img>에 바로 쓴다) */
 export const PORTRAITS: Record<string, string> = { shepherd: portraitShepherd, cue: portraitCue, olly: portraitOlly, pale: portraitPale };
+
+/**
+ * 아이콘 시트(8×4칸)의 차례. tools/build-art.mjs의 ICON_ORDER와 맞물린다.
+ * 앞의 11칸은 무기, 다음 11칸은 패시브(data의 id 그대로), 그다음은 도전 카드 둘, 나머지는 회복·골드·한계 돌파 같은 그 밖의 것.
+ */
+const ICONS = [
+  "break_shot", "color_puddle", "herd_dog", "hurdle", "kick", "lasso", "magnet_totem", "paint_gun",
+  "reflect_wall", "shockwave", "whirlwind", "chain_amp", "prism_lens", "shepherd_bell", "centrifuge", "mirror_shard",
+  "thick_fleece", "elasticity", "rainbow_ink", "guiding_star", "swift_hooves", "mixing_palette", "tough", "spicy",
+  "heal", "gold", "vigor", "surge", "boon", "own", "power", "aim",
+];
+/** 시트 주소는 한 번만 넣는다 (아이콘마다 넣으면 긴 데이터 주소가 되풀이된다) */
+if (typeof document !== "undefined") {
+  const st = document.createElement("style");
+  st.textContent = `.ico { background-image: url("${icons}"); }`;
+  document.head.append(st);
+}
+/**
+ * 아이콘 하나 (장식이라 글자가 없고 화면 읽기 프로그램에는 숨긴다). 크기는 CSS의 --ico로 정한다.
+ * evo면 진화 표시(금테와 별)를 더한다. 시트에 없는 id면 null.
+ */
+export function icon(id: string, evo = false): HTMLElement | null {
+  const k = ICONS.indexOf(id);
+  if (k < 0) return null;
+  const e = document.createElement("i");
+  e.className = evo ? "ico evo" : "ico";
+  e.setAttribute("aria-hidden", "true");
+  e.style.backgroundPosition = `${((k % 8) / 7) * 100}% ${(Math.floor(k / 8) / 3) * 100}%`;
+  return e;
+}
 
 /** 그림이 다 읽혔는가 (읽히기 전 한두 프레임은 그리지 않는다) */
 export function ready(img: HTMLImageElement | null | undefined): img is HTMLImageElement {

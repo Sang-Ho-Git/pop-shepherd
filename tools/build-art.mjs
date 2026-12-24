@@ -994,6 +994,78 @@ function keyartSvg() {
   );
 }
 
+/* ───────────── 아이콘 시트 (8×4칸, 한 칸 96px) ─────────────
+ * HUD에서는 20px로 보이므로 한 칸에 물체 하나, 굵은 외곽선. 바탕 모양과 색이 종류다:
+ * 무기 = 파란 둥근 네모, 패시브 = 분홍 동그라미, 도전 카드 = 주황 팔각, 그 밖(회복·골드·강화 갈래) = 청록 동그라미.
+ * 차례는 web/art.ts의 ICONS와 맞물린다. 물체는 가운데 (0, 0), ±46 안에 그린다. */
+const ICON_ORDER = [
+  "break_shot", "color_puddle", "herd_dog", "hurdle", "kick", "lasso", "magnet_totem", "paint_gun",
+  "reflect_wall", "shockwave", "whirlwind", "chain_amp", "prism_lens", "shepherd_bell", "centrifuge", "mirror_shard",
+  "thick_fleece", "elasticity", "rainbow_ink", "guiding_star", "swift_hooves", "mixing_palette", "tough", "spicy",
+  "heal", "gold", "vigor", "surge", "boon", "own", "power", "aim",
+];
+function iconsSvg() {
+  const w = 6.5;
+  const ink = `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+  const p = (d, fill, extra = ink) => `<path d="${d}" fill="${fill}" ${extra}/>`;
+  const c = (x, y, q, fill, extra = ink) => `<circle cx="${x}" cy="${y}" r="${q}" fill="${fill}" ${extra}/>`;
+  const line = (d, sw, col, op = 1) => `<path d="${d}" fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  /** 외곽선이 있는 굵은 선 */
+  const tube = (d, sw, col) => line(d, sw + w * 1.9, INK) + line(d, sw, col);
+  const hi = (d, sw = 5, op = 0.92) => line(d, sw, "#ffffff", op);
+  const ICON = {
+    break_shot: tube("M40 -40L4 -4", 9, "#f0b060") + tube("M10 -10L4 -4", 9, "#4aa8ff") + c(-12, 13, 25, "url(#iwh)") + c(-6, 17, 7.5, "#ff5470", "") + hi(arc(-12, 13, 16, 195, 250)),
+    color_puddle: p("M-42 20C-44 6 -26 4 -18 6C-10 -4 14 -4 20 5C34 2 46 10 42 22C38 36 14 32 6 37C-4 42 -14 34 -22 35C-34 36 -41 31 -42 20Z", "url(#ipk)") + p("M2 -42C10 -26 21 -20 21 -7A19 19 0 0 1 -17 -7C-17 -20 -6 -26 2 -42Z", "url(#ibl)") + hi("M-8 -8Q-8 -14 -4 -19") + hi("M-30 17Q-26 12 -18 13", 5, 0.8),
+    herd_dog: c(0, 9, 32, "url(#iwh)") + `<ellipse cx="-12" cy="7" rx="5" ry="7" fill="${INK}"/><ellipse cx="12" cy="7" rx="5" ry="7" fill="${INK}"/>` + line("M-5 19Q0 24 5 19", 4, INK) + c(-20, 17, 4.5, "#ff9ab8", "") + c(20, 17, 4.5, "#ff9ab8", "") + p("M0 -24L-26 -41Q-33 -24 -24 -9ZM0 -24L26 -41Q33 -24 24 -9Z", "#ff5f94") + c(0, -24, 8, "#ffb0cc"),
+    hurdle: p("M-35 -30Q-16 -30 0 -42Q16 -30 35 -30C38 4 26 28 0 43C-26 28 -38 4 -35 -30Z", "url(#ipk)") + p("M0 -27Q10 -20 22 -19C22 3 14 18 0 28C-14 18 -22 3 -22 -19Q-10 -20 0 -27Z", "url(#igd)", `stroke="${INK}" stroke-width="4"`) + `<path d="${roundPoly(starPts(0, -2, 14, 0.52), 2)}" fill="#fff"/>` + hi("M-28 -20Q-29 -4 -24 8"),
+    kick: p(roundPoly(starPts(27, 14, 27, 0.55, 8), 1), "url(#igd)") + p("M-38 -40H-10Q-6 -40 -6 -34V-8C4 -4 14 2 16 16Q16 26 8 26H-36Q-43 26 -43 18L-42 -34Q-42 -40 -38 -40Z", "url(#ird)") + p("M-44 24H15Q19 24 18 30Q17 36 11 36H-38Q-45 36 -45 30Z", "#fff6e0") + p("M-42 -40H-6V-27H-42Z", "#fff6e0") + hi("M-32 -18V6"),
+    lasso: tube("M-26 26C0 34 -34 -4 -8 -8C14 -12 2 22 22 14C34 9 26 -8 24 -14", 10, "#ff8fcf") + tube("M-40 40L-27 26", 12, "#8f6bff") + c(18, -23, 20, "url(#ipk)") + hi(arc(18, -23, 12, 190, 250)),
+    magnet_totem: tube("M0 12V41", 8, "#fff6e0") + c(0, -10, 29, "#fff") + swirl(0, -10, 28, 5, 120, `fill="#ff5470"`) + c(0, -10, 29, "none") + hi(arc(0, -10, 21, 195, 245)) + tube("M-42 -28Q-49 -10 -42 8M42 -28Q49 -10 42 8", 4.5, "#ffe14d"),
+    paint_gun: p("M-12 -38H12V-18H-12Z", "url(#ipk)") + p("M-40 -20H26V-14H38V2H26V6H4L-2 34Q-3 38 -8 38H-24Q-29 38 -28 33L-23 6H-40Q-44 6 -44 0V-14Q-44 -20 -40 -20Z", "url(#icy)") + p("M38 -22C46 -18 47 -2 40 6C34 2 34 -18 38 -22Z", "#ffd43b") + hi("M-34 -11H8") + hi("M-5 -31V-26", 4),
+    reflect_wall: tube("M-32 31L32 31", 12, "#7ee8ff") + hi("M-27 28H16", 4) + line("M-32 -32L-6 12L20 -22", 9 + w * 1.7, INK) + p("M35 -42L33 -9L6 -29Z", "#ffd43b") + line("M-32 -32L-6 12L18 -19", 9, "#ffd43b"),
+    shockwave: line([0, 90, 180, 270].map((a) => arc(0, 0, 36, a - 29, a + 29)).join(""), 10 + w * 1.8, INK) + line([0, 90, 180, 270].map((a) => arc(0, 0, 36, a - 29, a + 29)).join(""), 10, "#7ee8ff") + c(0, 0, 19, "url(#igd)") + hi("M-9 -4Q-7 -11 0 -11", 5),
+    whirlwind: p("M-40 -32C-40 -44 40 -44 40 -32C40 -26 32 -22 26 -20C34 -16 30 -8 18 -4C26 2 20 10 10 13C16 20 8 28 4 42C-8 38 -14 28 -8 20C-20 18 -22 8 -14 3C-28 0 -32 -10 -22 -16C-34 -18 -40 -24 -40 -32Z", "url(#icy)") + line("M-28 -31Q0 -22 28 -31M-16 -12Q2 -5 18 -13M-8 8Q2 13 10 6", 5, "#2f7fc0", 0.85) + hi("M-28 -36Q-12 -40 4 -39", 4),
+    chain_amp: tube("M-10 -8L-24 6A13 13 0 0 0 -6 24L4 14", 11, "#ffd43b") + tube("M10 8L24 -6A13 13 0 0 0 6 -24L-4 -14", 11, "#ffb02e") + tube("M-10 -8L-14 -4", 11, "#ffd43b") + hi("M-24 9Q-25 16 -20 20", 4) + line("M-30 -30L-22 -22M30 30L22 22", 6, "#fff3b0"),
+    prism_lens: p("M-4 -34L30 26H-38Z", "url(#iwh)") + p("M-4 -34L6 26H-38Z", "#bfeaff", "") + line("M12 -4L42 -14", 6, "#ff5470") + line("M16 4L44 2", 6, "#ffd43b") + line("M20 12L43 18", 6, "#3ddc84") + p("M-4 -34L30 26H-38Z", "none") + hi("M-9 -16L-26 15"),
+    shepherd_bell: c(0, 31, 9, "#e8940f") + p("M0 -38C20 -38 26 -20 27 0C28 12 32 16 36 24Q36 28 30 28H-30Q-36 28 -36 24C-32 16 -28 12 -27 0C-26 -20 -20 -38 0 -38Z", "url(#igd)") + line("M-27 14H27", 5, "#b8640a", 0.7) + c(0, -38, 6, "#ffe27a") + hi("M-16 -14Q-14 -26 -6 -29", 6),
+    centrifuge: `<g ${ink} fill="url(#ist)">${Array.from({ length: 8 }, (_, k) => `<rect x="-7.500" y="-41" width="15" height="18" rx="3" transform="rotate(${k * 45})"/>`).join("")}</g>` + c(0, 0, 29, "url(#ist)") + c(0, 0, 14, "#7ee8ff") + swirl(0, 0, 12, 3, 100, `fill="#2f7fc0"`) + hi(arc(0, 0, 22, 195, 250)),
+    mirror_shard: p("M-8 -42L26 -22L32 14L4 41L-14 14L-32 2L-24 -24Z", "url(#icy)") + p("M-8 -42L-4 -6L-32 2L-24 -24Z", "#ffffff", `fill-opacity="0.75"`) + p("M-4 -6L32 14L4 41L-14 14Z", "#5fb4ec", `fill-opacity="0.8"`) + line("M-8 -42L-4 -6L-32 2M-4 -6L32 14M-4 -6L-14 14", 3, "#ffffff", 0.9) + p("M-8 -42L26 -22L32 14L4 41L-14 14L-32 2L-24 -24Z", "none") + hi("M6 -26L18 -18"),
+    thick_fleece: c(0, 0, 38, "#8fe6ff") + c(0, 0, 27, "#e6fbff", `stroke="#4aa8e0" stroke-width="4"`) + p("M0 17C-22 2 -16 -14 -7 -14Q-1 -14 0 -8Q1 -14 7 -14C16 -14 22 2 0 17Z", "#ff5470", `stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"`) + hi(arc(0, 0, 32.5, 195, 250), 6),
+    elasticity: tube("M-20 -20L22 -11L-22 0L22 10L-20 20", 8.5, "#5ff0a0") + p("M-29 -37H29V-23H-29Z", "#ffd43b") + p("M-29 23H29V37H-29Z", "#ffd43b") + hi("M-21 -32H4", 4),
+    rainbow_ink: p("M-12 -40H12V-24H-12Z", "#8f6bff") + p("M-16 -26H16V-16C28 -12 33 -2 33 10V28Q33 38 23 38H-23Q-33 38 -33 28V10C-33 -2 -28 -12 -16 -16Z", "#fff") + p("M-29.500 2H29.500V11H-29.500Z", "#ff5470", "") + p("M-29.500 11H29.500V20H-29.500Z", "#ffd43b", "") + p("M-29.500 20H29.500V28H-29.500Z", "#3ddc84", "") + p("M-29.500 28H29.500Q29 34.500 23 34.500H-23Q-29 34.500 -29.500 28Z", "#42a5ff", "") + hi("M-22 -2V22", 6, 0.8),
+    guiding_star: p("M8 -4L-30 40Q-42 34 -40 24ZM8 -4L-12 42Q-22 44 -28 40Z", "#7ee8ff") + p(roundPoly(starPts(9, -9, 34, 0.52), 4), "url(#igd)") + hi("M-6 -16L4 -18L8 -28", 5),
+    swift_hooves: p("M-14 -34H6L10 -16C22 -10 40 -6 41 12Q41 20 34 20H-26Q-32 20 -31 12Z", "url(#igr)") + p("M-32 18H40Q44 18 43 25Q42 33 34 33H-26Q-34 33 -34 24Z", "#fff6e0") + p("M-10 -6C-24 -4 -30 -12 -42 -10C-40 -20 -44 -24 -44 -32C-30 -30 -14 -30 -10 -6Z", "#fff") + line("M6 -14L14 -20M14 -8L22 -14", 5, "#fff"),
+    mixing_palette: p("M-40 4C-40 -24 -14 -38 10 -34C34 -30 46 -10 38 8C32 20 16 12 14 24C12 38 -4 40 -18 36C-32 32 -40 20 -40 4Z", "#f0b878") + c(-21, -8, 8.5, "#ff5470", "") + c(0, -20, 8.5, "#ffd43b", "") + c(21, -10, 8.5, "#3ddc84", "") + c(-19, 14, 8.5, "#42a5ff", "") + c(2, 13, 5.5, INK, ""),
+    tough: p("M-27 -18L-36 -42L-12 -30ZM27 -18L36 -42L12 -30Z", "#fff6e0") + c(0, 5, 34, "url(#ipu)") + `<ellipse cx="-12" cy="4" rx="8" ry="9" fill="#fff"/><ellipse cx="12" cy="4" rx="8" ry="9" fill="#fff"/>` + c(-10, 6, 4.5, INK, "") + c(10, 6, 4.5, INK, "") + line("M-23 -11L-5 -2M23 -11L5 -2", 6.5, INK) + p("M-13 20Q0 14 13 20L10 27H-10Z", "#fff", `stroke="${INK}" stroke-width="4" stroke-linejoin="round"`),
+    spicy: tube("M20 -26Q22 -38 32 -40", 7, "#3ddc84") + p("M30 -20C38 14 10 42 -38 36C-14 28 -10 8 -4 -10C0 -24 24 -34 30 -20Z", "url(#ird)") + p("M-6 -14C-4 -30 34 -34 33 -14Q22 -20 14 -12Q4 -20 -6 -14Z", "#3ddc84") + hi("M14 -2Q12 12 2 20"),
+    heal: tube("M8 -14L16 -42H28", 6, "#ff8fcf") + p("M-26 -18H26L20 36Q19 41 14 41H-14Q-19 41 -20 36Z", "#e6fbff") + p("M-20 0Q-8 -7 0 0T20 0L16.500 34Q16 37 13 37H-13Q-16 37 -16.500 34Z", "#ff6f8f", "") + p("M-30 -25H30V-15H-30Z", "#fff") + c(-6, 14, 3.5, "#ffd0da", "") + c(6, 23, 4, "#ffd0da", "") + hi("M-17 -6L-14 18", 4, 0.8),
+    gold: p("M-15 -26C-24 -40 -10 -36 0 -42C10 -36 24 -40 15 -26C36 -10 42 14 34 28Q28 39 0 39T-34 28C-42 14 -36 -10 -15 -26Z", "url(#ior)") + line("M-15 -23H15", 8, "#fff0a0") + c(0, 10, 17, "url(#igd)", `stroke="${INK}" stroke-width="4.5"`) + `<path d="${roundPoly(starPts(0, 11, 11, 0.52), 1)}" fill="#fffbd0"/>` + hi("M-27 6Q-26 -6 -19 -13"),
+    vigor: p("M0 38C-52 6 -42 -32 -18 -32Q-5 -32 0 -20Q5 -32 18 -32C42 -32 52 6 0 38Z", "url(#ird)") + line("M0 -10V16M-13 3H13", 9, "#fff") + hi("M-30 -10Q-29 -20 -20 -22", 6),
+    surge: p("M0 -42L34 -8H16V8H-16V-8H-34Z", "url(#icy)") + p("M0 -2L34 30H16V40H-16V30H-34Z", "url(#igd)") + hi("M-16 -16L0 -32"),
+    boon: p("M0 -44Q4 -8 38 0Q4 8 0 44Q-4 8 -38 0Q-4 -8 0 -44Z", "url(#igd)") + p("M28 -40Q29 -29 40 -27Q29 -25 28 -14Q27 -25 16 -27Q27 -29 28 -40Z", "#fff", `stroke="${INK}" stroke-width="4" stroke-linejoin="round"`) + hi("M-5 -14Q-8 -6 -14 -4"),
+    own: p("M-36 28L-42 -22L-18 -4L0 -36L18 -4L42 -22L36 28Q0 38 -36 28Z", "url(#igd)") + c(-41, -23, 5.5, "#ff5470", `stroke="${INK}" stroke-width="4"`) + c(0, -36, 5.5, "#7ee8ff", `stroke="${INK}" stroke-width="4"`) + c(41, -23, 5.5, "#3ddc84", `stroke="${INK}" stroke-width="4"`) + line("M-30 17Q0 25 30 17", 5, "#b8640a", 0.7) + hi("M-29 -5L-27 8"),
+    power: p("M2 -43C6 -24 34 -14 34 12C34 30 20 41 0 41S-34 30 -34 12C-34 -2 -24 -10 -20 -22C-14 -18 -10 -14 -9 -8C-2 -16 4 -28 2 -43Z", "url(#ior)") + p("M2 -6C6 6 17 10 17 22C17 32 9 36 0 36S-17 32 -17 22C-17 12 -4 8 2 -6Z", "#fff0a0", ""),
+    aim: c(0, 0, 34, "#fff") + c(0, 0, 23, "#ff5470", "") + c(0, 0, 12, "#fff", "") + c(0, 0, 5.5, "#ff5470", "") + tube("M0 -44V-30M0 44V30M-44 0H-30M44 0H30", 5, "#ffd43b"),
+  };
+  const kind = (i) => (i < 11 ? "weapon" : i < 22 ? "passive" : i < 24 ? "dare" : "etc");
+  const PLATE = {
+    weapon: `<rect x="-44" y="-44" width="88" height="88" rx="22" fill="url(#pw)" stroke="${INK}" stroke-width="5"/><rect x="-39.500" y="-39.500" width="79" height="79" rx="18" fill="none" stroke="#8fd8ff" stroke-width="4"/>`,
+    passive: `<circle r="45" fill="url(#pp)" stroke="${INK}" stroke-width="5"/><circle r="40.500" fill="none" stroke="#ffb0dc" stroke-width="4"/>`,
+    dare: `<path d="${roundPoly(Array.from({ length: 8 }, (_, k) => polar(0, 0, 47, 22.5 + k * 45)), 5)}" fill="url(#pd)" stroke="${INK}" stroke-width="5"/><path d="${roundPoly(Array.from({ length: 8 }, (_, k) => polar(0, 0, 42, 22.5 + k * 45)), 5)}" fill="none" stroke="#ffd08a" stroke-width="4"/>`,
+    etc: `<circle r="45" fill="url(#pe)" stroke="${INK}" stroke-width="5"/><circle r="40.500" fill="none" stroke="#a8f5e0" stroke-width="4"/>`,
+  };
+  // 물체는 바탕보다 조금 작게: 바탕 모양(종류)이 20px에서도 보이게
+  const cells = ICON_ORDER.map((id, i) => `<g transform="translate(${(i % 8) * 96 + 48} ${Math.floor(i / 8) * 96 + 48})">${PLATE[kind(i)]}<g transform="scale(${kind(i) === "weapon" ? 0.82 : 0.76})">${ICON[id]}</g></g>`).join("");
+  const g3 = (id, a, b, z) => lin(id, [[0, a], [0.5, b], [1, z]], 0.2, 0, 0.8, 1);
+  return svg(
+    768,
+    384,
+    `<defs>${g3("igd", "#fff6b0", "#ffd43b", "#e8940f")}${g3("ird", "#ff9aa8", "#ff4a68", "#c01f48")}${g3("ipk", "#ffd0ea", "#ff86c8", "#e0489c")}${g3("ibl", "#b0dcff", "#42a5ff", "#2068c8")}${g3("icy", "#e0fbff", "#7ee8ff", "#3a9fdc")}${g3("igr", "#b4ffd0", "#3ddc84", "#169a58")}${g3("ior", "#ffd89a", "#ff9d3c", "#d85a1c")}${g3("ipu", "#d0b8ff", "#8f6bff", "#5530c0")}${g3("ist", "#ffffff", "#c0c8e4", "#7f88b0")}${rad("iwh", [[0, "#ffffff"], [0.6, "#f6f2ff"], [1, "#b8b0e0"]], 0.38, 0.32, 0.78)}
+      ${lin("pw", [[0, "#4a63d8"], [1, "#2b2f92"]])}${lin("pp", [[0, "#b0449c"], [1, "#6a2478"]])}${lin("pd", [[0, "#e0702c"], [1, "#94301c"]])}${lin("pe", [[0, "#2a9a94"], [1, "#1a5470"]])}
+    </defs>${cells}`,
+  );
+}
+
 /** [이름, 원화, 저장 너비, 저장 높이, 품질, 저장할 폴더(없으면 web/art: 게임에 들어가는 그림)] */
 const ASSETS = [
   ["floor1", floorSvg(FLOORS[0]), 1920, 1080, 0.82],
@@ -1015,6 +1087,7 @@ const ASSETS = [
   ]),
   ...["wool_giant", "rainbow_shepherd"].map((id) => [`boss-${id}`, foeSvg(id, 288, 80), 288, 288, 0.9]),
   ...["chief_jelly", "chameleon", "armored"].map((id) => [`elite-${id}`, foeSvg(id, 180, 50), 180, 180, 0.9]),
+  ["icons", iconsSvg(), 768, 384, 0.88],
   // 게임에 넣지 않는 상점용 그림
   ["keyart", keyartSvg(), 1920, 1080, 0.92, "assets/store"],
 ];

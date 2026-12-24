@@ -94,6 +94,23 @@
   .card:hover:not(:disabled), .char:hover:not(:disabled), .node:hover:not(:disabled) { border-color: var(--gold); transform: translateY(-2px); }
   .card strong, .char strong, .node strong { font-family: var(--display); font-weight: 400; font-size: 20px; color: var(--cream); text-shadow: 0 2px 0 var(--ink); }
   .card span, .char span, .node span { font-size: 14px; color: var(--mute); white-space: pre-line; }
+  /* 작은 그림표 (시트 8×4칸. 그림 주소는 web/art.ts가 넣는다) */
+  .ico { --ico: 20px; display: inline-block; position: relative; flex: none; width: var(--ico); height: var(--ico); background-size: 800% 400%; background-repeat: no-repeat; vertical-align: -0.3em; }
+  .ico.evo { border-radius: 26%; box-shadow: 0 0 0 calc(var(--ico) * 0.07) var(--gold); }
+  .ico.evo::after { content: ""; position: absolute; right: -16%; top: -18%; width: 54%; height: 54%; background: var(--gold); clip-path: polygon(50% 0, 64% 34%, 100% 38%, 73% 62%, 81% 98%, 50% 79%, 19% 98%, 27% 62%, 0 38%, 36% 34%); filter: drop-shadow(0 0 1px var(--ink)); }
+  .card .head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .card .head .ico { --ico: 52px; }
+  /* 도전 카드는 옆으로 넓으니 왼쪽에 따로 놓아 높이를 늘리지 않는다 (상점의 다음 단추가 화면 밖으로 밀렸다) */
+  .dare-card { position: relative; padding-left: 80px !important; }
+  .dare-card .head .ico { position: absolute; left: 16px; top: 16px; }
+  @media (max-height: 800px) and (min-width: 561px) { .card .head .ico { --ico: 40px; } .dare-card .head .ico { --ico: 52px; } }
+  .char .weapon .ico { --ico: 24px; margin-right: 6px; }
+  .branch h3 { display: flex; align-items: center; gap: 8px; }
+  .branch h3 .ico { --ico: 28px; }
+  .reward .ico { --ico: 30px; margin-right: 6px; }
+  .build { line-height: 2; }
+  .build .ico { margin-right: 4px; }
+  .build .ico.evo { margin-inline: 3px 7px; }
   .tag { font-family: var(--display); color: var(--sky) !important; letter-spacing: 0.05em; font-size: 13px !important; }
   .price { color: var(--gold) !important; font-family: var(--display); font-size: 16px !important; margin-top: auto; }
   .char .portrait { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; box-shadow: 0 0 0 3px var(--ink); margin-bottom: 4px; }
@@ -150,6 +167,7 @@
     #hud .chests-hud { margin-right: 2px; }
     .weapons { gap: 4px; }
     .weapons .w { font-size: 11px; padding: 1px 8px; }
+    .weapons .w .ico { --ico: 15px; margin-left: -5px; }
   }
   #hud .chests-hud { color: var(--cream); margin-right: 6px; display: inline-block; }
   #hud .chests-hud.has-boss { color: var(--pink); }
@@ -194,6 +212,9 @@
   .bar .label { position: relative; display: block; padding-left: 10px; font-size: 12px; line-height: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 1px 0 var(--ink), 0 -1px 0 var(--ink); }
   .weapons { display: flex; flex-wrap: wrap; gap: 6px; }
   .weapons .w { font-size: 12px; background: rgba(23,15,58,0.85); border: 2px solid rgba(126,232,255,0.35); border-radius: 999px; padding: 2px 10px; }
+  .weapons .w:has(.ico) { display: inline-flex; align-items: center; gap: 5px; }
+  .weapons .w .ico { margin: -2px 0 -2px -6px; }
+  .weapons .w .ico.evo { margin-right: 3px; }
   .weapons .whistle-cd { color: var(--sky); }
   .weapons .balls { display: inline-flex; align-items: center; gap: 6px; }
   .weapons .dot { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.85) 0 16%, transparent 34%), var(--c); border: 2px solid #fff; display: inline-block; }
