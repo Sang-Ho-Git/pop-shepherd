@@ -199,40 +199,16 @@ function floorSvg(t) {
   );
 }
 
-/* ───────────── 메뉴 배경 (1920×1080): 방울 나라의 밤 ─────────────
- * 가운데(가로 480~1440)는 메뉴 패널 자리라 조용하게, 볼거리는 양옆에 둔다. */
-function menuSvg() {
-  const W = 1920;
-  const H = 1080;
-  const r = rng(11);
+/** 밤 풍경 부품: 비눗방울·사탕 언덕·막대사탕·성 탑·구름 (메뉴 배경과 대표 그림이 같이 쓴다). 그림을 다 그린 뒤 defs()를 부른다 */
+function sceneKit(r, W, H) {
   let defs = "";
   let uid = 0;
-
-  // 별: 왼쪽 아래에서 오른쪽 위로 흐르는 은하수 둘레에 더 많이
-  let stars = "";
-  for (let i = 0; i < 520; i++) {
-    const x = r() * W;
-    const band = 560 - x * 0.26;
-    const y = i < 260 ? band + (r() + r() + r() - 1.5) * 240 : r() * 820;
-    if (y < 0 || y > 830) continue;
-    const s = 0.6 + r() * r() * 2;
-    stars += `<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(s)}" fill="${["#ffffff", "#ffffff", "#ffd9ef", "#bdefff", "#fff0b8"][Math.floor(r() * 5)]}" fill-opacity="${(0.25 + r() * 0.65).toFixed(2)}"/>`;
-  }
-  for (const [x, y, s] of [[150, 120, 17], [330, 250, 10], [90, 400, 9], [470, 90, 12], [700, 60, 8], [980, 46, 11], [1230, 110, 9], [1340, 300, 12], [1800, 460, 14], [1845, 90, 10], [1480, 520, 9], [260, 520, 11]])
-    stars += `<circle cx="${x}" cy="${y}" r="${s * 0.8}" fill="#cfe9ff" fill-opacity="0.35" filter="url(#b8)"/><path d="${spark(x, y, s)}" fill="#fff" fill-opacity="0.9"/>`;
-  // 별똥별
-  stars += `<path d="M640 240L402 330L640 246Z" fill="url(#tail)"/><path d="${spark(640, 243, 11)}" fill="#fff"/>`;
-
   // 떠다니는 비눗방울: 테두리가 짙고 속이 비치는 유리알
   const bub = (x, y, q, c, op, f) => {
     const id = `bb${uid++}`;
     defs += rad(id, [[0, c, 0.1], [0.62, c, 0.2], [0.9, c, 0.55], [1, mix(c, "#ffffff", 0.45), 0.8]], 0.5, 0.5, 0.5);
     return `<g opacity="${op}"${f ? ` filter="url(#${f})"` : ""}><circle cx="${x}" cy="${y}" r="${q}" fill="url(#${id})"/><path d="${arc(x, y, q * 0.74, 200, 250)}" fill="none" stroke="#fff" stroke-opacity="0.9" stroke-width="${n1(q * 0.13)}" stroke-linecap="round"/><circle cx="${n1(x - q * 0.3)}" cy="${n1(y + q * 0.62)}" r="${n1(q * 0.05)}" fill="#fff" fill-opacity="0.5"/><path d="${arc(x, y, q * 0.8, 25, 70)}" fill="none" stroke="#fff" stroke-opacity="0.4" stroke-width="${n1(q * 0.07)}" stroke-linecap="round"/></g>`;
   };
-  const bubbles =
-    [[250, 410, 74, "#ff6fb5", 0.5, "b3"], [410, 640, 40, "#42a5ff", 0.55, "b3"], [110, 640, 52, "#ffd43b", 0.38, "b5"], [1700, 610, 62, "#ff6fb5", 0.5, "b3"], [1510, 690, 34, "#3ddc84", 0.5, "b3"], [1850, 330, 38, "#ffd43b", 0.42, "b3"], [60, 230, 34, "#3ddc84", 0.42, "b5"]].map((b) => bub(...b)).join("") +
-    [[640, 480, 46, "#7ee8ff", 0.16, "b8"], [860, 620, 60, "#ff8fcf", 0.14, "b8"], [1180, 560, 50, "#b78bff", 0.18, "b8"], [1330, 430, 30, "#ff5470", 0.2, "b8"], [1000, 330, 36, "#42a5ff", 0.14, "b8"]].map((b) => bub(...b)).join("");
-
   // 사탕 언덕: 둥근 젤리 봉우리. 달이 있는 오른쪽 위에서 빛이 온다
   const dome = (x, base, w, h, c, deco) => {
     const id = `d${uid++}`;
@@ -291,10 +267,62 @@ function menuSvg() {
     for (let k = 0; k < Math.floor(h / 58); k++) s += `<path d="M${x - 5} ${top + 40 + k * 54}v-9a5 5 0 0 1 10 0v9Z" fill="#ffe08a" fill-opacity="0.9"/>`;
     return s;
   };
-  const castle = `<g opacity="0.8">${tower(214, 850, 20, 130, "#a24f9e")}${tower(394, 850, 20, 118, "#5a5cc4")}${tower(256, 850, 25, 186, "#5a5cc4")}${tower(352, 850, 24, 170, "#a24f9e")}${tower(304, 850, 33, 232, "#b85aa6")}<ellipse cx="304" cy="850" rx="190" ry="60" fill="#8c6be0" fill-opacity="0.5" filter="url(#b20)"/></g>`;
-
   // 솜사탕 구름: 바닥이 평평한 뭉게구름
   const cloud = (x, y, k, c, op) => `<g transform="translate(${x} ${y}) scale(${k})" opacity="${op}"><path d="M-150 30C-190 30 -190 -14 -148 -14C-146 -52 -92 -66 -70 -38C-52 -86 24 -88 40 -40C66 -62 112 -46 110 -12C160 -20 172 30 130 30Z" fill="url(#${c})"/><path d="M40 -40C66 -62 112 -46 110 -12C130 -16 144 -8 148 4M-56 -54C-34 -82 22 -80 38 -46" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="5" stroke-linecap="round"/></g>`;
+
+  return { bub, dome, lolly, tower, cloud, defs: () => defs };
+}
+const moonDefs = (mx, my, mr) => `${rad("moonB", [[0, "#dff7ff", 0.5], [0.5, "#8fd6ff", 0.32], [0.82, "#7fb4ff", 0.42], [1, "#e6fbff", 0.85]], 0.44, 0.42, 0.6)}
+      ${lin("irP", [[0, "#ff8fcf", 0], [0.6, "#ff8fcf", 0.75], [1, "#ffd9a0", 0.7]], 0, 0, 1, 1)}
+      ${lin("irC", [[0, "#9ffcff", 0.85], [0.6, "#a18bff", 0.35], [1, "#a18bff", 0]], 0, 0, 1, 1)}
+      <clipPath id="mc"><circle cx="${mx}" cy="${my}" r="${mr}"/></clipPath>`;
+/** 비눗방울 달 (blur b8, b14, b46과 moonDefs가 있어야 한다). 자잘한 치수는 반지름 156 기준이라 다른 크기는 scale로 키운다 */
+const moonArt = (mx, my, mr) => `<circle cx="${mx}" cy="${my}" r="215" fill="#8fdcff" fill-opacity="0.42" filter="url(#b46)"/>
+    <circle cx="${mx}" cy="${my}" r="228" fill="none" stroke="#bfeaff" stroke-opacity="0.13" stroke-width="3"/>
+    <circle cx="${mx}" cy="${my}" r="${mr}" fill="#25408f"/><circle cx="${mx}" cy="${my}" r="${mr}" fill="url(#moonB)"/>
+    <g clip-path="url(#mc)">
+      <g filter="url(#b14)" stroke-linecap="round">
+        <path d="${arc(mx, my, mr - 13, -25, 130)}" fill="none" stroke="url(#irP)" stroke-width="30"/>
+        <path d="${arc(mx, my, mr - 11, 150, 300)}" fill="none" stroke="url(#irC)" stroke-width="28"/>
+        <path d="M${mx - 130} ${my + 40}Q${mx - 40} ${my - 30} ${mx + 40} ${my + 26}T${mx + 150} ${my - 20}" fill="none" stroke="#ffc4e6" stroke-opacity="0.34" stroke-width="30"/>
+        <path d="M${mx - 120} ${my + 86}Q${mx - 20} ${my + 30} ${mx + 60} ${my + 80}T${mx + 160} ${my + 40}" fill="none" stroke="#a8fff0" stroke-opacity="0.24" stroke-width="20"/>
+      </g>
+      <g fill="#fff" fill-opacity="0.1" stroke="#fff" stroke-opacity="0.26" stroke-width="2.5"><circle cx="${mx + 48}" cy="${my - 34}" r="25"/><circle cx="${mx + 82}" cy="${my + 22}" r="13"/><circle cx="${mx - 34}" cy="${my + 56}" r="19"/><circle cx="${mx + 26}" cy="${my + 72}" r="9"/></g>
+    </g>
+    <circle cx="${mx}" cy="${my}" r="${mr - 2}" fill="none" stroke="#f0fcff" stroke-opacity="0.85" stroke-width="4"/>
+    <path d="${arc(mx, my, mr - 30, 196, 244)}" fill="none" stroke="#fff" stroke-opacity="0.95" stroke-width="17" stroke-linecap="round"/>
+    <path d="${arc(mx, my, mr - 30, 256, 262)}" fill="none" stroke="#fff" stroke-opacity="0.9" stroke-width="15" stroke-linecap="round"/>
+    <path d="${arc(mx, my, mr - 24, 28, 62)}" fill="none" stroke="#fff" stroke-opacity="0.45" stroke-width="8" stroke-linecap="round"/>`;
+
+/* ───────────── 메뉴 배경 (1920×1080): 방울 나라의 밤 ─────────────
+ * 가운데(가로 480~1440)는 메뉴 패널 자리라 조용하게, 볼거리는 양옆에 둔다. */
+function menuSvg() {
+  const W = 1920;
+  const H = 1080;
+  const r = rng(11);
+  const kit = sceneKit(r, W, H);
+  const { bub, dome, lolly, tower, cloud } = kit;
+
+  // 별: 왼쪽 아래에서 오른쪽 위로 흐르는 은하수 둘레에 더 많이
+  let stars = "";
+  for (let i = 0; i < 520; i++) {
+    const x = r() * W;
+    const band = 560 - x * 0.26;
+    const y = i < 260 ? band + (r() + r() + r() - 1.5) * 240 : r() * 820;
+    if (y < 0 || y > 830) continue;
+    const s = 0.6 + r() * r() * 2;
+    stars += `<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(s)}" fill="${["#ffffff", "#ffffff", "#ffd9ef", "#bdefff", "#fff0b8"][Math.floor(r() * 5)]}" fill-opacity="${(0.25 + r() * 0.65).toFixed(2)}"/>`;
+  }
+  for (const [x, y, s] of [[150, 120, 17], [330, 250, 10], [90, 400, 9], [470, 90, 12], [700, 60, 8], [980, 46, 11], [1230, 110, 9], [1340, 300, 12], [1800, 460, 14], [1845, 90, 10], [1480, 520, 9], [260, 520, 11]])
+    stars += `<circle cx="${x}" cy="${y}" r="${s * 0.8}" fill="#cfe9ff" fill-opacity="0.35" filter="url(#b8)"/><path d="${spark(x, y, s)}" fill="#fff" fill-opacity="0.9"/>`;
+  // 별똥별
+  stars += `<path d="M640 240L402 330L640 246Z" fill="url(#tail)"/><path d="${spark(640, 243, 11)}" fill="#fff"/>`;
+
+  const bubbles =
+    [[250, 410, 74, "#ff6fb5", 0.5, "b3"], [410, 640, 40, "#42a5ff", 0.55, "b3"], [110, 640, 52, "#ffd43b", 0.38, "b5"], [1700, 610, 62, "#ff6fb5", 0.5, "b3"], [1510, 690, 34, "#3ddc84", 0.5, "b3"], [1850, 330, 38, "#ffd43b", 0.42, "b3"], [60, 230, 34, "#3ddc84", 0.42, "b5"]].map((b) => bub(...b)).join("") +
+    [[640, 480, 46, "#7ee8ff", 0.16, "b8"], [860, 620, 60, "#ff8fcf", 0.14, "b8"], [1180, 560, 50, "#b78bff", 0.18, "b8"], [1330, 430, 30, "#ff5470", 0.2, "b8"], [1000, 330, 36, "#42a5ff", 0.14, "b8"]].map((b) => bub(...b)).join("");
+
+  const castle = `<g opacity="0.8">${tower(214, 850, 20, 130, "#a24f9e")}${tower(394, 850, 20, 118, "#5a5cc4")}${tower(256, 850, 25, 186, "#5a5cc4")}${tower(352, 850, 24, 170, "#a24f9e")}${tower(304, 850, 33, 232, "#b85aa6")}<ellipse cx="304" cy="850" rx="190" ry="60" fill="#8c6be0" fill-opacity="0.5" filter="url(#b20)"/></g>`;
 
   // 정의(defs)가 다 모인 뒤에 그림을 묶어야 하므로 막대사탕도 미리 그려 둔다
   const far = `${lolly(1460, 790, 34, "#ff6fb5", -5)}${lolly(1722, 748, 44, "#42a5ff", 5)}${lolly(1790, 812, 28, "#ffd43b", 9)}${lolly(150, 826, 30, "#42a5ff", -6)}${lolly(452, 842, 30, "#3ddc84", 6)}`;
@@ -316,11 +344,8 @@ function menuSvg() {
       ${blur("b3", 1.6)}${blur("b5", 3)}${blur("b8", 7)}${blur("b14", 13)}${blur("b20", 20)}${blur("b46", 46)}${blur("neb", 90)}
       <filter id="mist" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.0022 0.0042" numOctaves="4" seed="23"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2.6 0 0 0 -1.05"/></filter>
       <mask id="mw"><g filter="url(#neb)"><path d="M-100 700L2020 160" stroke="#fff" stroke-width="250"/></g></mask>
-      ${rad("moonB", [[0, "#dff7ff", 0.5], [0.5, "#8fd6ff", 0.32], [0.82, "#7fb4ff", 0.42], [1, "#e6fbff", 0.85]], 0.44, 0.42, 0.6)}
-      ${lin("irP", [[0, "#ff8fcf", 0], [0.6, "#ff8fcf", 0.75], [1, "#ffd9a0", 0.7]], 0, 0, 1, 1)}
-      ${lin("irC", [[0, "#9ffcff", 0.85], [0.6, "#a18bff", 0.35], [1, "#a18bff", 0]], 0, 0, 1, 1)}
-      <clipPath id="mc"><circle cx="${mx}" cy="${my}" r="${mr}"/></clipPath>
-      ${defs}
+      ${moonDefs(mx, my, mr)}
+      ${kit.defs()}
       ${GRAIN(0.03)}
     </defs>
     <rect width="${W}" height="${H}" fill="url(#sky)"/>
@@ -334,22 +359,7 @@ function menuSvg() {
     <g mask="url(#mw)"><rect width="${W}" height="${H}" filter="url(#mist)" fill="#fff" opacity="0.17"/></g>
     ${stars}
     <!-- 비눗방울 달: 번진 빛, 옅은 달무리, 무지갯빛 막, 비친 창문 -->
-    <circle cx="${mx}" cy="${my}" r="215" fill="#8fdcff" fill-opacity="0.42" filter="url(#b46)"/>
-    <circle cx="${mx}" cy="${my}" r="228" fill="none" stroke="#bfeaff" stroke-opacity="0.13" stroke-width="3"/>
-    <circle cx="${mx}" cy="${my}" r="${mr}" fill="#25408f"/><circle cx="${mx}" cy="${my}" r="${mr}" fill="url(#moonB)"/>
-    <g clip-path="url(#mc)">
-      <g filter="url(#b14)" stroke-linecap="round">
-        <path d="${arc(mx, my, mr - 13, -25, 130)}" fill="none" stroke="url(#irP)" stroke-width="30"/>
-        <path d="${arc(mx, my, mr - 11, 150, 300)}" fill="none" stroke="url(#irC)" stroke-width="28"/>
-        <path d="M${mx - 130} ${my + 40}Q${mx - 40} ${my - 30} ${mx + 40} ${my + 26}T${mx + 150} ${my - 20}" fill="none" stroke="#ffc4e6" stroke-opacity="0.34" stroke-width="30"/>
-        <path d="M${mx - 120} ${my + 86}Q${mx - 20} ${my + 30} ${mx + 60} ${my + 80}T${mx + 160} ${my + 40}" fill="none" stroke="#a8fff0" stroke-opacity="0.24" stroke-width="20"/>
-      </g>
-      <g fill="#fff" fill-opacity="0.1" stroke="#fff" stroke-opacity="0.26" stroke-width="2.5"><circle cx="${mx + 48}" cy="${my - 34}" r="25"/><circle cx="${mx + 82}" cy="${my + 22}" r="13"/><circle cx="${mx - 34}" cy="${my + 56}" r="19"/><circle cx="${mx + 26}" cy="${my + 72}" r="9"/></g>
-    </g>
-    <circle cx="${mx}" cy="${my}" r="${mr - 2}" fill="none" stroke="#f0fcff" stroke-opacity="0.85" stroke-width="4"/>
-    <path d="${arc(mx, my, mr - 30, 196, 244)}" fill="none" stroke="#fff" stroke-opacity="0.95" stroke-width="17" stroke-linecap="round"/>
-    <path d="${arc(mx, my, mr - 30, 256, 262)}" fill="none" stroke="#fff" stroke-opacity="0.9" stroke-width="15" stroke-linecap="round"/>
-    <path d="${arc(mx, my, mr - 24, 28, 62)}" fill="none" stroke="#fff" stroke-opacity="0.45" stroke-width="8" stroke-linecap="round"/>
+    ${moonArt(mx, my, mr)}
     ${cloud(1770, 392, 0.95, "cl2", 0.62)}${cloud(1420, 398, 0.55, "cl1", 0.42)}${cloud(110, 730, 0.9, "cl1", 0.45)}${cloud(1720, 742, 1.05, "cl1", 0.5)}${cloud(500, 770, 0.6, "cl2", 0.4)}
     ${bubbles}
     ${castle}
@@ -870,7 +880,121 @@ function foe(id, w) {
 /** 보스 288×288·몸 반지름 80, 엘리트 180×180·몸 반지름 50. 몸 가운데는 (폭의 절반, 폭의 0.56) (render.ts의 FOE_ART와 맞물린다) */
 const foeSvg = (id, size, r) => svg(size, size, `<g transform="translate(${size / 2} ${size * 0.56}) scale(${r / 100})">${foe(id, size > 200 ? 9 : 10)}</g>`);
 
-/** [이름, 원화, 저장 너비, 저장 높이, 품질] */
+/* ───────────── 대표 그림 (1920×1080, 스팀 캡슐 바탕) ─────────────
+ * 게임 빌드에는 넣지 않는다 (assets/store/keyart.webp). 로고를 얹을 수 있게 위쪽 가운데는 달과 하늘로 비워 둔다. */
+
+/** 색 방울 한 마리 (반지름 100 기준). render.ts의 bubbleSprite를 큰 그림용으로 옮긴 것: 색마다 입 모양이 다르다. look = 눈이 쏠리는 쪽 */
+function bubbleFig(color, key, look = [0, 0], w = 9) {
+  const c = { red: "#ff5470", blue: "#42a5ff", yellow: "#ffd43b", green: "#3ddc84" }[color];
+  const u = `bf${key}`;
+  const mouth = {
+    red: `<ellipse cx="0" cy="48" rx="17" ry="20"/>`,
+    blue: `<path d="M-19 32H19V62Q19 66 15 66H-15Q-19 66 -19 62Z"/>`,
+    yellow: `<path d="M0 28L25 62H-25Z"/>`,
+    green: `<path d="M0 26L21 48L0 70L-21 48Z"/>`,
+  }[color];
+  const eye = (x) => `<ellipse cx="${x}" cy="-8" rx="21" ry="27" fill="#fff" stroke="${INK}" stroke-width="${w * 0.7}"/><circle cx="${x + look[0] * 8}" cy="${-4 + look[1] * 10}" r="12.500" fill="${INK}"/><circle cx="${x + look[0] * 8 - 4}" cy="${-9 + look[1] * 10}" r="4.500" fill="#fff"/>`;
+  return `<defs>${rad(u, [[0, mix(c, "#ffffff", 0.68)], [0.42, c], [0.8, mix(c, INK, 0.12)], [1, mix(c, INK, 0.42)]], 0.36, 0.31, 0.76)}</defs>
+    <circle r="100" fill="url(#${u})" stroke="${INK}" stroke-width="${w}"/>
+    <path d="${arc(0, 0, 84, 15, 78)}" fill="none" stroke="${mix(c, "#ffffff", 0.65)}" stroke-opacity="0.6" stroke-width="11" stroke-linecap="round"/>
+    <path d="${arc(0, 0, 76, 198, 246)}" fill="none" stroke="#fff" stroke-opacity="0.95" stroke-width="14" stroke-linecap="round"/><path d="${arc(0, 0, 76, 259, 264)}" fill="none" stroke="#fff" stroke-opacity="0.9" stroke-width="13" stroke-linecap="round"/>
+    <ellipse cx="-58" cy="26" rx="13" ry="8" fill="#fff" fill-opacity="0.28"/><ellipse cx="58" cy="26" rx="13" ry="8" fill="#fff" fill-opacity="0.28"/>
+    ${eye(-34)}${eye(34)}<g fill="#fff" stroke="${INK}" stroke-width="${w * 0.75}" stroke-linejoin="round">${mouth}</g>`;
+}
+
+function keyartSvg() {
+  const W = 1920;
+  const H = 1080;
+  const r = rng(77);
+  const kit = sceneKit(r, W, H);
+  const { bub, dome, lolly, tower, cloud } = kit;
+  const COLORS = { r: "red", b: "blue", y: "yellow", g: "green" };
+  const HEX = { r: "#ff5470", b: "#42a5ff", y: "#ffd43b", g: "#3ddc84" };
+  let n = 0;
+  // 방울: [x, y, 반지름, 색, 기울기, 흐림]. 눈은 가운데 주인공 쪽을 본다
+  const ball = ([x, y, q, c, rot = 0, f = ""]) => {
+    const l = Math.hypot(960 - x, 700 - y);
+    return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${q / 100})"${f ? ` filter="url(#${f})"` : ""}>${bubbleFig(COLORS[c], n++, [(960 - x) / l, (700 - y) / l], q > 60 ? 8 : 10)}</g>`;
+  };
+  // 날아가는 꼬리: 방울 뒤로 갈수록 옅어진다
+  const tail = (x0, y0, x1, y1, q, c) => {
+    const id = `tl${n++}`;
+    const a = Math.atan2(y1 - y0, x1 - x0);
+    const px = -Math.sin(a) * q;
+    const py = Math.cos(a) * q;
+    return `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}">${stops([[0, HEX[c], 0], [1, HEX[c], 0.7]])}</linearGradient></defs><path d="M${x0} ${y0}L${n1(x1 + px)} ${n1(y1 + py)}L${n1(x1 - px)} ${n1(y1 - py)}Z" fill="url(#${id})"/>`;
+  };
+  // 팡! 터지는 순간: 빛 번짐, 별 모양 폭발, 튀는 물방울
+  const pop = (x, y, q, c) => {
+    const burst = (k, m) => roundPoly(Array.from({ length: 22 }, (_, i) => polar(x, y, q * k * (i % 2 ? m : [1, 0.82, 0.94][(i / 2) % 3]), i * (360 / 22) - 80)), q * 0.06);
+    let s = `<circle cx="${x}" cy="${y}" r="${q * 1.35}" fill="${HEX[c]}" fill-opacity="0.55" filter="url(#b20)"/><path d="${burst(1, 0.56)}" fill="${HEX[c]}" stroke="${INK}" stroke-width="${n1(q * 0.07)}" stroke-linejoin="round"/><path d="${burst(0.74, 0.58)}" fill="${mix(HEX[c], "#ffffff", 0.55)}"/><path d="${burst(0.5, 0.6)}" fill="#fffbe6"/>`;
+    for (let k = 0; k < 12; k++) {
+      const a = k * 30 + 12;
+      const d = q * (1.22 + [0, 0.22, 0.1, 0.34][k % 4]);
+      const [dx, dy] = polar(x, y, d, a);
+      if (k % 3 === 0) s += `<path d="${spark(dx, dy, q * 0.2)}" fill="#fff"/>`;
+      else s += `<ellipse rx="${n1(q * [0, 0.15, 0.1][k % 3])}" ry="${n1(q * [0, 0.1, 0.07][k % 3])}" transform="translate(${n1(dx)} ${n1(dy)}) rotate(${a})" fill="${mix(HEX[c], "#ffffff", 0.2)}" stroke="${INK}" stroke-width="${n1(q * 0.04)}"/>`;
+    }
+    return s;
+  };
+  let stars = "";
+  for (let i = 0; i < 420; i++) stars += `<circle cx="${n1(r() * W)}" cy="${n1(r() * 720)}" r="${n1(0.7 + r() * r() * 2.2)}" fill="${["#ffffff", "#ffffff", "#ffd9ef", "#bdefff", "#fff0b8"][Math.floor(r() * 5)]}" fill-opacity="${(0.3 + r() * 0.65).toFixed(2)}"/>`;
+  for (const [x, y, s] of [[120, 90, 20], [330, 190, 13], [520, 70, 15], [1390, 76, 14], [1500, 170, 16], [1830, 80, 12], [1860, 380, 12], [60, 250, 12], [610, 300, 11], [1330, 330, 11]])
+    stars += `<circle cx="${x}" cy="${y}" r="${s * 0.8}" fill="#cfe9ff" fill-opacity="0.45" filter="url(#b8)"/><path d="${spark(x, y, s)}" fill="#fff" fill-opacity="0.95"/>`;
+
+  // 방울 성: 메뉴보다 크게, 왼쪽 뒤에. 오른쪽 뒤에는 작은 탑 둘
+  const castle = `<g transform="translate(40 -330) scale(1.32)">${tower(178, 850, 20, 120, "#d25fa8")}${tower(404, 850, 20, 112, "#6f78e8")}${tower(232, 850, 26, 200, "#6f78e8")}${tower(356, 850, 25, 178, "#d25fa8")}${tower(294, 850, 36, 262, "#ec6fb4")}</g>
+    <g transform="translate(1180 -120) scale(1.05)">${tower(420, 850, 22, 170, "#6f78e8")}${tower(486, 850, 27, 226, "#ec6fb4")}${tower(548, 850, 20, 140, "#6f78e8")}</g>`;
+  const back = [[120, 860, 300, 150, "#7a4fc4", "dot"], [620, 850, 300, 110, "#6a48b8", ""], [1300, 850, 320, 116, "#6c4aba", ""], [1800, 860, 300, 170, "#8254c8", "stripe"]].map((a) => dome(...a)).join("");
+  const far = `${lolly(556, 640, 42, "#ff6fb5", -6)}${lolly(78, 610, 50, "#ffd43b", -7)}${lolly(1846, 590, 56, "#ff6fb5", 7)}${lolly(1408, 650, 38, "#42a5ff", 6)}${lolly(1560, 632, 34, "#3ddc84", -4)}`;
+  const mid = [[200, 1010, 330, 190, "#5a35a4", "cream"], [1740, 1010, 330, 200, "#5c35a6", "cream"]].map((a) => dome(...a)).join("");
+  const stage = dome(960, 1080, 900, 236, "#6a3fb8", "sprinkle");
+  const soap = [[700, 180, 34, "#7ee8ff", 0.75, "b3"], [1236, 210, 42, "#ff8fcf", 0.75, "b3"], [232, 330, 30, "#ff8fcf", 0.7, "b3"], [1500, 400, 26, "#7ee8ff", 0.7, "b3"], [1700, 470, 34, "#ffd43b", 0.6, "b3"]].map((a) => bub(...a)).join("");
+
+  const fig = (id, x, y, s, mood, rot, flip = 1) => `<ellipse cx="${x}" cy="${y + s * 108}" rx="${s * 118}" ry="${s * 20}" fill="#1a0c48" fill-opacity="0.55" filter="url(#b8)"/><g transform="translate(${x} ${y}) rotate(${rot}) scale(${s * flip} ${s})">${hero(id, { w: 6.5, face: mood, fine: true, key: "k" })}</g>`;
+  const heroes = fig("cue", 478, 772, 1.3, "wink", -7, -1) + fig("pale", 1452, 768, 1.3, "joy", 6) + fig("olly", 794, 806, 1.52, "calm", -3) + fig("shepherd", 1130, 810, 1.52, "brave", 3);
+
+  const swarmFar = [[404, 500, 34, "b", -10], [334, 556, 30, "b", 8], [640, 566, 32, "y", 10], [578, 520, 25, "y", -6], [1330, 566, 32, "r", -6], [1560, 470, 38, "g", -8], [1490, 528, 32, "g", 6], [1778, 548, 30, "y", 12], [168, 640, 36, "g", -8], [96, 690, 32, "g", 8], [1748, 640, 36, "r", 10], [1842, 700, 34, "r", -8]].map((a) => ball(a)).join("");
+  const swarm = [[222, 744, 56, "r", -12], [110, 800, 66, "r", 10], [232, 868, 58, "y", 6], [1706, 742, 56, "b", 10], [1812, 814, 66, "b", -8], [1690, 872, 56, "g", -10]].map((a) => ball(a)).join("");
+  const front = [[352, 988, 76, "g", 9], [560, 1022, 60, "b", -8], [962, 1034, 44, "r", 6], [1376, 1020, 60, "y", 8], [1580, 984, 78, "r", -8]].map((a) => ball(a)).join("");
+  const close = ball([92, 1022, 150, "b", 10, "b3"]) + ball([1836, 1026, 154, "y", -10, "b3"]);
+  const flying = `${tail(1210, 640, 1392, 372, 30, "r")}${ball([1400, 360, 44, "r", 20])}${tail(560, 600, 330, 226, 30, "y")}${ball([322, 214, 44, "y", -18])}`;
+
+  const body = `<rect width="${W}" height="${H}" fill="url(#sky)"/>
+    <g filter="url(#neb)">
+      <ellipse cx="300" cy="380" rx="460" ry="240" fill="#ff6fb5" fill-opacity="0.34"/><ellipse cx="1640" cy="420" rx="460" ry="240" fill="#ff6fb5" fill-opacity="0.32"/>
+      <ellipse cx="960" cy="260" rx="560" ry="330" fill="#42a5ff" fill-opacity="0.4"/><ellipse cx="960" cy="800" rx="1000" ry="150" fill="#ff8fcf" fill-opacity="0.4"/>
+    </g>
+    ${stars}
+    <g transform="translate(960 352) scale(2)">${moonArt(0, 0, 156)}</g>
+    ${cloud(560, 470, 1.3, "cl1", 0.7)}${cloud(1392, 480, 1.3, "cl1", 0.7)}${cloud(1770, 560, 1.1, "cl2", 0.7)}${cloud(120, 560, 1, "cl2", 0.7)}${cloud(1080, 636, 1.1, "cl1", 0.6)}${cloud(800, 650, 1, "cl2", 0.55)}
+    ${soap}${castle}${back}
+    <ellipse cx="960" cy="800" rx="1100" ry="70" fill="#e07ad8" fill-opacity="0.35" filter="url(#b20)"/>
+    ${far}${swarmFar}${mid}${flying}
+    ${pop(1660, 270, 96, "b")}${pop(150, 420, 76, "r")}
+    ${stage}
+    <ellipse cx="960" cy="800" rx="620" ry="200" fill="#bfeaff" fill-opacity="0.28" filter="url(#b46)"/>
+    <rect width="${W}" height="${H}" fill="url(#vig)"/>
+    ${swarm}${heroes}${front}${close}`;
+  return svg(
+    W,
+    H,
+    `<defs>
+      ${lin("sky", [[0, "#0d1048"], [0.35, "#23247c"], [0.62, "#5a2f9c"], [0.82, "#a84aa8"], [1, "#d868a8"]])}
+      ${lin("wall", [[0, "#5a48b4"], [0.55, "#7c68d4"], [1, "#a894f2"]], 0, 0, 1, 0)}
+      ${lin("cl1", [[0, "#ffc4ec"], [1, "#a86ad8", 0.25]])}${lin("cl2", [[0, "#b8c0ff"], [1, "#6a5fd0", 0.2]])}
+      ${blur("b3", 1.6)}${blur("b8", 7)}${blur("b14", 13)}${blur("b20", 20)}${blur("b46", 46)}${blur("neb", 90)}
+      ${moonDefs(0, 0, 156)}
+      ${rad("vig", [[0, "#0b0634", 0], [0.72, "#0b0634", 0], [1, "#0b0634", 0.5]], 0.5, 0.5, 0.72)}
+      ${kit.defs()}
+      ${GRAIN(0.03)}
+    </defs>
+    ${body}
+    <rect width="${W}" height="${H}" filter="url(#grain)"/>`,
+  );
+}
+
+/** [이름, 원화, 저장 너비, 저장 높이, 품질, 저장할 폴더(없으면 web/art: 게임에 들어가는 그림)] */
 const ASSETS = [
   ["floor1", floorSvg(FLOORS[0]), 1920, 1080, 0.82],
   ["floor2", floorSvg(FLOORS[1]), 1920, 1080, 0.82],
@@ -891,14 +1015,15 @@ const ASSETS = [
   ]),
   ...["wool_giant", "rainbow_shepherd"].map((id) => [`boss-${id}`, foeSvg(id, 288, 80), 288, 288, 0.9]),
   ...["chief_jelly", "chameleon", "armored"].map((id) => [`elite-${id}`, foeSvg(id, 180, 50), 180, 180, 0.9]),
+  // 게임에 넣지 않는 상점용 그림
+  ["keyart", keyartSvg(), 1920, 1080, 0.92, "assets/store"],
 ];
 
-mkdirSync("web/art", { recursive: true });
 const only = process.argv.slice(2);
 const browser = await chromium.launch();
 const page = await browser.newPage();
 let total = 0;
-for (const [name, src, w, h, q] of ASSETS) {
+for (const [name, src, w, h, q, dir = "web/art"] of ASSETS) {
   if (only.length && !only.includes(name)) continue;
   const b64 = await page.evaluate(
     async ({ src, w, h, q }) => {
@@ -914,9 +1039,10 @@ for (const [name, src, w, h, q] of ASSETS) {
     { src, w, h, q },
   );
   const buf = Buffer.from(b64, "base64");
-  writeFileSync(`web/art/${name}.webp`, buf);
-  total += buf.length;
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(`${dir}/${name}.webp`, buf);
+  if (dir === "web/art") total += buf.length;
   console.log(`${name}.webp ${w}×${h} ${(buf.length / 1024).toFixed(1)}KB`);
 }
 await browser.close();
-console.log(`모두 ${(total / 1024).toFixed(0)}KB`);
+console.log(`게임에 들어가는 그림 모두 ${(total / 1024).toFixed(0)}KB`);
