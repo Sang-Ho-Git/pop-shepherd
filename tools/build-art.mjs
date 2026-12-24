@@ -64,11 +64,13 @@ const GRAIN = (op) => `<filter id="grain" x="0" y="0" width="100%" height="100%"
 
 /* ───────────── 경기장 바닥 (1920×1080, 스테이지 묶음마다 한 장) ─────────────
  * 위에 밝은 방울이 올라가므로 아주 어둡고 대비가 낮아야 한다.
+ * 게임에서는 타일 한 칸이 화면에서 130~170px로 크게 보인다. 볼록한 명암이나 둥근 원판을 넣으면
+ * 쿠션·구멍·장애물로 읽히므로, 평평한 바닥에 얇은 무늬만 둔다.
  * 묶음마다 타일 모양과 가운데 문양이 다르다: 1 사탕 퀼트(팔각+마름모), 2 벌집, 3 비스듬한 마름모 젤리. */
 const FLOORS = [
-  { seed: 101, kind: "quilt", tiles: ["#181e5a", "#161b52", "#1b2161", "#141949"], gem: ["#22276b", "#29215f"], grout: "#0a0d2c", disc: "#141a50", glow: "#7ee8ff", glow2: "#ff8fcf", line: "#9fd8ff" },
-  { seed: 202, kind: "hex", tiles: ["#24175a", "#211551", "#291a5e", "#1e1249"], gem: ["#3a1c62", "#331e62"], grout: "#110a30", disc: "#241454", glow: "#ff8fcf", glow2: "#b78bff", line: "#ffb8e2" },
-  { seed: 303, kind: "diamond", tiles: ["#0e2649", "#0d2242", "#102b4f", "#0b1e3b"], gem: ["#0f2f48", "#102a49"], grout: "#061026", disc: "#0d2747", glow: "#79ec9f", glow2: "#7ee8ff", line: "#a8f5d0" },
+  { seed: 101, kind: "quilt", tiles: ["#171c56", "#161a51", "#191f5a", "#15194e"], gem: ["#1d2262", "#20205f"], grout: "#10143f", glow: "#7ee8ff", glow2: "#ff8fcf", line: "#9fd8ff" },
+  { seed: 202, kind: "hex", tiles: ["#241757", "#221652", "#27195b", "#21144e"], gem: ["#2e1a5b", "#2b1a5b"], grout: "#170e3d", glow: "#ff8fcf", glow2: "#b78bff", line: "#ffb8e2" },
+  { seed: 303, kind: "diamond", tiles: ["#0d2445", "#0c2242", "#0e2748", "#0c203e"], gem: ["#0f2c49", "#0f2a48"], grout: "#0b1e3a", glow: "#79ec9f", glow2: "#7ee8ff", line: "#a8f5d0" },
 ];
 
 /** 소용돌이 사탕 무늬: 가운데서 휘어 나가는 부채꼴 n장 */
@@ -92,10 +94,10 @@ function floorTiles(t, r) {
   const H = 1080;
   const cx = W / 2;
   const cy = H / 2;
-  let defs = t.tiles.map((c, i) => lin(`t${i}`, [[0, mix(c, "#ffffff", 0.07)], [0.45, c], [1, mix(c, t.grout, 0.5)]], 0.15, 0, 0.8, 1)).join("");
-  defs += t.gem.map((c, i) => lin(`g${i}`, [[0, mix(c, "#ffffff", 0.1)], [1, mix(c, t.grout, 0.45)]], 0.2, 0, 0.8, 1)).join("");
+  let defs = t.tiles.map((c, i) => lin(`t${i}`, [[0, mix(c, "#ffffff", 0.025)], [1, mix(c, t.grout, 0.14)]], 0.15, 0, 0.8, 1)).join("");
+  defs += t.gem.map((c, i) => lin(`g${i}`, [[0, mix(c, "#ffffff", 0.03)], [1, mix(c, t.grout, 0.14)]], 0.2, 0, 0.8, 1)).join("");
   // 타일 가장자리: 왼쪽 위는 빛, 오른쪽 아래는 그늘
-  defs += lin("edge", [[0, "#ffffff", 0.15], [0.4, "#ffffff", 0.03], [0.65, "#000000", 0.05], [1, "#000000", 0.26]], 0.1, 0, 0.9, 1);
+  defs += lin("edge", [[0, "#ffffff", 0.055], [0.45, "#ffffff", 0.015], [0.7, "#000000", 0.02], [1, "#000000", 0.09]], 0.1, 0, 0.9, 1);
   let out = "";
   const pick = (n) => Math.floor(r() * n);
   if (t.kind === "quilt") {
@@ -105,11 +107,11 @@ function floorTiles(t, r) {
     for (let j = 0; j < 9; j++)
       for (let i = 0; i < 16; i++) {
         const c = (i + j) % 2 ? pick(2) : 2 + pick(2);
-        out += `<g transform="translate(${i * 120 + 60} ${j * 120 + 60})"><use href="#big" fill="url(#t${c})"/><use href="#bigE" fill="none" stroke="url(#edge)" stroke-width="4"/><path d="M-37 -34Q-35 -42 -26 -43L6 -43" fill="none" stroke="#fff" stroke-opacity="0.09" stroke-width="5" stroke-linecap="round"/><circle cx="19" cy="-43" r="2.5" fill="#fff" fill-opacity="0.08"/></g>`;
+        out += `<g transform="translate(${i * 120 + 60} ${j * 120 + 60})"><use href="#big" fill="url(#t${c})"/><use href="#bigE" fill="none" stroke="url(#edge)" stroke-width="4"/></g>`;
       }
     for (let j = 0; j <= 9; j++)
       for (let i = 0; i <= 16; i++)
-        out += `<g transform="translate(${i * 120} ${j * 120})"><use href="#dia" fill="url(#g${(i + j) % 2})"/><use href="#diaE" fill="none" stroke="url(#edge)" stroke-width="3"/><circle cx="-6" cy="-8" r="3" fill="#fff" fill-opacity="0.13"/></g>`;
+        out += `<g transform="translate(${i * 120} ${j * 120})"><use href="#dia" fill="url(#g${(i + j) % 2})"/><use href="#diaE" fill="none" stroke="url(#edge)" stroke-width="3"/></g>`;
   } else if (t.kind === "hex") {
     const R = 120 / Math.sqrt(3);
     const hex = (q) => Array.from({ length: 6 }, (_, k) => polar(0, 0, q, k * 60 - 90));
@@ -119,67 +121,42 @@ function floorTiles(t, r) {
         const x = cx + i * 120 + (j % 2 ? 60 : 0);
         const y = cy + j * R * 1.5;
         const flower = (i - (j - (j & 1)) / 2 + j * 2 + 300) % 3 === 0;
-        out += `<g transform="translate(${n1(x)} ${n1(y)})"><use href="#big" fill="url(#${flower ? "g" + pick(2) : "t" + pick(4)})"${flower ? ` fill-opacity="0.72"` : ""}/><use href="#bigE" fill="none" stroke="url(#edge)" stroke-width="4"/>${flower ? `<use href="#in" fill="#000" fill-opacity="0.09" stroke="url(#edge)" stroke-width="3" transform="rotate(180)"/>` : ""}<path d="M-46 -20Q-46 -28 -39 -32L-13 -47" fill="none" stroke="#fff" stroke-opacity="0.09" stroke-width="5" stroke-linecap="round"/></g>`;
+        out += `<g transform="translate(${n1(x)} ${n1(y)})"><use href="#big" fill="url(#${flower ? "g" + pick(2) : "t" + pick(4)})"${flower ? ` fill-opacity="0.72"` : ""}/><use href="#bigE" fill="none" stroke="url(#edge)" stroke-width="4"/>${flower ? `<use href="#in" fill="none" stroke="${t.line}" stroke-opacity="0.06" stroke-width="2.5"/>` : ""}</g>`;
       }
   } else {
     // 비스듬히 깔린 둥근 마름모 (방울과 헷갈리지 않게 둥근 타일은 쓰지 않는다). 한 줄 걸러 안쪽에 물방울 무늬
     const dm = (h) => [[0, -h], [h, 0], [0, h], [-h, 0]];
-    defs += `<path id="big" d="${roundPoly(dm(77), 24)}"/><path id="bigE" d="${roundPoly(dm(71.5), 22)}"/>`;
+    defs += `<path id="big" d="${roundPoly(dm(78), 15)}"/><path id="bigE" d="${roundPoly(dm(72.5), 13)}"/>`;
     const drop = "M0 -25C5 -13 17 -4 17 8A17 17 0 0 1 -17 8C-17 -4 -5 -13 0 -25Z";
     for (let j = -7; j <= 7; j++)
       for (let i = -7; i <= 7; i++) {
         const x = cx + i * 160 + (j % 2 ? 80 : 0);
         const y = cy + j * 80;
-        const wet = j % 2 !== 0 && (i + (j - 1) / 2) % 2 === 0;
-        out += `<g transform="translate(${x} ${y})"><use href="#big" fill="url(#${wet ? "g" + pick(2) : "t" + pick(4)})"/><use href="#bigE" fill="none" stroke="url(#edge)" stroke-width="4"/>${wet ? `<path d="${drop}" fill="#000" fill-opacity="0.1" stroke="${t.line}" stroke-opacity="0.08" stroke-width="3"/><path d="M-9 9A9 9 0 0 0 -2 16" fill="none" stroke="#fff" stroke-opacity="0.1" stroke-width="3" stroke-linecap="round"/>` : ""}<path d="M-50 -6L-13 -43" fill="none" stroke="#fff" stroke-opacity="0.085" stroke-width="5" stroke-linecap="round"/><circle cx="-4" cy="-50" r="2.5" fill="#fff" fill-opacity="0.08"/></g>`;
+        const wet = j % 2 !== 0 && (i + (j - 1) / 2) % 2 === 0 && Math.hypot(x - cx, y - cy) > EMBLEM_R + 30;
+        out += `<g transform="translate(${x} ${y})"><use href="#big" fill="url(#${wet ? "g" + pick(2) : "t" + pick(4)})"/><use href="#bigE" fill="none" stroke="url(#edge)" stroke-width="4"/>${wet ? `<path d="${drop}" fill="none" stroke="${t.line}" stroke-opacity="0.075" stroke-width="2.5"/>` : ""}</g>`;
       }
   }
   return { defs, out };
 }
 
-/** 가운데 문양: 바닥에 박아 넣은 둥근 메달. 고리·꽃잎·면이 나뉜 별 */
+/** 가운데 문양의 반지름 */
+const EMBLEM_R = 150;
+/** 가운데 문양: 바닥에 얇은 선으로만 새긴 별과 고리 (면을 채우거나 그늘을 넣으면 단상처럼 솟아 보인다) */
 function floorEmblem(t, cx, cy) {
-  const L = t.line;
-  let o = `<circle cx="${cx}" cy="${cy}" r="236" fill="${t.grout}"/><circle cx="${cx}" cy="${cy}" r="230" fill="url(#disc)"/>`;
-  // 바깥 고리: 번갈아 밝고 어두운 사탕 조각
-  const n = { quilt: 20, hex: 24, diamond: 30 }[t.kind];
-  for (let k = 0; k < n; k++) {
-    const a0 = (k * 360) / n + 1;
-    const a1 = ((k + 1) * 360) / n - 1;
-    o += `<path d="${arc(cx, cy, 211, a0 + 1, a1 - 1)}" fill="none" stroke="${k % 2 ? t.glow2 : L}" stroke-opacity="${k % 2 ? 0.055 : 0.085}" stroke-width="22"/>`;
-  }
-  o += `<circle cx="${cx}" cy="${cy}" r="228" fill="none" stroke="${L}" stroke-opacity="0.2" stroke-width="4"/><circle cx="${cx}" cy="${cy}" r="194" fill="none" stroke="${L}" stroke-opacity="0.13" stroke-width="2.5"/>`;
-  // 묶음마다 다른 안쪽 장식
+  const line = (d, op, w = 3) => `<path d="${d}" fill="none" stroke="${t.line}" stroke-opacity="${op}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const ring = (q, op, w = 3, dash = "") => `<circle cx="${cx}" cy="${cy}" r="${q}" fill="none" stroke="${t.line}" stroke-opacity="${op}" stroke-width="${w}" stroke-linecap="round"${dash && ` stroke-dasharray="${dash}"`}/>`;
+  let o = ring(EMBLEM_R, 0.13, 3.5) + line(roundPoly(starPts(cx, cy + 4, 74, 0.52), 11), 0.14, 3.5);
   if (t.kind === "quilt") {
-    // 별빛 살 열 갈래와 구슬
-    for (let k = 0; k < 10; k++) {
-      const a = k * 36 - 90;
-      const [bx, by] = polar(cx, cy, 170, a);
-      o += k % 2 ? `<path d="${poly([polar(cx, cy, 182, a), polar(cx, cy, 70, a - 9), polar(cx, cy, 70, a + 9)])}" fill="${L}" fill-opacity="0.045"/>` : "";
-      o += `<circle cx="${n1(bx)}" cy="${n1(by)}" r="${k % 2 ? 4 : 7}" fill="${k % 2 ? L : t.glow2}" fill-opacity="0.15"/>`;
-    }
+    // 별빛 살 다섯 갈래와 점선 고리
+    o += ring(EMBLEM_R - 16, 0.09, 3, "1 14.2");
+    for (let k = 0; k < 5; k++) o += line(`M${polar(cx, cy, 66, k * 72 - 54).map(n1)}L${polar(cx, cy, 116, k * 72 - 54).map(n1)}`, 0.09);
   } else if (t.kind === "hex") {
-    // 꽃잎 열 장
-    for (let k = 0; k < 10; k++)
-      o += `<g transform="rotate(${k * 36} ${cx} ${cy})"><path d="M${cx} ${cy - 86}C${cx - 48} ${cy - 118} ${cx - 34} ${cy - 180} ${cx} ${cy - 184}C${cx + 34} ${cy - 180} ${cx + 48} ${cy - 118} ${cx} ${cy - 86}Z" fill="${k % 2 ? t.glow2 : L}" fill-opacity="${k % 2 ? 0.045 : 0.065}" stroke="${L}" stroke-opacity="0.1" stroke-width="2.5"/></g>`;
+    // 꽃잎 다섯 장
+    for (let k = 0; k < 5; k++) o += `<g transform="rotate(${k * 72 + 36} ${cx} ${cy})">${line(`M${cx} ${cy - 58}C${cx - 40} ${cy - 82} ${cx - 30} ${cy - 126} ${cx} ${cy - 130}C${cx + 30} ${cy - 126} ${cx + 40} ${cy - 82} ${cx} ${cy - 58}Z`, 0.08)}</g>`;
   } else {
-    // 물결 고리 두 겹
-    for (const [q, w, op] of [[164, 9, 0.13], [142, 7, 0.09]]) {
-      const p = Array.from({ length: 180 }, (_, k) => polar(cx, cy, q + Math.sin((k / 180) * Math.PI * 2 * 15) * w, k * 2));
-      o += `<path d="${poly(p)}" fill="${L}" fill-opacity="0.025" stroke="${L}" stroke-opacity="${op}" stroke-width="3" stroke-linejoin="round"/>`;
-    }
+    // 물결 고리
+    o += line(poly(Array.from({ length: 180 }, (_, k) => polar(cx, cy, EMBLEM_R - 27 + Math.sin((k / 180) * Math.PI * 2 * 15) * 6, k * 2))), 0.085);
   }
-  // 별: 둥근 바탕 별 위에 면 열 개 (왼쪽 위에서 빛)
-  const S = starPts(cx, cy + 5, 108, 0.5);
-  o += `<path d="${roundPoly(starPts(cx, cy + 5, 126, 0.53), 16)}" fill="${t.grout}" fill-opacity="0.55" stroke="${L}" stroke-opacity="0.16" stroke-width="3"/>`;
-  S.forEach((p, i) => {
-    const q = S[(i + 1) % 10];
-    const mid = Math.atan2((p[1] + q[1]) / 2 - cy, (p[0] + q[0]) / 2 - cx);
-    const lit = 0.5 + 0.5 * Math.cos(mid + (Math.PI * 3) / 4);
-    const alt = i % 2 ? 0.055 : 0;
-    o += `<path d="${poly([[cx, cy + 5], p, q])}" fill="${L}" fill-opacity="${(0.05 + lit * 0.06 + alt).toFixed(3)}"/>`;
-  });
-  o += `<path d="${arc(cx, cy, 211, 205, 246)}" fill="none" stroke="#fff" stroke-opacity="0.09" stroke-width="9" stroke-linecap="round"/>`;
   return o;
 }
 
@@ -190,21 +167,16 @@ function floorSvg(t) {
   const cy = H / 2;
   const r = rng(t.seed);
   const { defs, out } = floorTiles(t, r);
-  // 바닥에 박힌 소용돌이 사탕 넉 점 (네 귀퉁이 쪽)
-  let inlay = "";
-  for (const [x, y, s] of [[480, 300, 1], [1440, 300, -1], [480, 780, -1], [1440, 780, 1]])
-    inlay += `<circle cx="${x}" cy="${y}" r="54" fill="${t.grout}" fill-opacity="0.8"/><circle cx="${x}" cy="${y}" r="49" fill="url(#disc)"/>${swirl(x, y, 47, 6, 80 * s, `fill="${t.glow2}" fill-opacity="0.085"`)}<circle cx="${x}" cy="${y}" r="48" fill="none" stroke="${t.line}" stroke-opacity="0.15" stroke-width="3"/><path d="${arc(x, y, 38, 205, 250)}" fill="none" stroke="#fff" stroke-opacity="0.12" stroke-width="5" stroke-linecap="round"/>`;
   // 반짝이와 설탕 가루
   let deco = "";
-  for (let i = 0; i < 70; i++) deco += `<circle cx="${n1(r() * W)}" cy="${n1(r() * H)}" r="${n1(1.2 + r() * 1.8)}" fill="${r() < 0.5 ? t.glow : t.glow2}" fill-opacity="${(0.1 + r() * 0.12).toFixed(2)}"/>`;
-  for (let i = 0; i < 26; i++) deco += `<path d="${spark(r() * W, r() * H, 7 + r() * 9)}" fill="#fff" fill-opacity="${(0.1 + r() * 0.12).toFixed(2)}"/>`;
+  for (let i = 0; i < 70; i++) deco += `<circle cx="${n1(r() * W)}" cy="${n1(r() * H)}" r="${n1(1.2 + r() * 1.4)}" fill="${r() < 0.5 ? t.glow : t.glow2}" fill-opacity="${(0.08 + r() * 0.08).toFixed(2)}"/>`;
+  for (let i = 0; i < 22; i++) deco += `<path d="${spark(r() * W, r() * H, 5 + r() * 6)}" fill="#fff" fill-opacity="${(0.08 + r() * 0.08).toFixed(2)}"/>`;
   // 경기장 선: 겹테, 가운데 줄, 모서리 호
-  const court = (sw) => `<rect x="54" y="54" width="${W - 108}" height="${H - 108}" rx="54"${sw}/><path d="M54 244A190 190 0 0 0 244 54M${W - 244} 54A190 190 0 0 0 ${W - 54} 244M${W - 54} ${H - 244}A190 190 0 0 0 ${W - 244} ${H - 54}M244 ${H - 54}A190 190 0 0 0 54 ${H - 244}"${sw}/><path d="M${cx} 54V${cy - 236}M${cx} ${cy + 236}V${H - 54}"${sw}/>`;
+  const court = (sw) => `<rect x="54" y="54" width="${W - 108}" height="${H - 108}" rx="54"${sw}/><path d="M54 244A190 190 0 0 0 244 54M${W - 244} 54A190 190 0 0 0 ${W - 54} 244M${W - 54} ${H - 244}A190 190 0 0 0 ${W - 244} ${H - 54}M244 ${H - 54}A190 190 0 0 0 54 ${H - 244}"${sw}/><path d="M${cx} 54V${cy - EMBLEM_R}M${cx} ${cy + EMBLEM_R}V${H - 54}"${sw}/>`;
   return svg(
     W,
     H,
     `<defs>${defs}
-      ${rad("disc", [[0, mix(t.disc, t.line, 0.05)], [0.7, t.disc], [1, mix(t.disc, t.grout, 0.45)]])}
       ${rad("lamp", [[0, t.glow, 0.075], [0.45, t.glow, 0.03], [0.75, "#03041a", 0.08], [1, "#03041a", 0.5]], 0.5, 0.5, 0.68)}
       ${blur("soft", 80)}<filter id="glow" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><feGaussianBlur stdDeviation="8"/></filter>
       ${GRAIN(0.022)}
@@ -217,9 +189,8 @@ function floorSvg(t) {
       <ellipse cx="1500" cy="220" rx="260" ry="160" fill="${t.glow}" fill-opacity="0.05"/>
       <ellipse cx="420" cy="860" rx="260" ry="160" fill="${t.glow}" fill-opacity="0.05"/>
     </g>
-    ${inlay}
-    <g fill="none" stroke="${t.glow}" stroke-opacity="0.13" stroke-width="16" filter="url(#glow)">${court("")}<circle cx="${cx}" cy="${cy}" r="230"/></g>
-    <g fill="none" stroke="${t.line}" stroke-opacity="0.17" stroke-width="5" stroke-linecap="round">${court("")}</g>
+    <g fill="none" stroke="${t.glow}" stroke-opacity="0.07" stroke-width="14" filter="url(#glow)">${court("")}</g>
+    <g fill="none" stroke="${t.line}" stroke-opacity="0.13" stroke-width="4" stroke-linecap="round">${court("")}</g>
     <rect x="68" y="68" width="${W - 136}" height="${H - 136}" rx="42" fill="none" stroke="${t.line}" stroke-opacity="0.11" stroke-width="3" stroke-dasharray="1 15" stroke-linecap="round"/>
     ${floorEmblem(t, cx, cy)}
     ${deco}
