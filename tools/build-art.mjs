@@ -1009,6 +1009,13 @@ function castKit(look) {
   const fig = (id, x, y, s, mood, rot, flip = 1) => `<ellipse cx="${x}" cy="${y + s * 108}" rx="${s * 118}" ry="${s * 20}" fill="#1a0c48" fill-opacity="0.55" filter="url(#b8)"/><g transform="translate(${x} ${y}) rotate(${rot}) scale(${s * flip} ${s})">${hero(id, { w: 6.5, face: mood, fine: true, key: "k" })}</g>`;
   return { ball, tail, pop, fig };
 }
+/** 일곱이 서는 차례 (왼쪽부터). 홀짝으로 뒷줄·앞줄에 엇갈려 세운다. 로켓·큐대·붓처럼 위로 솟은 소품은 뒷줄에 두어 남의 얼굴을 가리지 않게 한다 */
+const LINEUP = [["boomer", -5, 1], ["frost", -3, 1], ["cue", -3, -1], ["olly", 0, 1], ["breeze", 2, 1], ["shepherd", 3, 1], ["pale", 5, 1]];
+/** 두 줄로 세운 자리 [id, x, y, 배율, 기울기, 뒤집기] 목록 (뒷줄 넷 먼저, 앞줄 셋 나중) */
+function lineup(cx, step, back, front) {
+  const at = LINEUP.map(([id, rot, flip], i) => [id, cx + (i - 3) * step, ...(i % 2 ? front : back), rot, flip]);
+  return [...at.filter((_, i) => i % 2 === 0), ...at.filter((_, i) => i % 2 === 1)];
+}
 /** 밤 풍경에 쓰는 정의 모음 (그림을 다 그린 뒤에 부른다) */
 const sceneDefs = () => `${lin("sky", [[0, "#0d1048"], [0.35, "#23247c"], [0.62, "#5a2f9c"], [0.82, "#a84aa8"], [1, "#d868a8"]])}
       ${lin("wall", [[0, "#5a48b4"], [0.55, "#7c68d4"], [1, "#a894f2"]], 0, 0, 1, 0)}
@@ -1035,14 +1042,14 @@ function keyartSvg() {
   const back = [[120, 860, 300, 150, "#7a4fc4", "dot"], [620, 850, 300, 110, "#6a48b8", ""], [1300, 850, 320, 116, "#6c4aba", ""], [1800, 860, 300, 170, "#8254c8", "stripe"]].map((a) => dome(...a)).join("");
   const far = `${lolly(556, 640, 42, "#ff6fb5", -6)}${lolly(78, 610, 50, "#ffd43b", -7)}${lolly(1846, 590, 56, "#ff6fb5", 7)}${lolly(1408, 650, 38, "#42a5ff", 6)}${lolly(1560, 632, 34, "#3ddc84", -4)}`;
   const mid = [[200, 1010, 330, 190, "#5a35a4", "cream"], [1740, 1010, 330, 200, "#5c35a6", "cream"]].map((a) => dome(...a)).join("");
-  const stage = dome(960, 1080, 900, 236, "#6a3fb8", "sprinkle");
+  const stage = dome(960, 1080, 980, 360, "#6a3fb8", "sprinkle");
   const soap = [[700, 180, 34, "#7ee8ff", 0.75, "b3"], [1236, 210, 42, "#ff8fcf", 0.75, "b3"], [232, 330, 30, "#ff8fcf", 0.7, "b3"], [1500, 400, 26, "#7ee8ff", 0.7, "b3"], [1700, 470, 34, "#ffd43b", 0.6, "b3"]].map((a) => bub(...a)).join("");
 
-  const heroes = fig("cue", 478, 772, 1.3, "wink", -7, -1) + fig("pale", 1452, 768, 1.3, "joy", 6) + fig("olly", 794, 806, 1.52, "calm", -3) + fig("shepherd", 1130, 810, 1.52, "brave", 3);
+  const heroes = lineup(960, 196, [640, 1.06], [826, 1.36]).map(([id, x, y, s, rot, flip]) => fig(id, x, y, s, HERO_MOOD[id], rot, flip)).join("");
 
-  const swarmFar = [[404, 500, 34, "b", -10], [334, 556, 30, "b", 8], [640, 566, 32, "y", 10], [578, 520, 25, "y", -6], [1330, 566, 32, "r", -6], [1560, 470, 38, "g", -8], [1490, 528, 32, "g", 6], [1778, 548, 30, "y", 12], [168, 640, 36, "g", -8], [96, 690, 32, "g", 8], [1748, 640, 36, "r", 10], [1842, 700, 34, "r", -8]].map((a) => ball(a)).join("");
-  const swarm = [[222, 744, 56, "r", -12], [110, 800, 66, "r", 10], [232, 868, 58, "y", 6], [1706, 742, 56, "b", 10], [1812, 814, 66, "b", -8], [1690, 872, 56, "g", -10]].map((a) => ball(a)).join("");
-  const front = [[352, 988, 76, "g", 9], [560, 1022, 60, "b", -8], [962, 1034, 44, "r", 6], [1376, 1020, 60, "y", 8], [1580, 984, 78, "r", -8]].map((a) => ball(a)).join("");
+  const swarmFar = [[232, 556, 32, "b", -10], [180, 610, 28, "b", 8], [520, 402, 30, "y", 10], [462, 360, 25, "y", -6], [1452, 420, 28, "g", 6], [1512, 372, 34, "g", -8], [1772, 556, 30, "y", 12], [80, 620, 32, "g", -8], [62, 690, 30, "g", 8], [1836, 610, 34, "r", 10], [1866, 690, 32, "r", -8]].map((a) => ball(a)).join("");
+  const swarm = [[196, 752, 52, "r", -12], [110, 800, 66, "r", 10], [232, 868, 58, "y", 6], [1728, 752, 52, "b", 10], [1812, 814, 66, "b", -8], [1690, 872, 56, "g", -10]].map((a) => ball(a)).join("");
+  const front = [[330, 968, 76, "g", 9], [742, 1030, 46, "b", -8], [1166, 1034, 48, "y", 8], [1592, 968, 78, "r", -8]].map((a) => ball(a)).join("");
   const close = ball([92, 1022, 150, "b", 10, "b3"]) + ball([1836, 1026, 154, "y", -10, "b3"]);
   const flying = `${tail(1210, 640, 1392, 372, 30, "r")}${ball([1400, 360, 44, "r", 20])}${tail(560, 600, 330, 226, 30, "y")}${ball([322, 214, 44, "y", -18])}`;
 
@@ -1240,7 +1247,7 @@ export async function bake(page, src, w, h, q, type = "image/webp", filter = "no
 }
 
 // 상점 이미지 도구(tools/build-store.mjs)가 같은 원화를 쓴다
-export { INK, rng, n1, polar, poly, roundPoly, arc, starPts, spark, mix, lin, rad, blur, svg, GRAIN, swirl, sceneKit, sceneDefs, moonDefs, moonArt, castKit, hero, HEROES, HERO_MOOD, bubbleFig };
+export { INK, rng, n1, polar, poly, roundPoly, arc, starPts, spark, mix, lin, rad, blur, svg, GRAIN, swirl, sceneKit, sceneDefs, moonDefs, moonArt, castKit, lineup, hero, HEROES, HERO_MOOD, bubbleFig };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const only = process.argv.slice(2);
