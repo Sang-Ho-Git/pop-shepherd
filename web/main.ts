@@ -135,6 +135,8 @@ function show(nodes: HTMLElement[], cls = "panel"): void {
   const y = keep ? window.scrollY : 0;
   // 다시 그리기 전 포커스가 있던 버튼 (같은 글자의 버튼에 포커스를 돌려준다: 키보드로 연달아 살 때)
   const focused = keep && document.activeElement instanceof HTMLButtonElement ? document.activeElement.textContent : null;
+  // 글자가 바뀌는 버튼(영구 강화를 사면 단계와 값이 바뀐다)은 자리로 찾는다
+  const focusedAt = focused !== null ? ([...overlay.querySelectorAll("button")] as Element[]).indexOf(document.activeElement as Element) : -1;
   overlay.replaceChildren();
   const p = el("div", cls);
   for (const n of nodes) p.append(n);
@@ -143,7 +145,10 @@ function show(nodes: HTMLElement[], cls = "panel"): void {
   document.body.classList.add("menu");
   shownScreen = screen;
   const buttons = [...p.querySelectorAll("button")] as HTMLButtonElement[];
-  const target = (focused !== null ? buttons.find((b) => b.textContent === focused && !b.disabled) : undefined) ?? buttons.find((b) => !b.disabled);
+  const sameText = focused !== null ? buttons.find((b) => b.textContent === focused && !b.disabled) : undefined;
+  // 같은 자리 버튼이 꺼졌으면(다 샀으면) 그 뒤의 첫 켜진 버튼으로
+  const samePlace = focusedAt >= 0 ? (buttons.slice(focusedAt).find((b) => !b.disabled) ?? undefined) : undefined;
+  const target = sameText ?? samePlace ?? buttons.find((b) => !b.disabled);
   target?.focus({ preventScroll: true });
   window.scrollTo(0, y);
 }
@@ -1358,7 +1363,7 @@ addEventListener("keydown", (e) => {
   }
   // 메뉴에서 Esc: 뒤로 가기 버튼이 있으면 누른다
   if (e.code === "Escape" && screen !== "play" && !overlay.hidden) {
-    const back = [...overlay.querySelectorAll<HTMLButtonElement>("button")].find((x) => x.textContent === "뒤로" || x.textContent === "돌아가기");
+    const back = [...overlay.querySelectorAll<HTMLButtonElement>("button")].find((x) => x.textContent === "뒤로" || x.textContent === "돌아가기" || x.textContent === "처음으로");
     back?.click();
   }
   // 전체 화면: F11은 브라우저가 하고, Alt+Enter도 받는다
@@ -1475,7 +1480,7 @@ function padMenu(now: number): void {
       btns[(i + dir + btns.length) % btns.length]?.focus();
     }
     if (pressed(0)) (document.activeElement instanceof HTMLButtonElement ? document.activeElement : btns[0])?.click();
-    if (pressed(1)) btns.find((x) => x.textContent === "뒤로" || x.textContent === "돌아가기" || x.textContent === "계속")?.click();
+    if (pressed(1)) btns.find((x) => x.textContent === "뒤로" || x.textContent === "돌아가기" || x.textContent === "처음으로" || x.textContent === "계속")?.click();
     padPrev = pad.b;
   }
 }
