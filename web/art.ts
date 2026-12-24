@@ -57,14 +57,19 @@ export const ART = {
 export const PORTRAITS: Record<string, string> = { shepherd: portraitShepherd, cue: portraitCue, olly: portraitOlly, pale: portraitPale };
 
 /**
- * 아이콘 시트(8×4칸)의 차례. tools/build-art.mjs의 ICON_ORDER와 맞물린다.
- * 앞의 11칸은 무기, 다음 11칸은 패시브(data의 id 그대로), 그다음은 도전 카드 둘, 나머지는 회복·골드·한계 돌파 같은 그 밖의 것.
+ * 아이콘 시트(8×8칸)의 차례. tools/build-art.mjs의 ICON_ORDER와 맞물린다.
+ * 앞의 11칸은 무기, 다음 11칸은 패시브(data의 id 그대로), 그다음은 도전 카드 둘, 그다음은 회복·골드·한계 돌파 같은 그 밖의 것,
+ * 나머지는 영구 강화 항목(data/meta_tree.json의 id).
  */
 const ICONS = [
   "break_shot", "color_puddle", "herd_dog", "hurdle", "kick", "lasso", "magnet_totem", "paint_gun",
   "reflect_wall", "shockwave", "whirlwind", "chain_amp", "prism_lens", "shepherd_bell", "centrifuge", "mirror_shard",
   "thick_fleece", "elasticity", "rainbow_ink", "guiding_star", "swift_hooves", "mixing_palette", "tough", "spicy",
   "heal", "gold", "vigor", "surge", "boon", "own", "power", "aim",
+  "fleece", "lick", "second_chance", "strength", "focus", "shock", "reach", "first_move",
+  "chalk", "boots", "quick_rack", "keen_eye", "thrift", "crook", "clover", "haggle",
+  "regular", "sh_hoof", "sh_dog", "sh_pen", "cue_rail", "cue_english", "cue_break", "olly_rope",
+  "olly_boots", "olly_saddle", "pale_splash", "pale_rainbow", "pale_brush",
 ];
 /** 시트 주소는 한 번만 넣는다 (아이콘마다 넣으면 긴 데이터 주소가 되풀이된다) */
 if (typeof document !== "undefined") {
@@ -82,7 +87,7 @@ export function icon(id: string, evo = false): HTMLElement | null {
   const e = document.createElement("i");
   e.className = evo ? "ico evo" : "ico";
   e.setAttribute("aria-hidden", "true");
-  e.style.backgroundPosition = `${((k % 8) / 7) * 100}% ${(Math.floor(k / 8) / 3) * 100}%`;
+  e.style.backgroundPosition = `${((k % 8) / 7) * 100}% ${(Math.floor(k / 8) / 7) * 100}%`;
   return e;
 }
 

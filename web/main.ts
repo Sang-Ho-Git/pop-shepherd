@@ -185,6 +185,8 @@ function cardHead(ic: HTMLElement | null, tag: string): HTMLElement {
   h.append(el("span", "tag", tag));
   return h;
 }
+/** 영구 강화 항목 중 다른 그림을 같이 쓰는 것 (나머지는 항목 id 그대로) */
+const NODE_ICON: Record<string, string> = { sturdy: "vigor", purse: "gold" };
 /** 상자 보상 라벨("weaponUp:kick", "heal" …)의 아이콘 */
 function rewardIcon(label: string): HTMLElement | null {
   return icon(label.split(":")[1] ?? label);
@@ -943,7 +945,11 @@ function renderMeta(characterId?: string): void {
           renderMeta(ch);
         }, "node");
         b.disabled = c === null || !unlocked || save.coins < c.cost;
-        b.append(el("strong", "", `${n.name} ${lv}/${n.maxLevel}`), el("span", "", n.note));
+        const head = el("div", "nhead");
+        const ic = icon(NODE_ICON[n.id] ?? n.id);
+        if (ic) head.append(ic);
+        head.append(el("strong", "", `${n.name} ${lv}/${n.maxLevel}`));
+        b.append(head, el("span", "", n.note));
         // 잠긴 노드는 무엇을 사야 열리는지 보여 준다
         const need = Object.entries(n.requires ?? {})
           .filter(([r, rl]) => (profile[r] ?? 0) < rl)
