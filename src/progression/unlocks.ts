@@ -111,6 +111,19 @@ export function isCharacterUnlocked(save: SaveData, id: string): boolean {
   return save.unlocked.includes(id);
 }
 
+/** 아직 잠긴 캐릭터 중 가장 가까이 온 것과 그 조건 (다 열렸으면 null) */
+export function nextUnlock(save: SaveData): { id: string; cond: UnlockCondition } | null {
+  let best: { id: string; cond: UnlockCondition; p: number } | null = null;
+  for (const [id, rule] of Object.entries(UNLOCKS.characters)) {
+    if (!CHARACTERS[id] || isCharacterUnlocked(save, id)) continue;
+    for (const cond of rule.any) {
+      const p = conditionProgress(save, cond);
+      if (!best || p > best.p) best = { id, cond, p };
+    }
+  }
+  return best && { id: best.id, cond: best.cond };
+}
+
 /** 런 기록 전후로 새로 열린 캐릭터 */
 export function newlyUnlocked(before: SaveData, after: SaveData): string[] {
   return after.unlocked.filter((id) => !before.unlocked.includes(id));

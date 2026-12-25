@@ -220,7 +220,8 @@
   .result-burst i { position: absolute; bottom: -40px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, var(--c) 55%); border: 2px solid var(--ink); opacity: 0; animation: resultbubble var(--t) ease-in var(--d) infinite; }
   @keyframes resultbubble { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: .5; } 100% { transform: translateY(-620px); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .result-in > *, .result-in h1 { animation: none; } .result-burst { display: none; } }
-  .coins-done { animation: rewardpop .4s cubic-bezier(.2, 1.6, .4, 1); }
+  /* 글 줄은 패널 폭 전체라 가운데 기준으로 키우면 왼쪽 정렬 글자가 밖으로 밀렸다 */
+  .coins-done { animation: rewardpop .4s cubic-bezier(.2, 1.6, .4, 1); transform-origin: left center; }
   .reward { text-align: center; font-size: 20px; color: var(--cream); margin: 6px 0; }
   .reward-new { position: relative; animation: rewardpop .45s cubic-bezier(.2, 1.6, .4, 1); }
   .reward-evo { color: #ffe14d; text-shadow: var(--outline); }
