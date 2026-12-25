@@ -70,7 +70,7 @@
       "max_hp": 130,
       "move_speed": 0.9,
       "knock_power": 0.9,
-      "cooldown": 0.1,
+      "cooldown": 0,
       "area": 1.15,
       "chain_radius": 1,
       "direct_dmg": 1,
