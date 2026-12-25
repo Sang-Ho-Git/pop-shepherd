@@ -13,6 +13,9 @@ import { addPassive, recomputeStats } from "../src/progression/passives.ts";
 import * as TS from "../src/progression/testsave.ts";
 import { adapt, floorScale, FX_LABEL, FX_MODES, lowEffects, newQuality } from "./quality.ts";
 import type { FxMode } from "./quality.ts";
+import { runOutcome } from "../src/progression/outcome.ts";
+import { interruptedToast } from "./notices.ts";
+import type { Notice } from "./notices.ts";
 import { achievementName, grant, THRESHOLD } from "../src/progression/achievements.ts";
 import type { Live } from "../src/progression/achievements.ts";
 import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
@@ -427,7 +430,7 @@ function hintsLeft(): number {
   }
 }
 let hintQueue: [number, () => string][] = [];
-let hint: { text: string; t: number } | null = null;
+let hint: Notice | null = null;
 /** 업적 알림 대기: 판 화면이 보이고 다른 안내가 없을 때 하나씩 띄운다 (상점·카드 창에 가려 사라지지 않게) */
 let toasts: string[] = [];
 
@@ -510,6 +513,9 @@ function beginStage(): void {
   if (stageNews && auto) dbg.log.push(`소식 s${run.stageIndex + 1} ${stageNews.name}`);
   mission = run.stageIndex >= MISSION.from && run.stageIndex <= MISSION.to && st.clear !== "boss" ? (run.character === "cue" && ballMode ? { need: MISSION.cushionNeed[run.stageIndex - MISSION.from] ?? 30, got: 0, done: false, cushion: true } : { need: MISSION.need[run.stageIndex - MISSION.from] ?? 2, got: 0, done: false, cushion: false }) : null;
   banner = { text: `${run.hard ? "HARD · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${stageNews ? ` · 소식: ${stageNews.name} (${stageNews.text})` : ""}${mission ? ` · 도전: ${missionGoal()} (골드 +${MISSION.gold})` : ""}${stageDare ? ` · 도전 카드: ${DARES[stageDare].name} (${DARES[stageDare].risk})` : ""}`, t: stageNews || mission || stageDare ? 4.5 : 3 };
+  // 클리어 순간에 뜬 업적 알림은 상점에 가려 다 못 봤을 수 있다: 다음 스테이지에서 다시
+  const unread = interruptedToast(hint);
+  if (unread) toasts.unshift(unread);
   hint = null;
   hintQueue = run.stageIndex === 0 && hintsLeft() > 0 ? [...HINTS_BALL] : [];
   if (hintQueue.length > 0) {
@@ -686,11 +692,15 @@ function leaveShop(): void {
 
 function finishRun(won: boolean): void {
   if (!run || !g) return;
-  if (!won) {
+  // 스테이지 기록은 한 번만 더한다 (클리어 뒤에는 endStage가 이미 더했을 수 있다)
+  if (!stageClosed) {
     run.popped += g.stats.poppedEnemies;
     addRunStats();
   }
-  const reached = run.stageIndex + (won ? 1 : 0);
+  // 클리어 연출 중에 판을 접어도 방금 깬 스테이지는 센다
+  const out = runOutcome(run.stageIndex, CAMPAIGN.length, won, g.phase === "cleared");
+  const reached = out.reached;
+  won = out.won;
   // 남은 인게임 골드도 코인으로 바뀐다 (완주·실패 모두)
   const goldLeft = g.player.gold;
   const rc = runCoins(reached, run.popped, goldLeft);
@@ -1784,7 +1794,7 @@ function handleEvents(game: Game): void {
         lastPopAt = game.time;
         if (!praisedChain && run && !run.dev && save.runs === 0 && run.stageIndex === 0 && e.chainDepth >= 1) {
           praisedChain = true;
-          hint = { text: "첫 연쇄! 터지는 충격파로 옆 무리까지 터뜨리면 경험치와 점수가 커진다", t: 5 };
+          hint = { text: "첫 연쇄! 터지는 충격파로 옆 무리까지 이어 터뜨릴수록 경험치가 커진다", t: 5 };
         }
         const color = PALETTE[e.color === "rainbow" ? "yellow" : e.color];
         const prevPop = lastPop;
@@ -2446,7 +2456,7 @@ function frame(now: number): void {
   if (banner) banner.t -= dt;
   if (g && screen === "play" && hintQueue.length > 0 && g.time >= hintQueue[0]![0]) hint = { text: hintQueue.shift()![1](), t: 7 };
   const playShown = screen === "play" && overlay.hidden;
-  if (playShown && !hint && toasts.length > 0) hint = { text: toasts.shift()!, t: 4 };
+  if (playShown && !hint && toasts.length > 0) hint = { text: toasts.shift()!, t: 4, toast: true };
   if (hint && playShown) {
     hint.t -= dt;
     if (hint.t <= 0) hint = null;

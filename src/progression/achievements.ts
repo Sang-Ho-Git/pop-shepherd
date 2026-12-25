@@ -102,7 +102,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "FIRST_EVOLVE", name: "반짝 진화", desc: "무기를 진화시킨다", met: (s) => s.feats.evolved.length > 0 },
   { id: "FIRST_BOSS", name: "첫 대장 처치", desc: `${THRESHOLD.bossStage}스테이지 보스를 쓰러뜨린다`, met: (s) => s.feats.boss > 0 || s.bestStage >= THRESHOLD.bossStage },
   { id: "MISSION_3", name: "도전왕", desc: `한 판에서 도전에 ${THRESHOLD.missions}번 성공한다`, met: (s) => s.feats.missions >= THRESHOLD.missions },
-  { id: "POP_50000", name: "방울 5만 팡", desc: `방울을 모두 합쳐 ${THRESHOLD.popped.toLocaleString("ko-KR")}개 터뜨린다`, met: (s) => s.totals.poppedEnemies >= THRESHOLD.popped },
+  { id: "POP_50000", name: "방울 5만 팡", desc: `방울을 모두 합쳐 ${THRESHOLD.popped.toLocaleString("ko-KR")}마리 터뜨린다`, met: (s) => s.totals.poppedEnemies >= THRESHOLD.popped },
   { id: "ELITE_100", name: "엘리트 해결사", desc: `엘리트를 모두 합쳐 ${THRESHOLD.elites}마리 쓰러뜨린다`, met: (s) => s.feats.elites >= THRESHOLD.elites },
   { id: "ALL_EVOLVE", name: "진화 도감", desc: `무기 ${Object.keys(WEAPONS).length}종을 모두 한 번씩 진화시킨다`, met: (s) => Object.keys(WEAPONS).every((id) => s.feats.evolved.includes(id)) },
   { id: "META_FULL", name: "끝까지 키웠다", desc: "한 캐릭터의 영구 강화를 100% 채운다", met: (s) => chars().some((c) => treeProgress(s, c) >= 1) },
