@@ -1,0 +1,126 @@
+import { CHARACTERS, WEAPONS } from "../data/index.ts";
+import type { SaveData } from "./save.ts";
+import { treeProgress } from "./save.ts";
+
+/**
+ * 스팀 업적. 달성 판정은 세이브만 보는 순수 함수(earned)다.
+ * 판 안에서만 알 수 있는 것(레벨·진화·무피해 등)은 withLive로 세이브에 접어 넣고 판정한다.
+ * 그래서 옛 세이브도 남은 기록으로 채운 업적은 다음 실행에서 소급해 달성된다.
+ * 새 업적을 더하면 docs/achievements.md와 desktop/main.cjs의 점검 목록도 고친다 (tests/desktop.test.ts가 본다).
+ */
+
+export const THRESHOLD = {
+  chainEasy: 6,
+  chainHard: 12,
+  level: 40,
+  /** 무피해로 인정하는 가장 앞 스테이지 (1·2스테이지는 너무 쉽다) */
+  noHitFromStage: 3,
+  missions: 3,
+  popped: 50_000,
+  elites: 100,
+  bossStage: 5,
+} as const;
+
+/** 판 안에서만 알 수 있어 세이브에 따로 남기는 기록 (옛 세이브에는 없어 0·빈 값) */
+export interface Feats {
+  /** 누적 엘리트 처치 */
+  elites: number;
+  /** 한 판 최고 레벨, 한 판에서 성공한 도전 수의 최고 */
+  level: number;
+  missions: number;
+  /** 무피해로 넘긴 적(1), 보스를 쓰러뜨린 적(1) */
+  noHit: number;
+  boss: number;
+  /** 한 번이라도 진화시킨 무기 */
+  evolved: string[];
+  /** 하드로 완주한 캐릭터 */
+  hardWinners: string[];
+}
+
+export function emptyFeats(): Feats {
+  return { elites: 0, level: 0, missions: 0, noHit: 0, boss: 0, evolved: [], hardWinners: [] };
+}
+
+/** 지금 하고 있는 판에서 아직 세이브에 안 적힌 것 */
+export interface Live {
+  popped?: number;
+  maxChain?: number;
+  elites?: number;
+  level?: number;
+  missions?: number;
+  noHit?: boolean;
+  boss?: boolean;
+  evolved?: string[];
+}
+
+export function addFeats(f: Feats, l: Live): Feats {
+  return {
+    ...f,
+    elites: f.elites + Math.max(0, l.elites ?? 0),
+    level: Math.max(f.level, l.level ?? 0),
+    missions: Math.max(f.missions, l.missions ?? 0),
+    noHit: f.noHit || l.noHit ? 1 : 0,
+    boss: f.boss || l.boss ? 1 : 0,
+    evolved: [...new Set([...f.evolved, ...(l.evolved ?? [])])].sort(),
+  };
+}
+
+/** 지금 판의 기록을 접어 넣은 세이브 (판정용. 저장하지 않는다) */
+export function withLive(save: SaveData, l: Live): SaveData {
+  return {
+    ...save,
+    totals: { ...save.totals, poppedEnemies: save.totals.poppedEnemies + Math.max(0, l.popped ?? 0) },
+    bests: { ...save.bests, maxChain: Math.max(save.bests.maxChain, l.maxChain ?? 0) },
+    feats: addFeats(save.feats, l),
+  };
+}
+
+export interface Achievement {
+  /** 스팀 API 이름 */
+  id: string;
+  name: string;
+  desc: string;
+  met(s: SaveData): boolean;
+}
+
+const chars = (): string[] => Object.keys(CHARACTERS);
+const unlock = (id: string, name: string): Achievement => ({ id: `UNLOCK_${id.toUpperCase()}`, name: `${name} 합류`, desc: `${name}을 연다`, met: (s) => s.unlocked.includes(id) });
+
+export const ACHIEVEMENTS: Achievement[] = [
+  { id: "WIN_RUN", name: "밤을 지켰다", desc: "15스테이지를 완주한다", met: (s) => s.wins > 0 },
+  { id: "WIN_HARD", name: "매운 밤도 거뜬", desc: "하드 모드로 완주한다", met: (s) => s.hardWins > 0 },
+  unlock("shepherd", "뽀글"),
+  unlock("cue", "통통"),
+  unlock("pale", "알록"),
+  unlock("frost", "꽁꽁"),
+  unlock("boomer", "펑펑"),
+  unlock("breeze", "살랑"),
+  { id: "CHAIN_6", name: "팡팡 연쇄", desc: `연쇄 ×${THRESHOLD.chainEasy}을 만든다`, met: (s) => s.bests.maxChain >= THRESHOLD.chainEasy },
+  { id: "CHAIN_12", name: "연쇄 장인", desc: `연쇄 ×${THRESHOLD.chainHard}를 만든다`, met: (s) => s.bests.maxChain >= THRESHOLD.chainHard },
+  { id: "LEVEL_40", name: "레벨 부자", desc: `한 판에서 레벨 ${THRESHOLD.level}이 된다`, met: (s) => s.feats.level >= THRESHOLD.level },
+  { id: "NO_HIT_STAGE", name: "털끝 하나 안 닿고", desc: `${THRESHOLD.noHitFromStage}스테이지부터, 한 번도 안 맞고 넘긴다`, met: (s) => s.feats.noHit > 0 },
+  { id: "FIRST_EVOLVE", name: "반짝 진화", desc: "무기를 진화시킨다", met: (s) => s.feats.evolved.length > 0 },
+  { id: "FIRST_BOSS", name: "첫 대장 처치", desc: `${THRESHOLD.bossStage}스테이지 보스를 쓰러뜨린다`, met: (s) => s.feats.boss > 0 || s.bestStage >= THRESHOLD.bossStage },
+  { id: "MISSION_3", name: "도전왕", desc: `한 판에서 도전에 ${THRESHOLD.missions}번 성공한다`, met: (s) => s.feats.missions >= THRESHOLD.missions },
+  { id: "POP_50000", name: "방울 5만 팡", desc: `방울을 모두 합쳐 ${THRESHOLD.popped.toLocaleString("ko-KR")}개 터뜨린다`, met: (s) => s.totals.poppedEnemies >= THRESHOLD.popped },
+  { id: "ELITE_100", name: "엘리트 해결사", desc: `엘리트를 모두 합쳐 ${THRESHOLD.elites}마리 쓰러뜨린다`, met: (s) => s.feats.elites >= THRESHOLD.elites },
+  { id: "ALL_EVOLVE", name: "진화 도감", desc: `무기 ${Object.keys(WEAPONS).length}종을 모두 한 번씩 진화시킨다`, met: (s) => Object.keys(WEAPONS).every((id) => s.feats.evolved.includes(id)) },
+  { id: "META_FULL", name: "끝까지 키웠다", desc: "한 캐릭터의 영구 강화를 100% 채운다", met: (s) => chars().some((c) => treeProgress(s, c) >= 1) },
+  { id: "ALL_WIN", name: "일곱 친구의 밤", desc: "일곱 캐릭터 모두로 완주한다", met: (s) => chars().every((c) => (s.characters[c]?.wins ?? 0) > 0) },
+  { id: "ALL_HARD_WIN", name: "일곱 친구의 매운 밤", desc: "일곱 캐릭터 모두로 하드를 완주한다", met: (s) => chars().every((c) => s.feats.hardWinners.includes(c)) },
+];
+
+/** 이 세이브의 기록이 채우는 업적 id */
+export function earned(save: SaveData): string[] {
+  return ACHIEVEMENTS.filter((a) => a.met(save)).map((a) => a.id);
+}
+
+/** 새로 달성한 업적을 세이브에 적는다. fresh가 비면 save는 그대로다 */
+export function grant(save: SaveData, live: Live = {}): { save: SaveData; fresh: string[] } {
+  const fresh = earned(withLive(save, live)).filter((id) => !save.achieved.includes(id));
+  return { save: fresh.length > 0 ? { ...save, achieved: [...save.achieved, ...fresh] } : save, fresh };
+}
+
+export function achievementName(id: string): string {
+  return ACHIEVEMENTS.find((a) => a.id === id)?.name ?? id;
+}

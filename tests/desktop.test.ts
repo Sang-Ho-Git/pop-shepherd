@@ -1,21 +1,21 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { ACHIEVEMENTS } from "../src/progression/achievements.ts";
 
 const read = (p: string): string => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 describe("데스크톱판 설정", () => {
-  it("게임이 부르는 업적 8개마다 아이콘 파일(달성·미달성)이 있다", () => {
-    const main = read("web/main.ts");
-    expect(main).toContain('achieve("WIN_RUN")');
-    expect(main).toContain('achieve("WIN_HARD")');
-    expect(main).toContain("achieve(`UNLOCK_${id.toUpperCase()}`)");
-    const unlocks = JSON.parse(read("data/unlocks.json")) as { characters: Record<string, unknown> };
-    const ids = ["WIN_RUN", "WIN_HARD", ...Object.keys(unlocks.characters).filter((k) => !k.startsWith("_")).map((k) => `UNLOCK_${k.toUpperCase()}`)];
-    expect(ids).toHaveLength(8);
-    for (const id of ids)
-      for (const f of [`${id}.png`, `${id}_locked.png`]) expect(existsSync(new URL(`../assets/store/achievements/${f}`, import.meta.url)), f).toBe(true);
-    // 점검 스크립트가 부르는 목록도 같다
+  it("업적 목록: 코드 = 문서 = 점검 스크립트, 처음 8개는 아이콘 파일이 있다", () => {
+    const ids = ACHIEVEMENTS.map((a) => a.id);
+    const doc = [...read("docs/achievements.md").matchAll(/^\| `([A-Z0-9_]+)` \|/gm)].map((m) => m[1]);
+    expect(doc).toEqual(ids);
     for (const id of ids) expect(read("desktop/main.cjs")).toContain(`"${id}"`);
+    // 새 업적의 아이콘은 아직 없다. 있는 것만 검사한다 (그려지면 이 목록을 늘린다)
+    const drawn = ["WIN_RUN", "WIN_HARD", "UNLOCK_SHEPHERD", "UNLOCK_CUE", "UNLOCK_PALE", "UNLOCK_FROST", "UNLOCK_BOOMER", "UNLOCK_BREEZE"];
+    for (const id of drawn) {
+      expect(ids).toContain(id);
+      for (const f of [`${id}.png`, `${id}_locked.png`]) expect(existsSync(new URL(`../assets/store/achievements/${f}`, import.meta.url)), f).toBe(true);
+    }
   });
 
   it("설치 파일의 이름·버전·아이콘", () => {

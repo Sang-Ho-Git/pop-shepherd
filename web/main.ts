@@ -11,6 +11,8 @@ import { applyMeta, costFor, isUnlocked, nodesFor, runCoins } from "../src/progr
 import type { MetaSpecials } from "../src/progression/meta.ts";
 import { addPassive, recomputeStats } from "../src/progression/passives.ts";
 import * as TS from "../src/progression/testsave.ts";
+import { achievementName, grant, THRESHOLD } from "../src/progression/achievements.ts";
+import type { Live } from "../src/progression/achievements.ts";
 import { acknowledgeRefund, browserStore, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, statValue, UNLOCKS } from "../src/progression/unlocks.ts";
@@ -339,6 +341,12 @@ interface Run {
   /** 하드 모드로 시작한 판, 시작할 때 잠겨 있던 무기 (런 도중에는 바뀌지 않는다) */
   hard?: boolean;
   locked?: string[];
+  /** 업적용: 끝난 스테이지까지의 엘리트 처치, 성공한 도전 수, 무피해·보스·진화 */
+  elites: number;
+  missions: number;
+  noHit: boolean;
+  boss: boolean;
+  evolved: string[];
 }
 let run: Run | null = null;
 let g: Game | null = null;
@@ -381,7 +389,7 @@ let weaponNameShown: Record<string, number> = {};
 function startRun(characterId: string, dev = false, force: { hard?: boolean; lock?: boolean } = {}): void {
   // 영구 강화는 캐릭터별 트리: 이 캐릭터가 산 노드만 적용
   const meta = applyMeta(CHARACTERS[characterId]!, profileOf(save, characterId));
-  run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, seed: Math.floor(Math.random() * 1_000_000), hard: force.hard ?? (!dev && hardMode && isHardUnlocked(save)), locked: dev && !force.lock ? [] : lockedWeapons(save) };
+  run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, elites: 0, missions: 0, noHit: false, boss: false, evolved: [], seed: Math.floor(Math.random() * 1_000_000), hard: force.hard ?? (!dev && hardMode && isHardUnlocked(save)), locked: dev && !force.lock ? [] : lockedWeapons(save) };
   weaponNameShown = {};
   // 시험 판은 하드·무기 잠금 없이 (기록에 남지 않는 연습). 자동 플레이 점검은 #auto-...-hard / -lock 으로 켠다
   beginStage();
@@ -440,6 +448,8 @@ const missionText = (): string => (mission ? (mission.done ? " · 도전 성공!
 function missionWin(game: Game): void {
   if (!mission) return;
   mission.done = true;
+  if (run) run.missions++;
+  checkAchievements();
   game.player.gold += MISSION.gold;
   banner = { text: "도전 성공!", sub: `${missionGoal()} · 골드 +${MISSION.gold}`, t: 2.2 };
   sfx.chest();
@@ -506,6 +516,40 @@ function addRunStats(): void {
   run.bestChain = Math.max(run.bestChain, g.stats.maxChain);
   run.cushionPops += g.stats.cushionPops;
   run.threeCushions += g.stats.threeCushions;
+  run.elites += g.stats.elitesKilled;
+}
+
+/** 지금 판에서 세이브에 아직 안 적힌 업적용 기록 (스테이지 기록을 런에 더한 뒤면 counted) */
+function liveFeats(counted: boolean): Live {
+  if (!run || !g) return {};
+  for (const w of g.weapons) if (w.level.lv === "evo" && !run.evolved.includes(w.def.id)) run.evolved.push(w.def.id);
+  if (g.stats.bossKilled > 0) run.boss = true;
+  return {
+    popped: run.popped + (counted ? 0 : g.stats.poppedEnemies),
+    elites: run.elites + (counted ? 0 : g.stats.elitesKilled),
+    maxChain: Math.max(run.bestChain, g.stats.maxChain),
+    level: g.player.level,
+    missions: run.missions,
+    noHit: run.noHit,
+    boss: run.boss,
+    evolved: run.evolved,
+  };
+}
+
+/** 기록에 남는 판인가: 시험 판과 자동 플레이는 업적이 없다 */
+const counts = (): boolean => !!run && !run.dev && !auto;
+
+/** 업적을 확인한다. 새로 달성하면 저장하고 스팀에 알리고, 판 안에서는 한 줄로 알린다 */
+function checkAchievements(): void {
+  if (!counts()) return;
+  const r = grant(save, liveFeats(stageClosed));
+  if (r.fresh.length === 0) return;
+  save = r.save;
+  writeSave(store, save);
+  if (desktop) {
+    for (const id of r.fresh) desktop.achieve(id);
+    hint = { text: `업적 달성: ${r.fresh.map(achievementName).join(", ")}`, t: 4 };
+  }
 }
 
 /** 스테이지가 끝난 뒤 모은 상자를 여는 화면의 상태 (스테이지마다 새로) */
@@ -539,6 +583,7 @@ function endStage(): void {
       }
     }
   }
+  checkAchievements();
   if (!chestAck && (g.held.length > 0 || chestLog.length > 0)) return renderChestScreen();
   if (last) return finishRun(true);
   shop = openShop(g, { extraSlots: run.meta.specials.shopSlots, freeRerolls: run.meta.specials.freeRerolls });
@@ -557,6 +602,7 @@ function renderChestScreen(): void {
   const open = (): void => {
     const r = openHeldChest(gg);
     if (!r) return;
+    checkAchievements();
     sfx.chest();
     const parts = [...r.evolved.map((id) => `${ownedName(gg.weapons.find((w) => w.def.id === id)!)} 진화!`), ...r.picked.map(rewardName)];
     chestLog.push(`${r.kind === "boss" ? "보스" : "엘리트"} 상자: ${parts.join(", ") || "체력 회복"}`);
@@ -639,6 +685,7 @@ function finishRun(won: boolean): void {
   const rc = runCoins(reached, run.popped, goldLeft);
   const coins = run.hard ? hardCoins(rc.total) : rc.total;
   let fresh: string[] = [];
+  let achievedNow: string[] = [];
   let extras: { weapons: string[]; hard: boolean } = { weapons: [], hard: false };
   // 이번 판에 깬 내 기록 (한 판 더 하고 싶게: 결과 화면에 무엇을 넘었는지 보여 준다)
   const records: string[] = [];
@@ -661,18 +708,15 @@ function finishRun(won: boolean): void {
       threeCushions: run.threeCushions,
       maxChain: run.bestChain,
       hard: run.hard,
+      ...(auto ? {} : (({ elites, level, missions, noHit, boss, evolved }) => ({ elites, level, missions, noHit, boss, evolved }))(liveFeats(true))),
     });
+    const got = auto ? { save, fresh: [] } : grant(save);
+    save = got.save;
+    achievedNow = got.fresh;
     writeSave(store, save);
     fresh = newlyUnlocked(before, save);
-    // 스팀 업적 (데스크톱판만): 첫 완주, 하드 완주, 캐릭터 해금
-    if (desktop) {
-      // 하드 완주도 완주다: 옛 세이브로 하드부터 깬 사람도 첫 완주 업적을 받게 둘 다 부른다
-      if (won) {
-        desktop.achieve("WIN_RUN");
-        if (run.hard) desktop.achieve("WIN_HARD");
-      }
-      for (const id of fresh) desktop.achieve(`UNLOCK_${id.toUpperCase()}`);
-    }
+    // 스팀 업적 (데스크톱판만). 완주·해금도 업적 목록(achievements.ts)에서 함께 판정한다
+    if (desktop) for (const id of achievedNow) desktop.achieve(id);
     extras = newlyUnlockedExtras(before, save);
   }
   screen = "result";
@@ -704,6 +748,7 @@ function finishRun(won: boolean): void {
     ...(records.length > 0 ? [el("p", "unlock-new", `신기록! ${records.join(" · ")}`)] : []),
     ...(run.dev ? [] : [el("p", "small", nextUpgradeText(played))]),
     ...fresh.map((id) => el("p", "unlock-new", `새로 열림: ${CHAR_NAME[id] ?? id}`)),
+    ...(desktop && achievedNow.length > 0 ? [el("p", "unlock-new", `업적 달성: ${achievedNow.map(achievementName).join(", ")}`)] : []),
     ...extras.weapons.map((id) => el("p", "unlock-new", `새 무기: ${weaponName(id)}`)),
     ...(extras.hard ? [el("p", "unlock-new", "HARD MODE 열림 · 제목 화면에서 켠다")] : []),
     row([button(`${name} 영구 강화${affordable(played) > 0 ? ` · ${affordable(played)}개 살 수 있음` : ""}`, () => renderMeta(played)), button(fresh.length > 0 ? "캐릭터 고르기" : "다시 하기", () => renderSelect(), "btn ghost")]),
@@ -893,6 +938,7 @@ function renderShop(): void {
         if (needsBranch(g!, it.card)) return renderShopBranch(st, i);
         if (it.card.kind !== "vigor") soldInfo.set(it, info);
         buy(g!, st, i);
+        checkAchievements();
         renderShop();
       }, "card");
       b.disabled = it.sold || g!.player.gold < it.price;
@@ -1136,6 +1182,7 @@ function renderShopBranch(st: ShopState, i: number): void {
     st.items[i]!.card = { ...c, branch: b } as Card;
     soldInfo.set(st.items[i]!, cardInfo(g!, st.items[i]!.card));
     buy(g!, st, i);
+    checkAchievements();
     renderShop();
   }, () => renderShop());
 }
@@ -1182,6 +1229,8 @@ const SURGE_NAMES = { knock_power: "미는 힘", area: "무기 범위", chain_ra
 /** 방금 고른 레벨업 카드의 연출 (이벤트는 다음 틱 시작에 지워지므로 여기서 바로 읽는다) */
 function choiceFx(): void {
   if (!g) return;
+  // 카드를 고르면 레벨이 오른 것과 진화를 여기서 확인한다 (그 사건은 다음 틱에 지워진다)
+  checkAchievements();
   const e = g.events[g.events.length - 1];
   if (e?.type === "level-up") levelUpFx(g, e.level);
 }
@@ -1832,6 +1881,7 @@ function handleEvents(game: Game): void {
         break;
       }
       case "stage-clear": {
+        if (run && run.stageIndex + 1 >= THRESHOLD.noHitFromStage && game.stats.damageTaken === 0) run.noHit = true;
         sfx.clear();
         clearHold = CLEAR_HOLD;
         // 도전 카드 보상
@@ -2008,6 +2058,8 @@ function handleEvents(game: Game): void {
         break;
     }
   }
+  // 업적: 연쇄·레벨·보스·진화·클리어가 있었을 때만 확인한다
+  if (game.events.some((e) => e.type === "level-up" || e.type === "special-killed" || e.type === "evolve" || e.type === "stage-clear" || (e.type === "pop" && e.chainDepth + 1 >= THRESHOLD.chainEasy))) checkAchievements();
 }
 
 /* ───────────────────────── HUD ───────────────────────── */
@@ -2954,6 +3006,15 @@ addEventListener("hashchange", () => {
 });
 
 auto = parseAuto();
+// 옛 세이브가 이미 채운 업적을 소급한다. 저장해 둔 것도 다시 알려, 스팀 없이 달성한 것이 다음에 올라가게 한다
+if (!auto) {
+  const r = grant(save);
+  if (r.fresh.length > 0) {
+    save = r.save;
+    writeSave(store, save);
+  }
+  if (desktop) for (const id of save.achieved) desktop.achieve(id);
+}
 if (auto && !auto.rec) devBegin(auto.character, auto.stage);
 else if (auto) renderTitle();
 else if (!devStart()) renderTitle();
