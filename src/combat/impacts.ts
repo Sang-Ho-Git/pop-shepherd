@@ -96,7 +96,8 @@ export function resolveImpacts(g: Game): void {
       b.vx = 0;
       b.vy = 0;
       stun(b);
-      b.stunT = fx.stunOnHit;
+      // 언 방울은 남은 얼음 시간보다 일찍 풀리지 않는다
+      b.stunT = Math.max(fx.stunOnHit, b.frozenT ?? 0);
     } else if (speedOf(b) >= end) {
       b.state = "launched";
       b.stunT = 0;

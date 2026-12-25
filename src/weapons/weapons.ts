@@ -40,6 +40,8 @@ function launchFx(level: WeaponLevel): LaunchFx | null {
   if (p.stunOnImpact) fx.stunOnHit = p.stunOnImpact;
   if (p.landingShockRadius) fx.landShock = p.landingShockRadius;
   if (p.flightMul) fx.dampMul = 1 / p.flightMul;
+  // 부채 바람의 비거리 값은 flight라는 이름이다 (얼음 숨의 flight는 언 방울이 팝에 맞을 때만 쓰므로 여기서 읽지 않는다)
+  if (p.fan && p.flight) fx.dampMul = 1 / p.flight;
   if (p.homing) fx.homing = p.homing;
   if (p.pierce && level.knock > 0) fx.pierce = p.pierce;
   return Object.keys(fx).length > 0 ? fx : null;
