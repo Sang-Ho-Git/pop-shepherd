@@ -38,7 +38,7 @@
       "max_hp": 125,
       "move_speed": 1.2,
       "knock_power": 1.25,
-      "cooldown": 0,
+      "cooldown": 0.15,
       "area": 1,
       "chain_radius": 1,
       "direct_dmg": 1,
