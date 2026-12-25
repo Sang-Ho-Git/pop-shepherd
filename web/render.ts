@@ -143,6 +143,12 @@ const spriteCache = new Map<string, { canvas: HTMLCanvasElement; r: number }>();
 const PALETTE_DEFAULT = { ...PALETTE };
 const PALETTE_CVD: Partial<Record<Color, string>> = { red: "#e6004c", green: "#79ec9f", blue: "#1a8cff" };
 /** 색약 보조 색을 켜거나 끈다 (그려 둔 방울 그림은 버린다) */
+/** 효과 줄이기 (web/quality.ts): 넓은 반투명 칠·점선·입자를 뺀다. 예고·적·공처럼 판단에 필요한 것은 그대로 */
+let lowFx = false;
+export function setLowEffects(on: boolean): void {
+  lowFx = on;
+}
+
 export function setColorAssist(on: boolean): void {
   Object.assign(PALETTE, PALETTE_DEFAULT, on ? PALETTE_CVD : {});
   spriteCache.clear();
@@ -825,10 +831,10 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     ctx.fillStyle = PALETTE[t.color] + "22";
     ctx.strokeStyle = PALETTE[t.color] + "aa";
     ctx.lineWidth = 2 * v.scale;
-    ctx.setLineDash([8 * v.scale, 6 * v.scale]);
+    if (!lowFx) ctx.setLineDash([8 * v.scale, 6 * v.scale]);
     ctx.beginPath();
     ctx.arc(x, y, t.radius * v.scale, 0, Math.PI * 2);
-    ctx.fill();
+    if (!lowFx) ctx.fill();
     ctx.stroke();
     ctx.setLineDash([]);
     if (t.paintRate) {
@@ -836,7 +842,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.globalAlpha = Math.min(1, t.t / 0.6) * 0.55;
       ctx.fillStyle = PALETTE[t.color];
       ctx.beginPath();
-      ctx.arc(x, y, t.radius * v.scale * 0.92, 0, Math.PI * 2);
+      // 효과를 줄였으면 웅덩이는 가운데 얼룩만 (범위는 위의 테두리가 보여 준다)
+      ctx.arc(x, y, t.radius * v.scale * (lowFx ? 0.35 : 0.92), 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
       ctx.strokeStyle = "#fff8";
@@ -1248,6 +1255,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     const [x, y] = toScreen(v, f.x, f.y);
     // t가 음수면 아직 나올 차례가 아니다 (늦게 터지는 효과)
     if (f.t < 0) continue;
+    // 효과를 줄였으면 장식 입자는 그리지 않는다 (고리·선·글자는 무슨 일이 났는지 알려 주므로 남긴다)
+    if (lowFx && (f.kind === "flash" || f.kind === "spark" || f.kind === "star" || f.kind === "bubble")) continue;
     const k = f.t / f.life;
     if (f.kind === "flash") {
       // 번쩍: 색을 채운 원이 순식간에 커지며 사라진다 (팝이 터지는 순간)
@@ -1272,7 +1281,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.arc(x, y, rr, 0, Math.PI * 2);
       ctx.stroke();
       // 작은 고리(팝·튕김)는 방울이 터지듯 물방울 여섯이 함께 튄다
-      if ((f.radius ?? 60) <= 110) {
+      if (!lowFx && (f.radius ?? 60) <= 110) {
         ctx.fillStyle = f.color;
         const a0 = (f.x * 0.37 + f.y * 0.61) % 6.283;
         const dr = Math.max(1.5, (f.radius ?? 60) * 0.07 * v.scale * (1 - k));
