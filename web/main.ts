@@ -11,7 +11,7 @@ import { applyMeta, costFor, isUnlocked, nodesFor, runCoins } from "../src/progr
 import type { MetaSpecials } from "../src/progression/meta.ts";
 import { addPassive, recomputeStats } from "../src/progression/passives.ts";
 import * as TS from "../src/progression/testsave.ts";
-import { acknowledgeRefund, browserStore, loadSave, parseSave, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
+import { acknowledgeRefund, browserStore, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, statValue, UNLOCKS } from "../src/progression/unlocks.ts";
 import { hardCoins } from "../src/progression/hard.ts";
@@ -27,7 +27,7 @@ import { icon, portrait } from "./art.ts";
 import { computeView, drawBubble, drawMenuBackdrop, drawWorld, PALETTE, setColorAssist } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
-import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, unlock } from "./audio.ts";
+import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, unlock } from "./audio.ts";
 import devBuildsJson from "./dev-builds.json" with { type: "json" };
 
 /** 시험 진입로 빌드: 봇 런에서 스테이지 N 시작 때 실제로 넘어온 상태 (tools/dev-builds.ts로 만든다) */
@@ -48,9 +48,25 @@ const hud = $<HTMLDivElement>("hud");
 /** 데스크톱판(Electron)이 내주는 기능: 세이브 파일(스팀 클라우드용), 스팀 업적, 종료. 웹에서는 없다 */
 const desktop = (window as unknown as { popDesktop?: { initialSave: string | null; saveWritten(text: string): void; achieve(id: string): void; quit(): void } }).popDesktop;
 const SAVE_KEY = "pop-shepherd-save-v1";
+/** 읽지 못한 세이브 원문을 남겨 두는 곳 (새 세이브가 덮어쓰기 전에) */
+const BROKEN_KEY = `${SAVE_KEY}-broken`;
+/** 이번에 켤 때 깨진 세이브가 있었다 (제목 화면에서 한 번 알린다) */
+let saveBroken = false;
+function keepBroken(text: string): void {
+  saveBroken = true;
+  try {
+    localStorage.setItem(BROKEN_KEY, text);
+  } catch {
+    // 남길 수 없어도 게임은 된다
+  }
+}
 // 데스크톱판은 세이브 파일이 기준이다 (저장할 때마다 파일에도 쓰므로 같고, 클라우드로 받은 새 파일이 있으면 그것을 쓴다)
 try {
-  if (desktop?.initialSave) localStorage.setItem(SAVE_KEY, desktop.initialSave);
+  if (desktop) {
+    const picked = pickSaveText(desktop.initialSave, localStorage.getItem(SAVE_KEY));
+    if (picked.rejected !== null) keepBroken(picked.rejected);
+    if (picked.text !== null) localStorage.setItem(SAVE_KEY, picked.text);
+  }
 } catch {
   // 저장소를 못 써도 게임은 된다
 }
@@ -62,7 +78,7 @@ const store = ((): ReturnType<typeof browserStore> => {
     desktop.saveWritten(text);
   } };
 })();
-let save: SaveData = loadSave(store);
+let save: SaveData = loadSave(store, keepBroken);
 
 /** 색 공 던지기 규칙만 남겼다 (12/4: 옛 규칙 "무기로만 날리기"와 켜고 끄는 버튼을 뺐다). 엔진의 ballMode 옵션은 테스트·시뮬용으로 남아 있다 */
 const ballMode = true;
@@ -139,7 +155,8 @@ function show(nodes: HTMLElement[], cls = "panel"): void {
   // 다시 그리기 전 포커스가 있던 버튼 (같은 글자의 버튼에 포커스를 돌려준다: 키보드로 연달아 살 때)
   const focused = keep && document.activeElement instanceof HTMLButtonElement ? document.activeElement.textContent : null;
   // 글자가 바뀌는 버튼(영구 강화를 사면 단계와 값이 바뀐다)은 자리로 찾는다
-  const focusedAt = focused !== null ? ([...overlay.querySelectorAll("button")] as Element[]).indexOf(document.activeElement as Element) : -1;
+  const before = [...overlay.querySelectorAll("button")] as Element[];
+  const focusedAt = focused !== null ? before.indexOf(document.activeElement as Element) : -1;
   overlay.replaceChildren();
   const p = el("div", cls);
   for (const n of nodes) p.append(n);
@@ -151,7 +168,9 @@ function show(nodes: HTMLElement[], cls = "panel"): void {
   const sameText = focused !== null ? buttons.find((b) => b.textContent === focused && !b.disabled) : undefined;
   // 같은 자리 버튼이 꺼졌으면(다 샀으면) 그 뒤의 첫 켜진 버튼으로
   const samePlace = focusedAt >= 0 ? (buttons.slice(focusedAt).find((b) => !b.disabled) ?? undefined) : undefined;
-  const target = sameText ?? samePlace ?? buttons.find((b) => !b.disabled);
+  // 단추 수가 그대로면 자리가 먼저다: 설정의 −/+처럼 글자가 같은 단추가 여럿이라 글자로 찾으면 윗줄로 튀었다
+  const inPlace = focusedAt >= 0 && buttons.length === before.length ? (buttons[focusedAt]!.disabled ? samePlace : buttons[focusedAt]) : undefined;
+  const target = inPlace ?? sameText ?? samePlace ?? buttons.find((b) => !b.disabled);
   target?.focus({ preventScroll: true });
   window.scrollTo(0, y);
 }
@@ -729,7 +748,12 @@ function renderTitle(): void {
       el("p", "eyebrow", "색깔 방울 서바이벌"),
       logoEl(GAME_TITLE),
       el("p", "lede", "같은 색 방울 셋이 모이면 팡! 날리고, 모으고, 연쇄로 방울 나라의 밤을 버텨라."),
-      row([button("시작", () => renderSelect()), button("영구 강화", () => renderMeta(), "btn ghost"), button("스테이지 시험", () => renderDevPick(), "btn ghost"), button("테스트 설정", () => renderTestSave(), "btn ghost")]),
+      // 스테이지 시험·테스트 설정(세이브 조작)은 개발용이라 데스크톱판에서는 숨긴다
+      row([
+        button("시작", () => renderSelect()),
+        button("영구 강화", () => renderMeta(), "btn ghost"),
+        ...(desktop ? [] : [button("스테이지 시험", () => renderDevPick(), "btn ghost"), button("테스트 설정", () => renderTestSave(), "btn ghost")]),
+      ]),
       row([
         button("설정", () => renderSettings(() => renderTitle()), "btn ghost toggle"),
         ...(desktop ? [button("종료", () => desktop.quit(), "btn ghost toggle")] : []),
@@ -746,6 +770,7 @@ function renderTitle(): void {
         : `🔒 하드 모드 · ${UNLOCKS.hard?.text ?? ""}하면 열린다`),
       el("p", "small", COARSE ? "톡 치면 그곳으로 색 공을 던진다. 같은 색 무리에 맞혀 3마리를 채우면 터진다." : "마우스로 조준하고 클릭으로 색 공을 던진다. 같은 색 무리에 맞혀 3마리를 채우면 터진다."),
       ...refundNotice(),
+      ...(saveBroken ? [el("p", "notice", "저장된 기록을 읽지 못해 새로 시작했거나 이전 저장을 썼다. 읽지 못한 원본은 따로 남겨 두었다.")] : []),
       el("p", "small", `기록: ${save.runs}런 · 완주 ${save.wins} · 최고 ${save.bestStage}스테이지${save.hardBest > 0 ? ` · 하드 완주 ${save.hardWins} · 하드 최고 ${save.hardBest}스테이지` : ""}`),
       el("p", "small", `영구 강화 · ${CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id)).map((id) => `${CHAR_NAME[id] ?? id} ${Math.round(treeProgress(save, id) * 100)}%`).join(" · ")}`),
       // 터치 화면이면 손가락 조작을 알려 준다 (폰에서 WASD·마우스 안내가 나오던 것)
@@ -830,7 +855,7 @@ function renderSelect(): void {
     el("h2", "", "누구로 터뜨릴까"),
     cards,
     ...(lockedW.length > 0 ? [row(lockedW)] : []),
-    ...(locked > 0 ? [el("p", "small", "잠긴 캐릭터는 런 기록으로 열린다. 스테이지 시험에서는 모든 캐릭터를 써 볼 수 있다 (기록에 남지 않음).")] : []),
+    ...(locked > 0 ? [el("p", "small", desktop ? "잠긴 캐릭터는 런 기록으로 열린다." : "잠긴 캐릭터는 런 기록으로 열린다. 스테이지 시험에서는 모든 캐릭터를 써 볼 수 있다 (기록에 남지 않음).")] : []),
     row([button("뒤로", () => renderTitle(), "btn ghost")]),
   ], "panel select");
 }
@@ -873,7 +898,7 @@ function renderShop(): void {
     items,
     ...dareRow(),
     row([rr, button(`스테이지 ${run.stageIndex + 2}로`, () => leaveShop())]),
-  ]);
+  ], "panel shop");
 }
 
 /**
@@ -985,7 +1010,7 @@ function renderMeta(characterId?: string): void {
     el("p", "small", `${chName} 트리 ${Math.round(treeProgress(save, ch) * 100)}% · 산 강화는 ${chName}에게만 붙는다. 다른 캐릭터가 이미 익힌 공통 강화는 ${Math.round((META.shareDiscount ?? 0) * 100)}% 싸다.`),
     cols,
     row([button(`${chName}로 시작`, () => startRun(ch)), button("캐릭터 고르기", () => renderSelect(), "btn ghost"), button("처음으로", () => renderTitle(), "btn ghost")]),
-  ]);
+  ], "panel meta");
 }
 
 /**
@@ -1357,8 +1382,13 @@ addEventListener("keydown", (e) => {
     setMuted(!isMuted());
     if (screen === "title") renderTitle();
   }
+  // 누르고 있던 Space·Enter의 반복 입력이 새로 뜬 창의 단추를 누르지 않게 한다
+  if (e.repeat && (e.code === "Space" || e.code === "Enter") && !overlay.hidden) e.preventDefault();
   if (e.code === "Escape" && screen === "play") {
-    if (paused) resume();
+    // 일시정지 위의 설정·키 설정에서는 Esc가 한 단계 뒤로 간다 (바로 판이 이어지지 않게)
+    const back = paused ? [...overlay.querySelectorAll<HTMLButtonElement>("button")].find((x) => x.textContent === "뒤로") : undefined;
+    if (back) back.click();
+    else if (paused) resume();
     else if (!choiceShown) renderPause();
   }
   // 숫자 키(키패드 포함)로 카드·상점 품목을 고른다
@@ -1368,7 +1398,7 @@ addEventListener("keydown", (e) => {
   }
   // 메뉴에서 Esc: 뒤로 가기 버튼이 있으면 누른다
   if (e.code === "Escape" && screen !== "play" && !overlay.hidden) {
-    const back = [...overlay.querySelectorAll<HTMLButtonElement>("button")].find((x) => x.textContent === "뒤로" || x.textContent === "돌아가기" || x.textContent === "처음으로");
+    const back = [...overlay.querySelectorAll<HTMLButtonElement>("button")].find((x) => x.textContent === "뒤로" || x.textContent === "돌아가기" || x.textContent === "처음으로" || x.textContent === "취소");
     back?.click();
   }
   // 전체 화면: F11은 브라우저가 하고, Alt+Enter도 받는다
@@ -1379,7 +1409,17 @@ addEventListener("keydown", (e) => {
   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", binds.whistle].includes(e.code) && screen === "play") e.preventDefault();
 });
 addEventListener("keyup", (e) => keys.delete(e.code));
-addEventListener("blur", () => keys.clear());
+addEventListener("blur", () => {
+  // 떼는 입력을 못 받으므로 눌린 것으로 남지 않게 모두 푼다
+  keys.clear();
+  mouseDown = false;
+  touch = null;
+  // 다른 창으로 넘어가면 멈춘다 (최소화하지 않고 넘어가면 visibilitychange가 오지 않는다)
+  if (screen === "play" && !paused && !choiceShown && !auto) renderPause();
+  // 데스크톱 창은 최소화해도 '숨김'이 되지 않아서 포커스로 소리를 재운다
+  if (desktop) setAsleep(true);
+});
+addEventListener("focus", () => setAsleep(false));
 
 // 마우스: 조준과 던지기 (누르고 있으면 쿨다운마다 계속 던진다)
 let mouse: { x: number; y: number } | null = null;
@@ -1433,6 +1473,7 @@ $("pausebtn").addEventListener("click", () => {
 });
 // 다른 앱으로 넘어가면 멈춘다 (돌아왔을 때 바로 맞지 않게)
 document.addEventListener("visibilitychange", () => {
+  setAsleep(document.hidden);
   if (document.hidden && screen === "play" && !paused && !choiceShown && !auto) renderPause();
 });
 $("whistle").addEventListener("pointerdown", (e) => {
@@ -1458,7 +1499,11 @@ function aimPoint(): { x: number; y: number } | null {
 
 /* ───────── 게임패드 ───────── */
 type Pad = { lx: number; ly: number; rx: number; ry: number; b: boolean[] };
+/** 메뉴와 판 조작은 '직전에 눌려 있었는지'를 따로 기억한다 (함께 쓰면 메뉴를 닫은 단추가 판에서 다시 눌렸다) */
+let padPrevMenu: boolean[] = [];
 let padPrev: boolean[] = [];
+/** 메뉴에서 A를 누른 채로 판에 돌아오면, 떼기 전에는 던지지 않는다 */
+let padThrowHeld = false;
 let padAim: { x: number; y: number } | null = null;
 let padMenuAt = 0;
 function readPad(): Pad | null {
@@ -1471,10 +1516,17 @@ function readPad(): Pad | null {
 function padMenu(now: number): void {
   const pad = readPad();
   if (!pad) return;
-  const pressed = (i: number): boolean => !!pad.b[i] && !padPrev[i];
+  const prev = padPrevMenu;
+  padPrevMenu = pad.b;
+  const pressed = (i: number): boolean => !!pad.b[i] && !prev[i];
+  const menuOpen = !overlay.hidden;
   if (pressed(9) && screen === "play") {
     if (paused) resume();
     else if (!choiceShown) renderPause();
+  }
+  if (menuOpen || !overlay.hidden) {
+    padPrev = pad.b;
+    padThrowHeld = !!pad.b[0];
   }
   if (!overlay.hidden) {
     const btns = [...overlay.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
@@ -1482,11 +1534,11 @@ function padMenu(now: number): void {
     if (dir !== 0 && now - padMenuAt > 180 && btns.length > 0) {
       padMenuAt = now;
       const i = btns.indexOf(document.activeElement as HTMLButtonElement);
-      btns[(i + dir + btns.length) % btns.length]?.focus();
+      // 마우스를 쓰다가 패드를 잡아도 포커스 테두리가 보이게 한다
+      btns[(i + dir + btns.length) % btns.length]?.focus({ focusVisible: true } as FocusOptions);
     }
     if (pressed(0)) (document.activeElement instanceof HTMLButtonElement ? document.activeElement : btns[0])?.click();
-    if (pressed(1)) btns.find((x) => x.textContent === "뒤로" || x.textContent === "돌아가기" || x.textContent === "처음으로" || x.textContent === "계속")?.click();
-    padPrev = pad.b;
+    if (pressed(1)) btns.find((x) => x.textContent === "뒤로" || x.textContent === "돌아가기" || x.textContent === "처음으로" || x.textContent === "계속" || x.textContent === "취소")?.click();
   }
 }
 
@@ -1504,11 +1556,12 @@ function readInput(): Input {
       padAim = { x: pad.rx / m, y: pad.ry / m };
       mouse = null; // 패드를 쓰는 동안은 마우스 조준을 끈다 (마우스를 움직이면 다시 켜진다)
     }
-    if (pad.b[7] || pad.b[0]) keys.add("PadThrow");
+    if (!pad.b[0]) padThrowHeld = false;
+    if (pad.b[7] || (pad.b[0] && !padThrowHeld)) keys.add("PadThrow");
     else keys.delete("PadThrow");
     if ((pad.b[4] && !padPrev[4]) || (pad.b[2] && !padPrev[2])) swapTap = true;
     if ((pad.b[5] && !padPrev[5]) || (pad.b[1] && !padPrev[1])) whistleTap = true;
-    if (overlay.hidden) padPrev = pad.b;
+    padPrev = pad.b;
   }
   if (keys.has(binds.left) || keys.has("ArrowLeft")) x -= 1;
   if (keys.has(binds.right) || keys.has("ArrowRight")) x += 1;
@@ -2134,6 +2187,13 @@ function resize(): void {
   canvas.height = Math.round(canvas.clientHeight * dpr);
 }
 addEventListener("resize", resize);
+// 창 크기가 바뀌면 아래 HUD 높이(--hud-bottom)를 다시 잰다
+addEventListener("resize", () => (hudRefs = null));
+// 게임패드가 빠지면(배터리·케이블) 판을 멈추고 눌린 것으로 남은 던지기를 푼다
+addEventListener("gamepaddisconnected", () => {
+  keys.delete("PadThrow");
+  if (screen === "play" && !paused && !choiceShown && !auto) renderPause();
+});
 // 큰 모니터에서 메뉴·HUD가 작아 보이지 않게 화면 높이에 맞춰 키운다 (900px 아래는 그대로)
 addEventListener("resize", applyUiScale);
 applyUiScale();
@@ -2555,6 +2615,10 @@ const dbg: PopDebug = {
   },
 };
 (globalThis as { __pop?: PopDebug }).__pop = dbg;
+// 점검용: 조작이 시뮬에 닿았는지 본다 (게임패드·키보드 점검)
+Object.assign(dbg, {
+  peek: () => ({ screen, paused, choice: choiceShown, x: g?.player.x, y: g?.player.y, aim: g?.player.aim, balls: g?.balls.length ?? 0, ball: g?.ball?.current, next: g?.ball?.next, whistleCd: g?.player.whistleCd, time: g?.time, gold: g?.player.gold }),
+});
 Object.assign(dbg, { perf, perfReset });
 let fpsAcc = 0;
 let fpsN = 0;
