@@ -46,7 +46,19 @@ const ctx = canvas.getContext("2d", { alpha: false })!;
 const overlay = $<HTMLDivElement>("overlay");
 const hud = $<HTMLDivElement>("hud");
 /** 데스크톱판(Electron)이 내주는 기능: 세이브 파일(스팀 클라우드용), 스팀 업적, 종료. 웹에서는 없다 */
-const desktop = (window as unknown as { popDesktop?: { initialSave: string | null; saveWritten(text: string): void; achieve(id: string): void; quit(): void } }).popDesktop;
+const desktop = (window as unknown as {
+  popDesktop?: {
+    initialSave: string | null;
+    saveWritten(text: string): void;
+    achieve(id: string): void;
+    quit(): void;
+    backupBroken(text: string): void;
+    toggleFullscreen(): void;
+    isFullscreen(): boolean;
+    onFocus(cb: (on: boolean) => void): void;
+    onFullscreen(cb: (on: boolean) => void): void;
+  };
+}).popDesktop;
 const SAVE_KEY = "pop-shepherd-save-v1";
 /** 읽지 못한 세이브 원문을 남겨 두는 곳 (새 세이브가 덮어쓰기 전에) */
 const BROKEN_KEY = `${SAVE_KEY}-broken`;
@@ -64,8 +76,13 @@ function keepBroken(text: string): void {
 try {
   if (desktop) {
     const picked = pickSaveText(desktop.initialSave, localStorage.getItem(SAVE_KEY));
-    if (picked.rejected !== null) keepBroken(picked.rejected);
+    if (picked.rejected !== null) {
+      keepBroken(picked.rejected);
+      desktop.backupBroken(picked.rejected);
+    }
     if (picked.text !== null) localStorage.setItem(SAVE_KEY, picked.text);
+    // 파일이 없고 브라우저 저장만 있으면 지금 파일을 만든다 (다음 판이 끝날 때까지 클라우드에 안 올라가지 않게)
+    if (desktop.initialSave === null && picked.text !== null && parseSave(picked.text).ok) desktop.saveWritten(picked.text);
   }
 } catch {
   // 저장소를 못 써도 게임은 된다
@@ -1210,8 +1227,13 @@ function applyUiScale(): void {
   const auto0 = Math.max(1, Math.min(2.2, innerHeight / 900));
   document.documentElement.style.setProperty("--ui", (uiPref > 0 ? uiPref : auto0).toFixed(3));
 }
+// 데스크톱판은 창 전체 화면 하나만 쓴다 (F11·Alt+Enter·설정 버튼이 같은 상태를 본다)
+function fullscreenOn(): boolean {
+  return desktop ? desktop.isFullscreen() : !!document.fullscreenElement;
+}
 function toggleFullscreen(): void {
-  if (document.fullscreenElement) void document.exitFullscreen();
+  if (desktop) desktop.toggleFullscreen();
+  else if (document.fullscreenElement) void document.exitFullscreen();
   else void document.documentElement.requestFullscreen().catch(() => {});
 }
 function renderKeys(back: () => void): void {
@@ -1243,8 +1265,11 @@ function renderKeys(back: () => void): void {
   ]);
 }
 
+/** 설정 화면을 다시 그리는 함수 (창 전체 화면이 F11로 바뀌면 글자를 맞춘다) */
+let settingsAgain: (() => void) | null = null;
 function renderSettings(back: () => void): void {
   const again = (): void => renderSettings(back);
+  settingsAgain = again;
   const volRow = (label: string, kind: "sfx" | "music"): HTMLElement => {
     const v = Math.round(getVolume(kind) * 10);
     const minus = button("−", () => {
@@ -1302,10 +1327,11 @@ function renderSettings(back: () => void): void {
       }, "btn ghost toggle"),
     ], "row set-row"),
     row([
-      el("span", "set-label", "전체 화면"),
-      button(document.fullscreenElement ? "켜짐 (Alt+Enter)" : "꺼짐 (Alt+Enter)", () => {
+      el("span", "set-label fullscreen-label", "전체 화면"),
+      button(fullscreenOn() ? "켜짐 (Alt+Enter)" : "꺼짐 (Alt+Enter)", () => {
         toggleFullscreen();
-        setTimeout(again, 150);
+        // 데스크톱판은 창이 바뀐 뒤 onFullscreen이 다시 그린다
+        if (!desktop) setTimeout(again, 150);
       }, "btn ghost toggle"),
     ], "row set-row"),
     row([el("span", "set-label", "키보드"), button("키 설정", () => renderKeys(again), "btn ghost toggle")], "row set-row"),
@@ -1409,7 +1435,7 @@ addEventListener("keydown", (e) => {
   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", binds.whistle].includes(e.code) && screen === "play") e.preventDefault();
 });
 addEventListener("keyup", (e) => keys.delete(e.code));
-addEventListener("blur", () => {
+function onBlur(): void {
   // 떼는 입력을 못 받으므로 눌린 것으로 남지 않게 모두 푼다
   keys.clear();
   mouseDown = false;
@@ -1418,8 +1444,13 @@ addEventListener("blur", () => {
   if (screen === "play" && !paused && !choiceShown && !auto) renderPause();
   // 데스크톱 창은 최소화해도 '숨김'이 되지 않아서 포커스로 소리를 재운다
   if (desktop) setAsleep(true);
-});
+}
+addEventListener("blur", onBlur);
 addEventListener("focus", () => setAsleep(false));
+desktop?.onFocus((on) => (on ? setAsleep(false) : onBlur()));
+desktop?.onFullscreen(() => {
+  if (overlay.querySelector(".fullscreen-label") && !overlay.hidden) settingsAgain?.();
+});
 
 // 마우스: 조준과 던지기 (누르고 있으면 쿨다운마다 계속 던진다)
 let mouse: { x: number; y: number } | null = null;
@@ -2187,6 +2218,8 @@ function resize(): void {
   canvas.height = Math.round(canvas.clientHeight * dpr);
 }
 addEventListener("resize", resize);
+// 창 크기 이벤트 없이 캔버스 폭이 바뀔 때도 있다 (메뉴의 세로 스크롤 막대가 생기고 없어질 때)
+new ResizeObserver(() => resize()).observe(canvas);
 // 창 크기가 바뀌면 아래 HUD 높이(--hud-bottom)를 다시 잰다
 addEventListener("resize", () => (hudRefs = null));
 // 게임패드가 빠지면(배터리·케이블) 판을 멈추고 눌린 것으로 남은 던지기를 푼다
