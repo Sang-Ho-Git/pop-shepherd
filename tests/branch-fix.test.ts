@@ -75,4 +75,13 @@ describe("갈래 보정", () => {
     };
     expect(pull(4)).toBeGreaterThan(pull(3));
   });
+
+  it("충격파 진화 A: 파동이 3번, B는 그대로", () => {
+    expect(weaponLevel(weapon("shockwave"), "evo", "A").params.waves).toBe(3);
+    expect(weaponLevel(weapon("shockwave"), "evo", "B").params.waves).toBe(3);
+    const g = emptyGame({ weapons: [w("shockwave", "evo", "A")] });
+    put(g, "red", g.player.x + 100, g.player.y);
+    run(g, 1);
+    expect(g.effects.filter((f) => f.kind === "pulse")).toHaveLength(2);
+  });
 });
