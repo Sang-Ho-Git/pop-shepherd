@@ -136,19 +136,36 @@ function enemiesWithin(g: Game, x: number, y: number, radius: number, buf: numbe
 /** 방금 쏜 무기가 맞힌 적 id (발사 이벤트에 실어 분석에 쓴다) */
 let firedIds: number[] = [];
 
-function inCone(g: Game, e: Enemy, coneDeg: number | null): boolean {
+function inCone(g: Game, e: Enemy, coneDeg: number | null, dir: { x: number; y: number } = { x: g.player.faceX, y: g.player.faceY }): boolean {
   if (coneDeg === null) return true;
   const p = g.player;
   const dx = e.x - p.x;
   const dy = e.y - p.y;
   const d = Math.hypot(dx, dy);
-  return d < 1e-9 || (dx * p.faceX + dy * p.faceY) / d >= Math.cos((coneDeg * Math.PI) / 180);
+  return d < 1e-9 || (dx * dir.x + dy * dir.y) / d >= Math.cos((coneDeg * Math.PI) / 180);
+}
+
+/** 가장 가까운 적 쪽 (없으면 바라보는 쪽) */
+function towardNearest(g: Game, list: Enemy[]): { x: number; y: number } {
+  const p = g.player;
+  let best = { x: p.faceX, y: p.faceY };
+  let bestD = Infinity;
+  for (const e of list) {
+    const d = Math.hypot(e.x - p.x, e.y - p.y);
+    if (d > 1e-9 && d < bestD) {
+      bestD = d;
+      best = { x: (e.x - p.x) / d, y: (e.y - p.y) / d };
+    }
+  }
+  return best;
 }
 
 /** 플레이어 자리에서 충격파 한 번. 맞힌 적 목록 */
 function pulseOnce(g: Game, w: WeaponInstance, radius: number, knock: number, coneDeg: number | null, buf: number[]): Enemy[] {
   const p = g.player;
-  const targets = enemiesWithin(g, p.x, p.y, radius, buf).filter((e) => inCone(g, e, coneDeg));
+  const all = enemiesWithin(g, p.x, p.y, radius, buf);
+  const dir = w.level.params.seek ? towardNearest(g, all) : undefined;
+  const targets = all.filter((e) => inCone(g, e, coneDeg, dir));
   for (const e of targets) {
     launch(e, e.x - p.x, e.y - p.y, knock, src(w.level));
     damage(g, e, w.level.damage);
@@ -157,14 +174,16 @@ function pulseOnce(g: Game, w: WeaponInstance, radius: number, knock: number, co
 }
 
 /**
- * Lv4A 집중파: 이동 방향 부채꼴(coneDeg는 반각)로만. Lv7A 완성: 맞은 적이 더 멀리 난다 (flightMul).
+ * Lv4A 집중파: 이동 방향(seek면 가장 가까운 적 쪽) 부채꼴(coneDeg는 반각)로만. Lv7A 완성: 맞은 적이 더 멀리 난다 (flightMul).
  * Lv4B 이중파: secondDelay 뒤 secondKnock으로 한 번 더, Lv7B는 세 번 (waves).
  */
 function firePulse(g: Game, w: WeaponInstance, buf: number[]): number {
   const p = g.player;
   const radius = param(w.level, "radius") * p.stats.area;
   const coneDeg = w.level.params.coneDeg ?? null;
-  const ready = enemiesWithin(g, p.x, p.y, radius, buf).filter((e) => inCone(g, e, coneDeg));
+  const near = enemiesWithin(g, p.x, p.y, radius, buf);
+  const dir = w.level.params.seek ? towardNearest(g, near) : undefined;
+  const ready = near.filter((e) => inCone(g, e, coneDeg, dir));
   if (ready.length === 0 || ready.length < param(w.level, "minTargets", 1)) return -1;
   const targets = pulseOnce(g, w, radius, knockOf(g, w.level), coneDeg, buf);
   const second = w.level.params.secondKnock;
