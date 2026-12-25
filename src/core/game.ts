@@ -260,6 +260,7 @@ function chase(g: Game): void {
       if (!o || o === e || o.dead || o.color !== e.color || o.rank !== "normal") continue;
       const ox = o.x - e.x;
       const oy = o.y - e.y;
+      if (ox > cr || ox < -cr || oy > cr || oy < -cr) continue;
       const od = Math.hypot(ox, oy);
       if (od > cr || od < 1e-9) continue;
       if (coh.smooth) {

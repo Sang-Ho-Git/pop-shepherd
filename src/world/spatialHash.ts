@@ -7,6 +7,8 @@ export class SpatialHash {
   private readonly cols: number;
   private readonly rows: number;
   private readonly buckets: number[][];
+  /** 지난번에 채운 칸 (비울 때 빈 칸 수백 개를 훑지 않는다) */
+  private readonly used: number[][] = [];
 
   constructor(width: number, height: number, cell: number) {
     this.cell = cell;
@@ -16,7 +18,8 @@ export class SpatialHash {
   }
 
   clear(): void {
-    for (const b of this.buckets) b.length = 0;
+    for (const b of this.used) b.length = 0;
+    this.used.length = 0;
   }
 
   private col(x: number): number {
@@ -28,7 +31,9 @@ export class SpatialHash {
   }
 
   insert(index: number, x: number, y: number): void {
-    (this.buckets[this.row(y) * this.cols + this.col(x)] as number[]).push(index);
+    const b = this.buckets[this.row(y) * this.cols + this.col(x)] as number[];
+    if (b.length === 0) this.used.push(b);
+    b.push(index);
   }
 
   /** (x, y)에서 radius 안에 걸칠 수 있는 칸의 인덱스를 out에 담는다. 거리 검사는 호출 쪽에서 한다. */
