@@ -2,6 +2,7 @@
 const { app, BrowserWindow, ipcMain } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
+const { readSave, writeSave } = require("./savefile.cjs");
 
 const SMOKE = process.argv.includes("--smoke"); // 점검: 화면·세이브·일시정지를 확인하고 종료 버튼으로 끝낸다 (smoke.cjs가 부른다)
 // 점검은 진짜 세이브를 건드리지 않게 따로 준 폴더를 쓴다
@@ -22,20 +23,10 @@ try {
 }
 
 ipcMain.on("save-read", (ev) => {
-  try {
-    ev.returnValue = fs.readFileSync(saveFile(), "utf8");
-  } catch {
-    ev.returnValue = null;
-  }
+  ev.returnValue = readSave(fs, saveFile());
 });
 ipcMain.on("save-write", (_ev, text) => {
-  try {
-    // 쓰다 꺼져도 깨지지 않게 임시 파일에 쓰고 바꿔치기한다
-    fs.writeFileSync(saveFile() + ".tmp", String(text));
-    fs.renameSync(saveFile() + ".tmp", saveFile());
-  } catch (e) {
-    console.log("세이브 파일 쓰기 실패:", String(e));
-  }
+  if (!writeSave(fs, saveFile(), String(text))) console.log("세이브 파일 쓰기 실패");
 });
 ipcMain.on("achieve", (_ev, id) => {
   try {

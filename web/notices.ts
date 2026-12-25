@@ -13,3 +13,24 @@ const UNREAD = 1.5;
 export function interruptedToast(hint: Notice | null): string | null {
   return hint?.toast && hint.t > UNREAD ? hint.text : null;
 }
+
+/** 조작 안내가 지금 떠 있는 것을 덮어도 되는지 (업적·선물 알림은 다 보여 준다) */
+export function tutorialMayShow(hint: Notice | null): boolean {
+  return !hint?.toast;
+}
+
+/** 판이 끝날 때 결과 화면이 알려 주던 것 */
+export interface RunNews {
+  gift: number;
+  unlocked: string[];
+  achieved: string[];
+}
+
+/** "접고 다시 하기"로 결과 화면을 건너뛸 때 다음 판에서 띄울 알림 */
+export function restartNotices(n: RunNews): string[] {
+  return [
+    ...(n.gift > 0 ? [`첫 판 선물 +${n.gift} 코인`] : []),
+    ...(n.unlocked.length > 0 ? [`새로 열림: ${n.unlocked.join(", ")}`] : []),
+    ...(n.achieved.length > 0 ? [`업적 달성: ${n.achieved.join(", ")}`] : []),
+  ];
+}
