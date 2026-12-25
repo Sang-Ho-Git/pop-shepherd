@@ -115,6 +115,8 @@ export interface MetaEffect {
   ballCooldown?: number;
   /** 쿠션 보너스 배율 증가 (0.25 = 쿠션 보너스 ×1.25) */
   cushionBonus?: number;
+  /** 접촉 피해 감소 비율 (0.15 = 15% 덜 아프다, 무기의 guard와 곱해진다) */
+  contactCut?: number;
 }
 export interface MetaNode {
   id: string;

@@ -370,7 +370,7 @@ function contactDamage(g: Game): void {
   if (worst <= 0) return;
   // "worst": 닿은 적 중 가장 센 한 마리 피해. "sum": 닿은 적마다 피해 (포위가 위험해진다).
   const guard = Math.min(0.8, g.weapons.reduce((m, w) => Math.max(m, w.level.params.guard ?? 0), 0));
-  const dmg = Math.max(1, (RULES.player.contactMode === "sum" ? sum : Math.max(1, worst - p.stats.armor)) * (1 - guard));
+  const dmg = Math.max(1, (RULES.player.contactMode === "sum" ? sum : Math.max(1, worst - p.stats.armor)) * (1 - guard) * (1 - (p.contactCut ?? 0)));
   g.stats.damageFromSpecial += RULES.player.contactMode === "sum" ? fromSpecial : 0;
   hurtPlayer(g, dmg);
 }
