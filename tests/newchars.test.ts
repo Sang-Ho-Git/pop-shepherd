@@ -172,3 +172,27 @@ describe("새 캐릭터 자동 플레이", () => {
     expect(a.stages.length).toBeGreaterThan(0);
   }, 60_000);
 });
+
+describe("새 무기 경계 조건 (12/25 점검)", () => {
+  it("부채 바람 Lv7 B의 flight는 날아가는 거리를 늘린다 (줄이 더 멀리 뻗는다)", () => {
+    const def = weapon("fan_wind");
+    const g = createGame({ seed: 1, character: character("breeze"), enemyDefs: ENEMIES, stage: null, weapons: [makeWeapon(def, 7, "B")] });
+    const a = put(g, "red", g.player.x + 110, g.player.y - 20);
+    put(g, "blue", g.player.x + 110, g.player.y + 20);
+    run(g, 1);
+    expect(a.state).toBe("launched");
+    expect(a.fx?.dampMul).toBeCloseTo(1 / 1.3);
+  });
+
+  it("언 방울이 강타에 맞은 방울과 부딪쳐도 얼음 시간이 줄지 않는다", () => {
+    const g = emptyGame({ characterId: "frost" });
+    const iced = put(g, "blue", 400, 400);
+    iced.state = "stunned";
+    iced.stunT = iced.frozenT = 2;
+    const flying = put(g, "red", 400 - iced.radius * 2 - 4, 400);
+    launch(flying, 1, 0, 900, { ...WEAPON_LAUNCH, fx: { stunOnHit: 0.5 } });
+    run(g, 60);
+    expect(iced.frozenT).toBeGreaterThan(0.8);
+    expect(iced.state).toBe("stunned");
+  });
+});
