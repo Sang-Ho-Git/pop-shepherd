@@ -8,7 +8,8 @@ import { bankShots, launchAuxBall, readyClusters } from "../combat/ball.ts";
 /**
  * 무기 정의에서 레벨 한 줄을 찾는다. Lv1~3은 branch 없음, Lv4~7은 "A"/"B".
  * 진화는 갈래를 유지한다 (기획: 진화해도 고른 갈래의 Lv7 완성 효과를 그대로 가진다, 최종 14형태).
- * 그래서 갈래를 주면 진화 줄의 수치에 그 갈래 Lv7의 동작 파라미터를 깔고 진화 파라미터를 덮어쓴다.
+ * 그래서 갈래를 주면 진화 줄에 그 갈래 Lv7을 합치되, 수치마다 둘 중 더 좋은 쪽을 쓴다:
+ * 진화는 Lv7에 무언가를 더하는 것이지 바꿔치기가 아니다 (갈래에서 올린 값이 진화에서 깎이지 않는다).
  */
 export function weaponLevel(def: WeaponDef, lv: number | "evo", branch: string | null = null): WeaponLevel {
   if (lv === "evo") {
@@ -16,11 +17,28 @@ export function weaponLevel(def: WeaponDef, lv: number | "evo", branch: string |
     if (!evo) throw new Error(`${def.id}: 진화 없음`);
     if (branch === null) return evo;
     const top = weaponLevel(def, MAX_LEVEL, branch);
-    return { ...evo, branch, params: { ...top.params, ...evo.params } };
+    const params = { ...top.params };
+    for (const [k, v] of Object.entries(evo.params)) params[k] = k in params ? better(k, params[k] as number, v) : v;
+    return {
+      ...evo,
+      branch,
+      params,
+      knock: better("knock", top.knock, evo.knock),
+      support: better("support", top.support, evo.support),
+      damage: better("damage", top.damage, evo.damage),
+      cooldown: better("cooldown", top.cooldown, evo.cooldown),
+    };
   }
   const row = def.levels.find((l) => l.lv === lv && (lv <= 3 ? true : l.branch === branch));
   if (!row) throw new Error(`${def.id}: Lv${lv}${branch ?? ""} 없음`);
   return row;
+}
+
+/** 작을수록 좋은 수치 (나머지는 클수록 좋다) */
+export const LOWER_IS_BETTER = new Set(["cooldown", "fuse", "minCushions", "minCluster", "secondDelay"]);
+
+function better(key: string, a: number, b: number): number {
+  return LOWER_IS_BETTER.has(key) ? Math.min(a, b) : Math.max(a, b);
 }
 
 /** 무기 최고 레벨 (그다음은 진화). Lv4에서 갈래 A/B를 고른다. */
@@ -118,19 +136,36 @@ function enemiesWithin(g: Game, x: number, y: number, radius: number, buf: numbe
 /** 방금 쏜 무기가 맞힌 적 id (발사 이벤트에 실어 분석에 쓴다) */
 let firedIds: number[] = [];
 
-function inCone(g: Game, e: Enemy, coneDeg: number | null): boolean {
+function inCone(g: Game, e: Enemy, coneDeg: number | null, dir: { x: number; y: number } = { x: g.player.faceX, y: g.player.faceY }): boolean {
   if (coneDeg === null) return true;
   const p = g.player;
   const dx = e.x - p.x;
   const dy = e.y - p.y;
   const d = Math.hypot(dx, dy);
-  return d < 1e-9 || (dx * p.faceX + dy * p.faceY) / d >= Math.cos((coneDeg * Math.PI) / 180);
+  return d < 1e-9 || (dx * dir.x + dy * dir.y) / d >= Math.cos((coneDeg * Math.PI) / 180);
+}
+
+/** 가장 가까운 적 쪽 (없으면 바라보는 쪽) */
+function towardNearest(g: Game, list: Enemy[]): { x: number; y: number } {
+  const p = g.player;
+  let best = { x: p.faceX, y: p.faceY };
+  let bestD = Infinity;
+  for (const e of list) {
+    const d = Math.hypot(e.x - p.x, e.y - p.y);
+    if (d > 1e-9 && d < bestD) {
+      bestD = d;
+      best = { x: (e.x - p.x) / d, y: (e.y - p.y) / d };
+    }
+  }
+  return best;
 }
 
 /** 플레이어 자리에서 충격파 한 번. 맞힌 적 목록 */
 function pulseOnce(g: Game, w: WeaponInstance, radius: number, knock: number, coneDeg: number | null, buf: number[]): Enemy[] {
   const p = g.player;
-  const targets = enemiesWithin(g, p.x, p.y, radius, buf).filter((e) => inCone(g, e, coneDeg));
+  const all = enemiesWithin(g, p.x, p.y, radius, buf);
+  const dir = w.level.params.seek ? towardNearest(g, all) : undefined;
+  const targets = all.filter((e) => inCone(g, e, coneDeg, dir));
   for (const e of targets) {
     launch(e, e.x - p.x, e.y - p.y, knock, src(w.level));
     damage(g, e, w.level.damage);
@@ -139,14 +174,16 @@ function pulseOnce(g: Game, w: WeaponInstance, radius: number, knock: number, co
 }
 
 /**
- * Lv4A 집중파: 이동 방향 부채꼴(coneDeg는 반각)로만. Lv7A 완성: 맞은 적이 더 멀리 난다 (flightMul).
+ * Lv4A 집중파: 이동 방향(seek면 가장 가까운 적 쪽) 부채꼴(coneDeg는 반각)로만. Lv7A 완성: 맞은 적이 더 멀리 난다 (flightMul).
  * Lv4B 이중파: secondDelay 뒤 secondKnock으로 한 번 더, Lv7B는 세 번 (waves).
  */
 function firePulse(g: Game, w: WeaponInstance, buf: number[]): number {
   const p = g.player;
   const radius = param(w.level, "radius") * p.stats.area;
   const coneDeg = w.level.params.coneDeg ?? null;
-  const ready = enemiesWithin(g, p.x, p.y, radius, buf).filter((e) => inCone(g, e, coneDeg));
+  const near = enemiesWithin(g, p.x, p.y, radius, buf);
+  const dir = w.level.params.seek ? towardNearest(g, near) : undefined;
+  const ready = near.filter((e) => inCone(g, e, coneDeg, dir));
   if (ready.length === 0 || ready.length < param(w.level, "minTargets", 1)) return -1;
   const targets = pulseOnce(g, w, radius, knockOf(g, w.level), coneDeg, buf);
   const second = w.level.params.secondKnock;

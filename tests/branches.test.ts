@@ -205,7 +205,7 @@ describe("갈래·진화 카드", () => {
     expect(g.weapons[0]!.level.lv).toBe("evo");
     // 진화해도 갈래 A(집중파)의 완성 효과가 남는다
     expect(g.weapons[0]!.level.branch).toBe("A");
-    expect(g.weapons[0]!.level.params).toMatchObject({ coneDeg: 45, flightMul: 1.5, domino: 1, radius: 180 });
+    expect(g.weapons[0]!.level.params).toMatchObject({ coneDeg: 45, flightMul: 1.5, domino: 1, radius: 200 });
   });
 
   it("Lv5 이상 무기의 짝 패시브가 없으면 그 패시브가 카드에 더 자주 나온다", () => {
