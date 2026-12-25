@@ -25,7 +25,7 @@
     { "id": "sh_hoof", "branch": "own", "chars": ["shepherd"], "name": "쇠구두", "maxLevel": 2, "costs": [125, 75], "effect": {"knock_power": 0.06}, "note": "날리는 힘 +6% (킥·충격파가 더 세게 밀어냄)" },
     { "id": "sh_dog", "branch": "own", "chars": ["shepherd"], "name": "체리 따기", "maxLevel": 2, "costs": [110, 70], "effect": {"heal_find": 0.3}, "note": "회복 드롭 +30%" },
     { "id": "sh_pen", "branch": "own", "chars": ["shepherd"], "name": "무대 지킴이", "maxLevel": 1, "costs": [290], "requires": {"sh_hoof": 1, "sh_dog": 1}, "effect": {"armor": 1}, "note": "방어 +1" },
-    { "id": "cue_rail", "branch": "own", "chars": ["cue"], "name": "쿠션 감각", "maxLevel": 2, "costs": [110, 70], "effect": {"cushionBonus": 0.25}, "note": "쿠션 팝 보너스 +25% (색 공)" },
+    { "id": "cue_rail", "branch": "own", "chars": ["cue"], "name": "쿠션 감각", "maxLevel": 2, "costs": [110, 70], "effect": {"contactCut": 0.15, "cushionBonus": 0.25}, "note": "쿠션 팝 보너스 +25% (색 공) · 접촉 피해 -15%" },
     { "id": "cue_english", "branch": "own", "chars": ["cue"], "name": "회전 넣기", "maxLevel": 2, "costs": [125, 75], "effect": {"aim_assist": 10}, "note": "색 공이 같은 색 무리 쪽으로 ±10° 꺾인다 (색 공)" },
     { "id": "cue_break", "branch": "own", "chars": ["cue"], "name": "브레이크 샷", "maxLevel": 1, "costs": [290], "requires": {"cue_rail": 1, "cue_english": 1}, "effect": {"ballCooldown": 0.1}, "note": "색 공 쿨다운 -10% (색 공)" },
     { "id": "olly_rope", "branch": "own", "chars": ["olly"], "name": "넓은 모으기", "maxLevel": 2, "costs": [125, 75], "effect": {"area": 0.08}, "note": "무기 범위 +8% (짝꿍 방울이 더 넓게 모음)" },
@@ -41,7 +41,7 @@
     {"id": "boom_apron", "branch": "own", "chars": ["boomer"], "name": "두꺼운 앞치마", "maxLevel": 2, "costs": [110, 70], "effect": {"max_hp_pct": 0.06}, "note": "체력 +6%"},
     {"id": "boom_finale", "branch": "own", "chars": ["boomer"], "name": "마지막 한 발", "maxLevel": 1, "costs": [290], "requires": {"boom_powder": 1, "boom_apron": 1}, "effect": {"heal_find": 0.3}, "note": "체리(회복) 드롭 +30%"},
     {"id": "breeze_fan", "branch": "own", "chars": ["breeze"], "name": "넓은 부채", "maxLevel": 2, "costs": [125, 75], "effect": {"area": 0.08}, "note": "무기 범위 +8% (부채 바람이 더 멀리)"},
-    {"id": "breeze_step", "branch": "own", "chars": ["breeze"], "name": "살랑 걸음", "maxLevel": 2, "costs": [110, 70], "effect": {"move_speed": 0.05}, "note": "이동 속도 +5%"},
+    {"id": "breeze_step", "branch": "own", "chars": ["breeze"], "name": "살랑 걸음", "maxLevel": 2, "costs": [110, 70], "effect": {"contactCut": 0.15, "move_speed": 0.05}, "note": "이동 속도 +5% · 접촉 피해 -15%"},
     {"id": "breeze_tail", "branch": "own", "chars": ["breeze"], "name": "순풍", "maxLevel": 1, "costs": [290], "requires": {"breeze_fan": 1, "breeze_step": 1}, "effect": {"gold_find": 0.2}, "note": "골드 +20%"}
   ]
 }

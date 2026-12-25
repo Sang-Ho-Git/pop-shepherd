@@ -256,6 +256,8 @@ export interface Player {
   /** 영구 강화 당구 가지: 색 공 쿨다운 감소 비율 (0~1), 쿠션 보너스 배율 증가 (0이면 기본) */
   ballCooldownCut?: number;
   cushionBonusUp?: number;
+  /** 영구 강화의 접촉 피해 감소 비율 (무기의 guard와 곱해진다) */
+  contactCut?: number;
   /** 마지막으로 겨눈 방향(단위 벡터)과 그 시각 (부채 바람이 쓴다) */
   aim?: { x: number; y: number; t: number };
   dead: boolean;
