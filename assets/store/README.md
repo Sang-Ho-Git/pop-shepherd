@@ -31,15 +31,8 @@
 
 ## 업적
 
-이름은 게임이 부르는 ID와 같다 (`web/main.ts`의 `desktop.achieve`).
-
-| ID | 조건 |
-| --- | --- |
-| WIN_RUN | 런 완주 |
-| WIN_HARD | 하드 모드 런 완주 |
-| UNLOCK_SHEPHERD / UNLOCK_CUE / UNLOCK_PALE | 뽀글 / 통통 / 알록 해금 |
-| UNLOCK_FROST / UNLOCK_BOOMER / UNLOCK_BREEZE | 꽁꽁 / 펑펑 / 살랑 해금 |
-
+21개. ID·이름·설명·조건·아이콘에 그릴 것은 `docs/achievements.md`에 있다. 이름은 게임이 부르는 ID와 같다 (`src/progression/achievements.ts`).
+아이콘이 있는 것은 처음 8개(WIN_RUN, WIN_HARD, UNLOCK_SHEPHERD/CUE/PALE/FROST/BOOMER/BREEZE)뿐이고, 나머지 13개는 `<ID>.png`와 `<ID>_locked.png`를 더 그려야 한다.
 몽글은 처음부터 열려 있어 해금 업적이 없다. 하드 모드로 완주하면 WIN_RUN과 WIN_HARD가 함께 불린다.
 
 ## 다시 굽기

@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+import { CHARACTERS, META, WEAPONS } from "../src/data/index.ts";
+import { ACHIEVEMENTS, earned, grant, THRESHOLD, withLive } from "../src/progression/achievements.ts";
+import { nodesFor } from "../src/progression/meta.ts";
+import { newSave, parseSave, recordRun, serializeSave } from "../src/progression/save.ts";
+import type { SaveData } from "../src/progression/save.ts";
+
+const chars = Object.keys(CHARACTERS);
+const base = newSave();
+const best = (maxChain: number): SaveData => ({ ...base, bests: { ...base.bests, maxChain } });
+const feats = (f: Partial<SaveData["feats"]>): SaveData => ({ ...base, feats: { ...base.feats, ...f } });
+const winners = (ids: string[]): SaveData => ({ ...base, characters: Object.fromEntries(ids.map((c) => [c, { runs: 1, wins: 1, bestStage: 15 }])) });
+const fullTree = (c: string): SaveData => ({ ...base, meta: { [c]: Object.fromEntries(nodesFor(c).map((n) => [n.id, n.maxLevel])) } });
+const popped = (n: number): SaveData => ({ ...base, totals: { ...base.totals, poppedEnemies: n } });
+const unlocked = (id: string): SaveData => ({ ...base, unlocked: ["olly", id] });
+
+/** 업적마다 [채운 세이브, 한 끗 모자란 세이브] */
+const CASES: Record<string, [SaveData, SaveData]> = {
+  WIN_RUN: [{ ...base, wins: 1 }, base],
+  WIN_HARD: [{ ...base, hardWins: 1 }, { ...base, wins: 1 }],
+  UNLOCK_SHEPHERD: [unlocked("shepherd"), base],
+  UNLOCK_CUE: [unlocked("cue"), base],
+  UNLOCK_PALE: [unlocked("pale"), base],
+  UNLOCK_FROST: [unlocked("frost"), base],
+  UNLOCK_BOOMER: [unlocked("boomer"), base],
+  UNLOCK_BREEZE: [unlocked("breeze"), base],
+  CHAIN_6: [best(6), best(5)],
+  CHAIN_12: [best(12), best(11)],
+  LEVEL_40: [feats({ level: 40 }), feats({ level: 39 })],
+  NO_HIT_STAGE: [feats({ noHit: 1 }), base],
+  FIRST_EVOLVE: [feats({ evolved: ["kick"] }), base],
+  FIRST_BOSS: [{ ...base, bestStage: THRESHOLD.bossStage }, { ...base, bestStage: THRESHOLD.bossStage - 1 }],
+  MISSION_3: [feats({ missions: 3 }), feats({ missions: 2 })],
+  POP_50000: [popped(50_000), popped(49_999)],
+  ELITE_100: [feats({ elites: 100 }), feats({ elites: 99 })],
+  ALL_EVOLVE: [feats({ evolved: Object.keys(WEAPONS) }), feats({ evolved: Object.keys(WEAPONS).slice(1) })],
+  META_FULL: [fullTree("olly"), { ...base, meta: { olly: { [META.nodes[0]!.id]: 1 } } }],
+  ALL_WIN: [winners(chars), winners(chars.slice(1))],
+  ALL_HARD_WIN: [feats({ hardWinners: chars }), feats({ hardWinners: chars.slice(1) })],
+};
+
+describe("업적", () => {
+  it("id는 대문자·숫자·밑줄이고 겹치지 않는다", () => {
+    const ids = ACHIEVEMENTS.map((a) => a.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(id).toMatch(/^[A-Z0-9_]+$/);
+    expect(Object.keys(CASES).sort()).toEqual([...ids].sort());
+  });
+
+  it.each(Object.entries(CASES))("%s: 채우면 달성, 모자라면 아니다", (id, [yes, no]) => {
+    expect(earned(yes)).toContain(id);
+    expect(earned(no)).not.toContain(id);
+  });
+
+  it("새 세이브는 아무것도 없다", () => {
+    expect(earned(newSave())).toEqual([]);
+  });
+
+  it("판 중의 기록으로 달성하고, 한 번만 알린다", () => {
+    const first = grant(newSave(), { level: 40, maxChain: 6 });
+    expect(first.fresh.sort()).toEqual(["CHAIN_6", "LEVEL_40"]);
+    expect(grant(first.save, { level: 41, maxChain: 7 }).fresh).toEqual([]);
+    // 판 중의 누적치는 지금 판 몫을 더해 본다 (저장된 누적은 그대로)
+    const s = popped(49_000);
+    expect(earned(withLive(s, { popped: 1000 }))).toContain("POP_50000");
+    expect(s.totals.poppedEnemies).toBe(49_000);
+  });
+
+  it("런 기록이 업적용 기록을 남긴다 (하드 완주 캐릭터, 진화, 엘리트)", () => {
+    const r = { character: "olly", reached: 15, won: true, hard: true, coins: 0, elites: 9, level: 44, missions: 2, noHit: true, boss: true, evolved: ["kick"] };
+    const s = recordRun(recordRun(newSave(), r), { ...r, character: "cue", evolved: ["lasso", "kick"], level: 30 });
+    expect(s.feats).toEqual({ elites: 18, level: 44, missions: 2, noHit: 1, boss: 1, evolved: ["kick", "lasso"], hardWinners: ["olly", "cue"] });
+    const back = parseSave(serializeSave(s));
+    if (!back.ok) throw new Error(back.error);
+    expect(back.save.feats).toEqual(s.feats);
+  });
+
+  it("옛 세이브(업적 필드 없음)는 0·빈 값으로 읽고, 남은 기록으로 소급한다", () => {
+    const r = parseSave('{"version":2,"wins":1,"hardWins":0,"bestStage":15,"characters":{"olly":{"runs":3,"wins":1,"bestStage":15}},"bests":{"maxChain":8},"totals":{"poppedEnemies":60000}}');
+    if (!r.ok) throw new Error(r.error);
+    expect(r.save.feats).toEqual(newSave().feats);
+    expect(r.save.achieved).toEqual([]);
+    expect(grant(r.save).fresh).toEqual(expect.arrayContaining(["WIN_RUN", "CHAIN_6", "FIRST_BOSS", "POP_50000"]));
+  });
+
+  it("업적 필드가 이상해도 안전한 값이 된다", () => {
+    const r = parseSave('{"version":2,"feats":{"elites":-1,"level":"x","noHit":5,"evolved":[1,"kick","kick"],"hardWinners":7},"achieved":{"a":1}}');
+    if (!r.ok) throw new Error(r.error);
+    expect(r.save.feats).toEqual({ elites: 0, level: 0, missions: 0, noHit: 1, boss: 0, evolved: ["kick"], hardWinners: [] });
+    expect(r.save.achieved).toEqual([]);
+  });
+});
