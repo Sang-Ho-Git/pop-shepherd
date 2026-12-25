@@ -11,6 +11,8 @@ import { applyMeta, costFor, isUnlocked, nodesFor, runCoins } from "../src/progr
 import type { MetaSpecials } from "../src/progression/meta.ts";
 import { addPassive, recomputeStats } from "../src/progression/passives.ts";
 import * as TS from "../src/progression/testsave.ts";
+import { adapt, floorScale, FX_LABEL, FX_MODES, lowEffects, newQuality } from "./quality.ts";
+import type { FxMode } from "./quality.ts";
 import { achievementName, grant, THRESHOLD } from "../src/progression/achievements.ts";
 import type { Live } from "../src/progression/achievements.ts";
 import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
@@ -26,7 +28,7 @@ import type { Carry } from "../src/sim/campaign.ts";
 import { makeWeapon, weaponLevel, MAX_LEVEL, BRANCH_LEVEL } from "../src/weapons/weapons.ts";
 import type { CharacterDef } from "../src/core/types.ts";
 import { icon, portrait } from "./art.ts";
-import { computeView, drawBubble, drawMenuBackdrop, drawWorld, PALETTE, setColorAssist } from "./render.ts";
+import { computeView, drawBubble, drawMenuBackdrop, drawWorld, PALETTE, setColorAssist, setLowEffects } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, unlock } from "./audio.ts";
@@ -1440,6 +1442,13 @@ function renderSettings(back: () => void): void {
       }, "btn ghost toggle"),
     ], "row set-row"),
     row([
+      el("span", "set-label", "효과 줄이기"),
+      button(`${FX_LABEL[fxMode]}${fxMode === "auto" && quality.autoLow ? " (지금 줄임)" : ""}`, () => {
+        setFxMode(FX_MODES[(FX_MODES.indexOf(fxMode) + 1) % FX_MODES.length]!);
+        again();
+      }, "btn ghost toggle"),
+    ], "row set-row"),
+    row([
       el("span", "set-label", "조작 안내"),
       button(hintsLeft() >= 3 ? "다음 판에 나온다" : "다시 보기", () => {
         try {
@@ -2283,62 +2292,66 @@ function renderHud(game: Game): void {
 /* ───────────────────────── 루프 ───────────────────────── */
 
 /**
- * 그리기 해상도 (캔버스 픽셀 / CSS 픽셀). 처음에는 기기 배율(최대 2)이고, 느린 기기에서만 낮춘다.
- * 폰 성능 점검(tools/perf.ts, CPU 4배 감속)에서 병목은 시뮬·그리기 코드가 아니라 캔버스 픽셀 수였다:
- * 해상도 2 → 24fps, 1.5 → 41, 1.25 → 49, 1 → 58. 그래서 판 중 프레임 간격 중앙값이 20ms(50fps 아래)를 넘으면
- * 0.25씩 낮추고, 한 번 느렸던 해상도로는 다시 올리지 않는다 (오르내림 없이 한 번 자리 잡는다).
+ * 그리기 해상도 (캔버스 픽셀 / CSS 픽셀). 처음에는 기기 배율(최대 2)이고, 느린 기기에서만 낮춘다 (web/quality.ts).
+ * 성능 점검(tools/perf.ts, CPU 감속)에서 병목은 시뮬·그리기 코드가 아니라 칠하는 픽셀 수였다.
  * 빠른 기기에서는 해상도가 그대로라 화면이 전과 같다. 시뮬(결정론)에는 영향이 없다.
  */
 const MAX_RENDER_SCALE = Math.min(2, window.devicePixelRatio || 1);
 /** 지난번에 자리 잡은 해상도 (다음에 열 때 처음 몇 초 끊기지 않게). 빨라졌으면 다시 천천히 올라간다 */
 const RENDER_KEY = "pop-shepherd-render-scale";
-let renderScale = (() => {
+const FX_KEY = "pop-shepherd-effects";
+let fxMode: FxMode = (() => {
   try {
-    const v = Number(localStorage.getItem(RENDER_KEY));
-    return v >= 1 && v < MAX_RENDER_SCALE ? v : MAX_RENDER_SCALE;
+    const v = localStorage.getItem(FX_KEY) as FxMode | null;
+    return v && FX_MODES.includes(v) ? v : "auto";
   } catch {
-    return MAX_RENDER_SCALE;
+    return "auto";
   }
 })();
+const quality = newQuality(
+  (() => {
+    try {
+      const v = Number(localStorage.getItem(RENDER_KEY));
+      return v >= floorScale(fxMode) && v < MAX_RENDER_SCALE ? v : MAX_RENDER_SCALE;
+    } catch {
+      return MAX_RENDER_SCALE;
+    }
+  })(),
+);
 function rememberScale(): void {
   try {
-    localStorage.setItem(RENDER_KEY, String(renderScale));
+    localStorage.setItem(RENDER_KEY, String(quality.scale));
   } catch {
     // 기억하지 못하면 다음에도 처음부터 맞춘다
   }
 }
-const slowScales = new Set<number>();
-let gapWindow: number[] = [];
-let fastWindows = 0;
+function applyEffects(): void {
+  setLowEffects(lowEffects(quality, fxMode));
+}
+function setFxMode(mode: FxMode): void {
+  fxMode = mode;
+  // 설정을 바꾸면 처음부터 다시 맞춘다
+  Object.assign(quality, newQuality(MAX_RENDER_SCALE));
+  rememberScale();
+  try {
+    localStorage.setItem(FX_KEY, mode);
+  } catch {
+    // 기억하지 못해도 지금은 적용된다
+  }
+  applyEffects();
+  resize();
+}
 
 function adaptResolution(gap: number): void {
-  if (gap > 250) return; // 탭 전환 등 (실제 느림이 아님)
-  gapWindow.push(gap);
-  if (gapWindow.length < 60) return;
-  const sorted = [...gapWindow].sort((a, b) => a - b);
-  const median = sorted[sorted.length >> 1]!;
-  gapWindow = [];
-  if (median > 20 && renderScale > 1) {
-    slowScales.add(renderScale);
-    renderScale = Math.max(1, renderScale - 0.25);
-    fastWindows = 0;
+  if (adapt(quality, gap, fxMode, MAX_RENDER_SCALE)) {
     resize();
     rememberScale();
-  } else if (median <= 17.5) {
-    // 충분히 빠르면 (이전에 느렸던 적 없는 해상도로만) 천천히 올린다
-    fastWindows++;
-    const up = Math.min(MAX_RENDER_SCALE, renderScale + 0.25);
-    if (fastWindows >= 4 && up > renderScale && !slowScales.has(up)) {
-      renderScale = up;
-      fastWindows = 0;
-      resize();
-      rememberScale();
-    }
-  } else fastWindows = 0;
+  }
+  applyEffects();
 }
 
 function resize(): void {
-  const dpr = renderScale;
+  const dpr = quality.scale;
   canvas.width = Math.round(canvas.clientWidth * dpr);
   canvas.height = Math.round(canvas.clientHeight * dpr);
 }
@@ -2355,6 +2368,7 @@ addEventListener("gamepaddisconnected", () => {
 // 큰 모니터에서 메뉴·HUD가 작아 보이지 않게 화면 높이에 맞춰 키운다 (900px 아래는 그대로)
 addEventListener("resize", applyUiScale);
 applyUiScale();
+applyEffects();
 resize();
 
 let last = performance.now();
@@ -2450,7 +2464,7 @@ function frame(now: number): void {
     // 보이는 월드 크기를 시뮬에 알려 준다: 적이 화면 밖에서 나타나고, 폭탄은 보이는 범위를 지운다
     g.view = { w: Math.max(RULES.view.w * 0.5, canvas.width / v.scale), h: Math.max(RULES.view.h * 0.5, canvas.height / v.scale) };
     // 화면 흔들림: 팝·피격 때 잠깐 (줄인 움직임 설정이면 끈다)
-    const calm = REDUCED_MOTION?.matches ?? false;
+    const calm = (REDUCED_MOTION?.matches ?? false) || lowEffects(quality, fxMode);
     const sv = calm || shake <= 0 ? v : { ...v, ox: v.ox + (Math.random() - 0.5) * shake * v.scale, oy: v.oy + (Math.random() - 0.5) * shake * v.scale };
     if (g.ball && screen === "play") {
       aimTick++;
@@ -2474,7 +2488,8 @@ function frame(now: number): void {
     const d0 = performance.now();
     drawWorld(ctx, g, sv, fx, clock, aimCache);
     tDraw = performance.now() - d0;
-    if (hitFlash > 0) {
+    // 효과를 줄였으면 화면 전체를 덮는 번쩍임은 건너뛴다
+    if (hitFlash > 0 && !lowEffects(quality, fxMode)) {
       ctx.fillStyle = `rgba(255,60,60,${hitFlash})`;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
@@ -2483,11 +2498,21 @@ function frame(now: number): void {
       const low = 1 - g.player.hp / (g.player.maxHp * 0.3);
       // 가운데는 맑게, 가장자리만 (처음에는 화면 전체가 어두워져 가장자리의 방울과 예고가 안 보였다)
       const a = (0.16 + 0.2 * low) * (0.6 + 0.4 * Math.sin(clock * (5 + 4 * low)));
+      if (lowEffects(quality, fxMode)) {
+        // 효과를 줄였으면 그러데이션 대신 가장자리 띠만 (체력 경고는 남긴다)
+        const t = Math.round(Math.min(canvas.width, canvas.height) * 0.025);
+        ctx.fillStyle = `rgba(255,40,80,${(a + 0.2).toFixed(3)})`;
+        ctx.fillRect(0, 0, canvas.width, t);
+        ctx.fillRect(0, canvas.height - t, canvas.width, t);
+        ctx.fillRect(0, t, t, canvas.height - t * 2);
+        ctx.fillRect(canvas.width - t, t, t, canvas.height - t * 2);
+      } else {
       const grd = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, Math.min(canvas.width, canvas.height) * 0.62, canvas.width / 2, canvas.height / 2, Math.hypot(canvas.width, canvas.height) / 2);
       grd.addColorStop(0, "rgba(255,40,80,0)");
       grd.addColorStop(1, `rgba(255,40,80,${a.toFixed(3)})`);
       ctx.fillStyle = grd;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
     }
     if (banner && screen === "play") {
       // 바쁜 화면 위에서도 읽히게: 어두운 띠를 깔고, 부제가 화면보다 넓으면 " · "에서 줄을 나눈다 (휴대폰 세로)
@@ -2684,6 +2709,7 @@ interface PopDebug {
   chainScene: (kind: "chain" | "miss" | "bounce") => void;
   /** 점검용: 멈춘 시뮬을 n틱 진행 (이벤트 연출 포함). 인자 없이 풀면 계속 진행 */
   tick: (n: number) => void;
+  freeze: () => void;
   thaw: () => void;
 }
 const dbg: PopDebug = {
@@ -2770,6 +2796,9 @@ const dbg: PopDebug = {
       handleEvents(g);
     }
   },
+  freeze: () => {
+    freeze = true;
+  },
   thaw: () => {
     freeze = false;
   },
@@ -2827,7 +2856,7 @@ function autoTick(dt: number): void {
     dbg.time = g.time;
     dbg.hp = g.player.hp;
     dbg.maxHp = g.player.maxHp;
-    dbg.renderScale = renderScale;
+    dbg.renderScale = quality.scale;
     dbg.level = g.player.level;
     dbg.player = { character: run?.character ?? "", maxHp: g.player.maxHp, revives: g.player.revives, gold: g.player.gold, stats: { ...g.player.stats } };
     dbg.enemies = g.enemies.filter((e) => !e.dead).length;
