@@ -20,6 +20,8 @@ export interface MetaSpecials {
   startGold: number;
   ballCooldownCut: number;
   cushionBonusUp: number;
+  /** 접촉 피해 감소 비율 (통통·살랑 전용 첫 칸) */
+  contactCut: number;
 }
 
 export function metaNode(id: string): MetaNode {
@@ -99,7 +101,7 @@ export function validateProfile(profile: MetaProfile, characterId?: string): voi
 export function applyMeta(ch: CharacterDef, profile: MetaProfile): { character: CharacterDef; specials: MetaSpecials } {
   validateProfile(profile, ch.id);
   const s = { ...ch.stats };
-  const sp: MetaSpecials = { revives: 0, startWeaponLevel: 1, freeRerolls: 0, shopSlots: 0, startGold: 0, ballCooldownCut: 0, cushionBonusUp: 0 };
+  const sp: MetaSpecials = { revives: 0, startWeaponLevel: 1, freeRerolls: 0, shopSlots: 0, startGold: 0, ballCooldownCut: 0, cushionBonusUp: 0, contactCut: 0 };
   for (const [id, lv] of Object.entries(profile)) {
     if (lv <= 0) continue;
     const e = metaNode(id).effect;
@@ -123,6 +125,7 @@ export function applyMeta(ch: CharacterDef, profile: MetaProfile): { character: 
     if (e.rainbow) s.rainbow += e.rainbow * lv;
     if (e.startGold) sp.startGold += e.startGold * lv;
     if (e.ballCooldown) sp.ballCooldownCut += e.ballCooldown * lv;
+    if (e.contactCut) sp.contactCut += e.contactCut * lv;
     if (e.cushionBonus) sp.cushionBonusUp += e.cushionBonus * lv;
   }
   return { character: { ...ch, stats: s }, specials: sp };
