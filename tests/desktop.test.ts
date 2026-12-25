@@ -10,8 +10,8 @@ describe("데스크톱판 설정", () => {
     const doc = [...read("docs/achievements.md").matchAll(/^\| `([A-Z0-9_]+)` \|/gm)].map((m) => m[1]);
     expect(doc).toEqual(ids);
     for (const id of ids) expect(read("desktop/main.cjs")).toContain(`"${id}"`);
-    // 새 업적의 아이콘은 아직 없다. 있는 것만 검사한다 (그려지면 이 목록을 늘린다)
-    const drawn = ["WIN_RUN", "WIN_HARD", "UNLOCK_SHEPHERD", "UNLOCK_CUE", "UNLOCK_PALE", "UNLOCK_FROST", "UNLOCK_BOOMER", "UNLOCK_BREEZE"];
+    // 아이콘이 있는 업적 (달성·미달성 한 쌍). 새 업적을 그리면 이 목록을 늘린다
+    const drawn = ["WIN_RUN", "WIN_HARD", "UNLOCK_SHEPHERD", "UNLOCK_CUE", "UNLOCK_PALE", "UNLOCK_FROST", "UNLOCK_BOOMER", "UNLOCK_BREEZE", "CHAIN_6", "CHAIN_12", "LEVEL_40", "NO_HIT_STAGE", "FIRST_EVOLVE", "FIRST_BOSS", "MISSION_3", "POP_50000", "ELITE_100", "ALL_EVOLVE", "META_FULL", "ALL_WIN", "ALL_HARD_WIN"];
     for (const id of drawn) {
       expect(ids).toContain(id);
       for (const f of [`${id}.png`, `${id}_locked.png`]) expect(existsSync(new URL(`../assets/store/achievements/${f}`, import.meta.url)), f).toBe(true);
