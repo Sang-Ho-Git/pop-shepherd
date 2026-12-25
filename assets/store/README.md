@@ -32,7 +32,7 @@
 ## 업적
 
 21개. ID·이름·설명·조건·아이콘에 그릴 것은 `docs/achievements.md`에 있다. 이름은 게임이 부르는 ID와 같다 (`src/progression/achievements.ts`).
-아이콘이 있는 것은 처음 8개(WIN_RUN, WIN_HARD, UNLOCK_SHEPHERD/CUE/PALE/FROST/BOOMER/BREEZE)뿐이고, 나머지 13개는 `<ID>.png`와 `<ID>_locked.png`를 더 그려야 한다.
+21개 모두 `<ID>.png`와 `<ID>_locked.png`가 있다. 미달성(`_locked`)은 같은 그림을 어두운 회색으로 구운 것이다.
 몽글은 처음부터 열려 있어 해금 업적이 없다. 하드 모드로 완주하면 WIN_RUN과 WIN_HARD가 함께 불린다.
 
 ## 다시 굽기
