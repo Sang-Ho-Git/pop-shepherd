@@ -11,11 +11,11 @@ import { applyMeta, costFor, isUnlocked, nodesFor, runCoins } from "../src/progr
 import type { MetaSpecials } from "../src/progression/meta.ts";
 import { addPassive, recomputeStats } from "../src/progression/passives.ts";
 import * as TS from "../src/progression/testsave.ts";
-import { adapt, floorScale, FX_LABEL, FX_MODES, lowEffects, newQuality } from "./quality.ts";
+import { adapt, FX_LABEL, FX_MODES, lowEffects, measurable, newQuality } from "./quality.ts";
 import type { FxMode } from "./quality.ts";
 import { runOutcome } from "../src/progression/outcome.ts";
-import { interruptedToast } from "./notices.ts";
-import type { Notice } from "./notices.ts";
+import { interruptedToast, restartNotices, tutorialMayShow } from "./notices.ts";
+import type { Notice, RunNews } from "./notices.ts";
 import { achievementName, grant, THRESHOLD } from "../src/progression/achievements.ts";
 import type { Live } from "../src/progression/achievements.ts";
 import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
@@ -399,6 +399,7 @@ function startRun(characterId: string, dev = false, force: { hard?: boolean; loc
   run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, elites: 0, missions: 0, noHit: false, boss: false, evolved: [], seed: Math.floor(Math.random() * 1_000_000), hard: force.hard ?? (!dev && hardMode && isHardUnlocked(save)), locked: dev && !force.lock ? [] : lockedWeapons(save) };
   weaponNameShown = {};
   praisedChain = false;
+  resetQuality();
   // 시험 판은 하드·무기 잠금 없이 (기록에 남지 않는 연습). 자동 플레이 점검은 #auto-...-hard / -lock 으로 켠다
   beginStage();
 }
@@ -602,7 +603,10 @@ function endStage(): void {
   }
   checkAchievements();
   if (!chestAck && (g.held.length > 0 || chestLog.length > 0)) return renderChestScreen();
-  if (last) return finishRun(true);
+  if (last) {
+    finishRun(true);
+    return;
+  }
   shop = openShop(g, { extraSlots: run.meta.specials.shopSlots, freeRerolls: run.meta.specials.freeRerolls });
   screen = "shop";
   renderShop();
@@ -690,8 +694,8 @@ function leaveShop(): void {
   beginStage();
 }
 
-function finishRun(won: boolean): void {
-  if (!run || !g) return;
+function finishRun(won: boolean): RunNews | null {
+  if (!run || !g) return null;
   // 스테이지 기록은 한 번만 더한다 (클리어 뒤에는 endStage가 이미 더했을 수 있다)
   if (!stageClosed) {
     run.popped += g.stats.poppedEnemies;
@@ -796,6 +800,7 @@ function finishRun(won: boolean): void {
     panel?.prepend(burst);
   }
   run = null;
+  return { gift, unlocked: fresh.map((id) => CHAR_NAME[id] ?? id), achieved: desktop ? achievedNow.map(achievementName) : [] };
 }
 
 function row(children: HTMLElement[], cls = "row"): HTMLElement {
@@ -1048,8 +1053,10 @@ function restartRun(): void {
   if (!run) return;
   const { character } = run;
   const hard = run.hard === true;
-  finishRun(false);
+  const news = finishRun(false);
   startRun(character, false, { hard });
+  // 결과 화면을 건너뛰니 선물·새로 열림·업적은 다음 판에서 알린다
+  if (news) toasts.push(...restartNotices(news));
 }
 
 /** 아직 잠긴 캐릭터 중 가장 가까이 온 것 한 줄 */
@@ -1570,7 +1577,13 @@ addEventListener("keydown", (e) => {
   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", binds.whistle].includes(e.code) && screen === "play") e.preventDefault();
 });
 addEventListener("keyup", (e) => keys.delete(e.code));
+function onFocusBack(): void {
+  appFocused = true;
+  returnedAt = performance.now();
+  setAsleep(false);
+}
 function onBlur(): void {
+  appFocused = false;
   // 떼는 입력을 못 받으므로 눌린 것으로 남지 않게 모두 푼다
   keys.clear();
   mouseDown = false;
@@ -1581,8 +1594,8 @@ function onBlur(): void {
   if (desktop) setAsleep(true);
 }
 addEventListener("blur", onBlur);
-addEventListener("focus", () => setAsleep(false));
-desktop?.onFocus((on) => (on ? setAsleep(false) : onBlur()));
+addEventListener("focus", onFocusBack);
+desktop?.onFocus((on) => (on ? onFocusBack() : onBlur()));
 desktop?.onFullscreen(() => {
   if (overlay.querySelector(".fullscreen-label") && !overlay.hidden) settingsAgain?.();
 });
@@ -1640,6 +1653,7 @@ $("pausebtn").addEventListener("click", () => {
 // 다른 앱으로 넘어가면 멈춘다 (돌아왔을 때 바로 맞지 않게)
 document.addEventListener("visibilitychange", () => {
   setAsleep(document.hidden);
+  if (!document.hidden) returnedAt = performance.now();
   if (document.hidden && screen === "play" && !paused && !choiceShown && !auto) renderPause();
 });
 $("whistle").addEventListener("pointerdown", (e) => {
@@ -2307,8 +2321,6 @@ function renderHud(game: Game): void {
  * 빠른 기기에서는 해상도가 그대로라 화면이 전과 같다. 시뮬(결정론)에는 영향이 없다.
  */
 const MAX_RENDER_SCALE = Math.min(2, window.devicePixelRatio || 1);
-/** 지난번에 자리 잡은 해상도 (다음에 열 때 처음 몇 초 끊기지 않게). 빨라졌으면 다시 천천히 올라간다 */
-const RENDER_KEY = "pop-shepherd-render-scale";
 const FX_KEY = "pop-shepherd-effects";
 let fxMode: FxMode = (() => {
   try {
@@ -2318,46 +2330,35 @@ let fxMode: FxMode = (() => {
     return "auto";
   }
 })();
-const quality = newQuality(
-  (() => {
-    try {
-      const v = Number(localStorage.getItem(RENDER_KEY));
-      return v >= floorScale(fxMode) && v < MAX_RENDER_SCALE ? v : MAX_RENDER_SCALE;
-    } catch {
-      return MAX_RENDER_SCALE;
-    }
-  })(),
-);
-function rememberScale(): void {
-  try {
-    localStorage.setItem(RENDER_KEY, String(quality.scale));
-  } catch {
-    // 기억하지 못하면 다음에도 처음부터 맞춘다
-  }
+const quality = newQuality(MAX_RENDER_SCALE);
+/** 창에 초점이 있는가, 마지막으로 돌아온 시각 (화질 판정에서 뺄 프레임) */
+let appFocused = true;
+let returnedAt = -Infinity;
+/** 처음 단계부터 다시 잰다 (새 판, 설정 바꿈) */
+function resetQuality(): void {
+  Object.assign(quality, newQuality(MAX_RENDER_SCALE));
+  applyEffects();
+  resize();
 }
 function applyEffects(): void {
   setLowEffects(lowEffects(quality, fxMode));
 }
 function setFxMode(mode: FxMode): void {
   fxMode = mode;
-  // 설정을 바꾸면 처음부터 다시 맞춘다
-  Object.assign(quality, newQuality(MAX_RENDER_SCALE));
-  rememberScale();
   try {
     localStorage.setItem(FX_KEY, mode);
   } catch {
     // 기억하지 못해도 지금은 적용된다
   }
-  applyEffects();
-  resize();
+  // 설정을 바꾸면 처음부터 다시 맞춘다
+  resetQuality();
 }
 
 function adaptResolution(gap: number): void {
   if (adapt(quality, gap, fxMode, MAX_RENDER_SCALE)) {
     resize();
-    rememberScale();
+    applyEffects();
   }
-  applyEffects();
 }
 
 function resize(): void {
@@ -2401,7 +2402,7 @@ function frame(now: number): void {
   const t0 = performance.now();
   if (g && screen === "play" && !paused) {
     perf.gaps.push(now - last);
-    adaptResolution(now - last);
+    if (measurable({ gap: now - last, playing: overlay.hidden, focused: appFocused && document.hasFocus(), sinceReturn: now - returnedAt })) adaptResolution(now - last);
   }
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
@@ -2454,7 +2455,7 @@ function frame(now: number): void {
   for (const f of fx) f.t += dt;
   fx = fx.filter((f) => f.t < f.life);
   if (banner) banner.t -= dt;
-  if (g && screen === "play" && hintQueue.length > 0 && g.time >= hintQueue[0]![0]) hint = { text: hintQueue.shift()![1](), t: 7 };
+  if (g && screen === "play" && tutorialMayShow(hint) && hintQueue.length > 0 && g.time >= hintQueue[0]![0]) hint = { text: hintQueue.shift()![1](), t: 7 };
   const playShown = screen === "play" && overlay.hidden;
   if (playShown && !hint && toasts.length > 0) hint = { text: toasts.shift()!, t: 4, toast: true };
   if (hint && playShown) {

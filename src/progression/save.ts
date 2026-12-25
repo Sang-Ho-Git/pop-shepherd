@@ -147,7 +147,7 @@ export function recordRun(save: SaveData, r: RunResult): SaveData {
     hardBest: r.hard ? Math.max(save.hardBest, r.reached) : save.hardBest,
     characters: {
       ...save.characters,
-      [r.character]: { runs: prev.runs + 1, wins: prev.wins + (r.won ? 1 : 0), bestStage: Math.max(prev.bestStage, r.reached) },
+      [r.character]: { ...prev, runs: prev.runs + 1, wins: prev.wins + (r.won ? 1 : 0), bestStage: Math.max(prev.bestStage, r.reached) },
     },
   };
   return { ...next, unlocked: refreshUnlocks(next) };
@@ -275,10 +275,12 @@ export function parseSave(text: string): ParseResult {
   if (o.characters && typeof o.characters === "object") {
     for (const [id, c] of Object.entries(o.characters as Record<string, unknown>)) {
       const r = (c ?? {}) as Record<string, unknown>;
-      characters[id] = { runs: count(r.runs), wins: count(r.wins), bestStage: Math.min(CAMPAIGN.length, count(r.bestStage)) };
+      characters[id] = { ...r, runs: count(r.runs), wins: count(r.wins), bestStage: Math.min(CAMPAIGN.length, count(r.bestStage)) };
     }
   }
   const save: SaveData = {
+    // 모르는 필드는 그대로 둔다: 더 새 빌드가 붙인 기록을 이 빌드가 저장하며 지우지 않게
+    ...o,
     version: SAVE_VERSION,
     coins: count(o.coins) + legacy,
     meta,
@@ -290,8 +292,8 @@ export function parseSave(text: string): ParseResult {
     hardBest: Math.min(CAMPAIGN.length, count(o.hardBest)),
     characters,
     unlocked: Array.isArray(o.unlocked) ? o.unlocked.filter((x): x is string => typeof x === "string") : [],
-    totals: { ...readStats(o.totals), reached: count(record(o.totals).reached) },
-    bests: readStats(o.bests),
+    totals: { ...record(o.totals), ...readStats(o.totals), reached: count(record(o.totals).reached) },
+    bests: { ...record(o.bests), ...readStats(o.bests) },
     feats: readFeats(o.feats),
     achieved: strings(o.achieved),
   };
@@ -309,7 +311,7 @@ function strings(v: unknown): string[] {
 
 function readFeats(v: unknown): Feats {
   const r = record(v);
-  return { elites: count(r.elites), level: count(r.level), missions: count(r.missions), noHit: count(r.noHit) > 0 ? 1 : 0, boss: count(r.boss) > 0 ? 1 : 0, evolved: strings(r.evolved), hardWinners: strings(r.hardWinners) };
+  return { ...r, elites: count(r.elites), level: count(r.level), missions: count(r.missions), noHit: count(r.noHit) > 0 ? 1 : 0, boss: count(r.boss) > 0 ? 1 : 0, evolved: strings(r.evolved), hardWinners: strings(r.hardWinners) };
 }
 
 function readStats(v: unknown): RunStats {
