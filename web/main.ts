@@ -2045,7 +2045,7 @@ function handleEvents(game: Game): void {
       case "shield-chip": {
         const t = game.enemies.find((x) => x.id === e.id);
         // 연달아 깎이면 앞 글자를 지운다 (두 글자가 겹쳐 "보보호막"으로 읽혔다)
-        fx = fx.filter((f) => !(f.kind === "text" && f.text.startsWith("보호막 ")));
+        fx = fx.filter((f) => !(f.kind === "text" && f.text?.startsWith("보호막 ")));
         if (t) fx.push({ kind: "text", x: t.x, y: t.y + t.radius + 30, t: 0, life: 0.9, color: "#9fe3ff", text: e.left > 0 ? `보호막 ${e.left}` : "" });
         sfx.stick();
         break;
