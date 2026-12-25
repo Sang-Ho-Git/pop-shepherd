@@ -231,6 +231,8 @@ const jobs = [
   ...Object.entries(LAYOUT).map(([n, l]) => [`${n}.${l.type ?? "jpg"}`, l.src(), l.w, l.h]),
   ["app_icon.jpg", appIconSvg(), 184, 184],
   ["shortcut_icon.png", appIconSvg(), 256, 256],
+  // 데스크톱 앱·설치 파일 아이콘 (상점 바로가기 아이콘과 같은 그림)
+  ["../../desktop/build/icon.png", appIconSvg(), 512, 512],
   ...Object.entries(ACHIEVEMENTS).flatMap(([id, src]) => [
     [`achievements/${id}.png`, src, 256, 256],
     [`achievements/${id}_locked.png`, src, 256, 256, "grayscale(1) brightness(0.5) contrast(0.85)"],

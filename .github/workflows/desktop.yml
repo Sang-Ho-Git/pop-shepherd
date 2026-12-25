@@ -29,6 +29,13 @@ jobs:
         working-directory: desktop
       - run: npm run ${{ matrix.script }}
         working-directory: desktop
+      # 앱을 실제로 띄워 제목 화면·세이브·일시정지·종료를 확인한다
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a node smoke.cjs
+        working-directory: desktop
+      - if: runner.os == 'Windows'
+        run: node smoke.cjs
+        working-directory: desktop
       - uses: actions/upload-artifact@v4
         with:
           name: pangclub-${{ matrix.os }}
