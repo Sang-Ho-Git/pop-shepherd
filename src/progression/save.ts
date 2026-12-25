@@ -99,11 +99,27 @@ export interface RunResult extends Partial<RunStats>, Pick<Live, "elites" | "lev
   coins: number;
   /** 하드 모드로 한 판 */
   hard?: boolean;
+  /** 첫 판 선물을 받는 판 (사람이 한 판, 진행 측정 도구). firstRunGift 참고 */
+  firstGift?: boolean;
 }
 
 export function newSave(): SaveData {
   const s: SaveData = { version: SAVE_VERSION, coins: 0, meta: {}, metaRefund: 0, runs: 0, wins: 0, bestStage: 0, hardWins: 0, hardBest: 0, characters: {}, unlocked: [], totals: emptyTotals(), bests: emptyRunStats(), feats: emptyFeats(), achieved: [] };
   return { ...s, unlocked: refreshUnlocks(s) };
+}
+
+/**
+ * 첫 판 선물: 판 기록이 하나도 없는 세이브에서, 첫 판 코인으로도 가장 싼 영구 강화를 못 사면 모자란 만큼 채워 준다.
+ * 값은 그 캐릭터 트리에서 처음부터 살 수 있는 가장 싼 노드 (데이터에서 읽는다).
+ */
+export function firstRunGift(save: SaveData, characterId: string, coins: number): number {
+  if (save.runs > 0) return 0;
+  const costs = nodesFor(characterId)
+    .filter((n) => isUnlocked({}, n.id))
+    .map((n) => costFor(save.meta, characterId, n.id)?.cost)
+    .filter((c): c is number => c !== undefined);
+  if (costs.length === 0) return 0;
+  return Math.max(0, Math.min(...costs) - save.coins - Math.max(0, Math.round(coins)));
 }
 
 /** 런 기록을 세이브에 더한다. 조건을 채운 캐릭터는 여기서 열린다 (새로 열린 것은 unlocks.ts의 newlyUnlocked로). */
@@ -123,7 +139,7 @@ export function recordRun(save: SaveData, r: RunResult): SaveData {
     feats,
     totals,
     bests,
-    coins: save.coins + Math.max(0, Math.round(r.coins)),
+    coins: save.coins + Math.max(0, Math.round(r.coins)) + (r.firstGift ? firstRunGift(save, r.character, r.coins) : 0),
     runs: save.runs + 1,
     wins: save.wins + (r.won ? 1 : 0),
     bestStage: Math.max(save.bestStage, r.reached),

@@ -13,7 +13,7 @@ import { addPassive, recomputeStats } from "../src/progression/passives.ts";
 import * as TS from "../src/progression/testsave.ts";
 import { achievementName, grant, THRESHOLD } from "../src/progression/achievements.ts";
 import type { Live } from "../src/progression/achievements.ts";
-import { acknowledgeRefund, browserStore, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
+import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, nextUnlock, statValue, UNLOCKS } from "../src/progression/unlocks.ts";
 import { hardCoins } from "../src/progression/hard.ts";
@@ -385,12 +385,15 @@ const AIM_GUIDE_SECONDS = 25;
 
 /** 이번 런에서 무기 이름 글자를 띄운 횟수 */
 let weaponNameShown: Record<string, number> = {};
+/** 첫 판 1스테이지의 첫 연쇄를 칭찬했는가 */
+let praisedChain = false;
 
 function startRun(characterId: string, dev = false, force: { hard?: boolean; lock?: boolean } = {}): void {
   // 영구 강화는 캐릭터별 트리: 이 캐릭터가 산 노드만 적용
   const meta = applyMeta(CHARACTERS[characterId]!, profileOf(save, characterId));
   run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, elites: 0, missions: 0, noHit: false, boss: false, evolved: [], seed: Math.floor(Math.random() * 1_000_000), hard: force.hard ?? (!dev && hardMode && isHardUnlocked(save)), locked: dev && !force.lock ? [] : lockedWeapons(save) };
   weaponNameShown = {};
+  praisedChain = false;
   // 시험 판은 하드·무기 잠금 없이 (기록에 남지 않는 연습). 자동 플레이 점검은 #auto-...-hard / -lock 으로 켠다
   beginStage();
 }
@@ -480,6 +483,7 @@ function beginStage(): void {
   levelWait = null;
   lastPopAt = -9;
   stageClosed = false;
+  clearHold = 0;
   chestAck = false;
   chestSettled = false;
   chestLog = [];
@@ -689,6 +693,7 @@ function finishRun(won: boolean): void {
   const coins = run.hard ? hardCoins(rc.total) : rc.total;
   let fresh: string[] = [];
   let achievedNow: string[] = [];
+  let gift = 0;
   let extras: { weapons: string[]; hard: boolean } = { weapons: [], hard: false };
   // 이번 판에 깬 내 기록 (한 판 더 하고 싶게: 결과 화면에 무엇을 넘었는지 보여 준다)
   const records: string[] = [];
@@ -701,6 +706,7 @@ function finishRun(won: boolean): void {
       if (run.popped > (before.bests.poppedEnemies ?? 0)) records.push(`터뜨린 방울 ${before.bests.poppedEnemies ?? 0} → ${run.popped}`);
       if (run.threeCushions > (before.bests.threeCushions ?? 0)) records.push(`3쿠션 이상 ${before.bests.threeCushions ?? 0} → ${run.threeCushions}`);
     }
+    gift = auto ? 0 : firstRunGift(save, run.character, coins);
     save = recordRun(save, {
       character: run.character,
       reached,
@@ -711,6 +717,7 @@ function finishRun(won: boolean): void {
       threeCushions: run.threeCushions,
       maxChain: run.bestChain,
       hard: run.hard,
+      firstGift: !auto,
       ...(auto ? {} : (({ elites, level, missions, noHit, boss, evolved }) => ({ elites, level, missions, noHit, boss, evolved }))(liveFeats(true))),
     });
     const got = auto ? { save, fresh: [] } : grant(save);
@@ -738,7 +745,7 @@ function finishRun(won: boolean): void {
     requestAnimationFrame(tick);
   }
   const played = run.character;
-  const name = CHAR_NAME[played] ?? played;
+  const hard = run.hard === true;
   show([
     el("p", "eyebrow", `${run.hard ? "HARD · " : ""}${won ? "ALL CLEAR · 15스테이지 완주" : `STAGE ${run.stageIndex + 1}에서 쓰러짐`}`),
     el("h1", "", won ? "방울 나라를 지켰다!" : "GAME OVER"),
@@ -746,6 +753,7 @@ function finishRun(won: boolean): void {
     el("p", "small", `가장 긴 연쇄 ${run.bestChain}${g.ball ? ` · 쿠션 팝 ${run.cushionPops} · 3쿠션 이상 ${run.threeCushions}` : ""}`),
     // 코인 줄은 짧게, 내역은 따로 (폰에서 "보유"가 두 줄로 갈라지던 것)
     coinLine,
+    ...(gift > 0 ? [el("p", "unlock-new", `첫 판 선물 +${gift} 코인 · 영구 강화 하나를 바로 살 수 있다`)] : []),
     // 코인 내역: 스테이지 보상(뒤 스테이지일수록 큼) · 완주 보너스 · 남은 골드(깊이 간 만큼 비율이 오름)
     ...(run.dev ? [] : [el("p", "small", [`코인 내역: 스테이지 보상 ${rc.fromStages}`, ...(rc.fromWin > 0 ? [`완주 ${rc.fromWin}`] : []), ...(rc.fromPops > 0 ? [`터뜨린 방울 ${rc.fromPops}`] : []), ...(rc.fromGold > 0 ? [`남은 골드 ${Math.floor(goldLeft)} → ${rc.fromGold}`] : []), ...(run.hard ? [`하드 ×${RULES.hard.coinMul}`] : [])].join(" · "))]),
     ...(records.length > 0 ? [el("p", "unlock-new", `신기록! ${records.join(" · ")}`)] : []),
@@ -755,11 +763,7 @@ function finishRun(won: boolean): void {
     ...(desktop && achievedNow.length > 0 ? [el("p", "unlock-new", `업적 달성: ${achievedNow.map(achievementName).join(", ")}`)] : []),
     ...extras.weapons.map((id) => el("p", "unlock-new", `새 무기: ${weaponName(id)}`)),
     ...(extras.hard ? [el("p", "unlock-new", "HARD MODE 열림 · 제목 화면에서 켠다")] : []),
-    // 살 수 있는 강화가 있으면 영구 강화가 먼저, 없으면 바로 다음 판 (첫 단추에 초점이 간다)
-    row(((meta, again) => (affordable(played) > 0 ? [meta, again] : [again, meta]))(
-      button(`${name} 영구 강화${affordable(played) > 0 ? ` · ${affordable(played)}개 살 수 있음` : ""}`, () => renderMeta(played), affordable(played) > 0 ? "btn" : "btn ghost"),
-      button(fresh.length > 0 ? "캐릭터 고르기" : "다시 하기", () => renderSelect(), affordable(played) > 0 ? "btn ghost" : "btn"),
-    )),
+    resultButtons(played, hard, run.dev === true, fresh.length > 0),
   ], auto ? "panel" : `panel result-in${won ? " result-won" : ""}`);
   // 완주하면 패널 위로 색 방울이 솟는다 (결과 창이 멈춘 그림 같았다)
   if (won && !auto) {
@@ -869,12 +873,28 @@ function conditionText(c: UnlockCondition): string {
 
 function renderSelect(): void {
   screen = "select";
+  // 카드에는 이름·한 줄 성격·시작 무기만. 자세한 것은 초점(마우스)이 간 캐릭터 하나만 아래에 펼친다
+  const detail = el("div", "char-detail");
+  const showDetail = (id: string): void => {
+    const ch = CHARACTERS[id]!;
+    const s = ch.stats;
+    const extra = statExtras(s);
+    const rec = save.characters[id];
+    const tp = treeProgress(save, id);
+    const record = [...(rec ? [`${rec.runs}판 · 완주 ${rec.wins} · 최고 ${rec.bestStage}`] : []), ...(tp > 0 ? [`영구 강화 ${Math.round(tp * 100)}%`] : [])].join(" · ");
+    detail.replaceChildren(
+      el("p", "", `${CHAR_NAME[id] ?? id} · ${CHAR_BLURB[id] ?? ""}`),
+      // 얻을 수 있는 무기 풀: 슬롯 4칸에 이 6종 중에서 고른다
+      ...(ch.weaponPool ? [el("p", "pool", `무기 풀 · ${ch.weaponPool.filter((w) => w !== ch.startWeapon).map((w) => `${isWeaponUnlocked(save, w) ? "" : "🔒"}${weaponName(w)}`).join(" · ")}`)] : []),
+      el("p", "stats", [`체력 ${s.max_hp} · 방어 ${s.armor} · 속도 ${Math.round(s.move_speed * 100)}%`, ...(extra ? [extra] : [])].join(" · ")),
+      ...(record ? [el("p", "rec", record)] : []),
+    );
+  };
   const cards = row(
     CHAR_ORDER.filter((id) => CHARACTERS[id]).map((id) => {
       const ch = CHARACTERS[id]!;
       const open = isCharacterUnlocked(save, id);
       const b = button("", () => startRun(id), open ? "char" : "char locked");
-      const s = ch.stats;
       const face = portrait(id);
       if (face) {
         const pic = document.createElement("img");
@@ -884,20 +904,14 @@ function renderSelect(): void {
         pic.alt = "";
         b.append(pic);
       }
-      const own = el("span", "weapon", `전용 무기 · ${weaponName(ch.startWeapon)} (시작)`);
+      const own = el("span", "weapon", `시작 무기 · ${weaponName(ch.startWeapon)}`);
       const ownIcon = icon(ch.startWeapon);
       if (ownIcon) own.prepend(ownIcon);
-      b.append(el("strong", "", `${open ? "" : "🔒 "}${CHAR_NAME[id] ?? id}`), own, el("span", "", CHAR_BLURB[id] ?? ""));
-      // 얻을 수 있는 무기 풀: 슬롯 4칸에 이 6종 중에서 고른다
-      if (ch.weaponPool) b.append(el("span", "pool", `무기 풀 · ${ch.weaponPool.filter((w) => w !== ch.startWeapon).map((w) => `${isWeaponUnlocked(save, w) ? "" : "🔒"}${weaponName(w)}`).join(" · ")}`));
-      b.append(el("span", "stats", `체력 ${s.max_hp} · 방어 ${s.armor} · 속도 ${Math.round(s.move_speed * 100)}%`));
-      const extra = statExtras(s);
-      if (extra) b.append(el("span", "stats", extra));
+      // 한 줄 성격 = 소개 글의 첫 문장
+      b.append(el("strong", "", `${open ? "" : "🔒 "}${CHAR_NAME[id] ?? id}`), own, el("span", "trait", `${(CHAR_BLURB[id] ?? "").split(". ")[0]}.`));
       if (open) {
-        const rec = save.characters[id];
-        if (rec) b.append(el("span", "rec", `${rec.runs}판 · 완주 ${rec.wins} · 최고 ${rec.bestStage}`));
-        const tp = treeProgress(save, id);
-        if (tp > 0) b.append(el("span", "rec", `영구 강화 ${Math.round(tp * 100)}%`));
+        b.addEventListener("focus", () => showDetail(id));
+        b.addEventListener("mouseenter", () => showDetail(id));
       } else {
         const rule = UNLOCKS.characters[id];
         b.disabled = true;
@@ -924,6 +938,7 @@ function renderSelect(): void {
     el("p", "eyebrow", hardMode && isHardUnlocked(save) ? "캐릭터 · HARD MODE" : "캐릭터"),
     el("h2", "", "누구로 터뜨릴까"),
     cards,
+    detail,
     ...(lockedW.length > 0 ? [row(lockedW)] : []),
     ...(locked > 0 ? [el("p", "small", desktop ? "잠긴 캐릭터는 판 기록으로 열린다." : "잠긴 캐릭터는 판 기록으로 열린다. 스테이지 시험에서는 모든 캐릭터를 써 볼 수 있다 (기록에 남지 않음).")] : []),
     row([button("뒤로", () => renderTitle(), "btn ghost")]),
@@ -996,6 +1011,31 @@ function nextUpgradeText(ch: string): string {
   const next = costs.filter((c) => c > save.coins).sort((a, b) => a - b)[0];
   if (can > 0) return `가진 코인 ${save.coins} · 지금 살 수 있는 강화 ${can}개`;
   return next !== undefined ? `가진 코인 ${save.coins} · 다음 강화까지 ${next - save.coins}코인` : `가진 코인 ${save.coins}`;
+}
+
+/**
+ * 결과 화면 단추. 첫 단추에 초점이 간다: 살 수 있는 강화가 있으면 영구 강화, 없으면 같은 캐릭터로 바로 다시.
+ * 새 캐릭터가 열렸으면 고르기를 다시보다 앞에 둔다. 시험 판은 다시 하기가 없다.
+ */
+function resultButtons(played: string, hard: boolean, dev: boolean, unlockedNew: boolean): HTMLElement {
+  const can = affordable(played);
+  const name = CHAR_NAME[played] ?? played;
+  const meta = button(`${name} 영구 강화${can > 0 ? ` · ${can}개 살 수 있음` : ""}`, () => renderMeta(played));
+  const again = button("같은 캐릭터로 바로 다시", () => startRun(played, false, { hard }));
+  const pick = button("캐릭터 고르기", () => renderSelect());
+  const rest = dev ? [pick] : unlockedNew ? [pick, again] : [again, pick];
+  const order = can > 0 ? [meta, ...rest] : [rest[0]!, meta, ...rest.slice(1)];
+  order.forEach((b, i) => (b.className = i === 0 ? "btn" : "btn ghost"));
+  return row(order);
+}
+
+/** 판을 접고(지금까지의 코인·기록은 남는다) 같은 캐릭터·같은 난이도로 처음부터 */
+function restartRun(): void {
+  if (!run) return;
+  const { character } = run;
+  const hard = run.hard === true;
+  finishRun(false);
+  startRun(character, false, { hard });
 }
 
 /** 아직 잠긴 캐릭터 중 가장 가까이 온 것 한 줄 */
@@ -1263,7 +1303,7 @@ function renderPause(): void {
           : []),
       ]
     : [];
-  show([el("p", "eyebrow", run ? `일시정지 · ${run.hard ? "HARD · " : ""}STAGE ${run.stageIndex + 1}` : "일시정지"), el("h2", "", "PAUSE"), ...build, row([button("계속", () => resume()), button("설정", () => renderSettings(() => renderPause()), "btn ghost"), button("포기하고 결과로", () => finishRun(false), "btn ghost")])]);
+  show([el("p", "eyebrow", run ? `일시정지 · ${run.hard ? "HARD · " : ""}STAGE ${run.stageIndex + 1}` : "일시정지"), el("h2", "", "PAUSE"), ...build, row([button("계속", () => resume()), button("설정", () => renderSettings(() => renderPause()), "btn ghost"), ...(run && !run.dev ? [button("접고 다시 하기", () => restartRun(), "btn ghost")] : []), button("포기하고 결과로", () => finishRun(false), "btn ghost")])]);
 }
 
 /* ───────── 설정: 볼륨·UI 크기·전체 화면 ───────── */
@@ -1731,6 +1771,10 @@ function handleEvents(game: Game): void {
     switch (e.type) {
       case "pop": {
         lastPopAt = game.time;
+        if (!praisedChain && run && !run.dev && save.runs === 0 && run.stageIndex === 0 && e.chainDepth >= 1) {
+          praisedChain = true;
+          hint = { text: "첫 연쇄! 터지는 충격파로 옆 무리까지 터뜨리면 경험치와 점수가 커진다", t: 5 };
+        }
         const color = PALETTE[e.color === "rainbow" ? "yellow" : e.color];
         const prevPop = lastPop;
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.45, color, radius: 60 + e.size * 12 });
