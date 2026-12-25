@@ -51,6 +51,8 @@
   }
   /* 캐릭터 7장: 넓은 화면에서는 4+3 두 줄, 초상을 왼쪽에 작게 둔 낮은 카드 (1280×720에 한 화면) */
   @media (min-width: 900px) {
+    /* 영구 강화: 넓은 화면에서는 패널을 넓혀 설명 줄바꿈과 세로 스크롤을 줄인다 */
+    .panel.meta { width: min(100%, 1340px); }
     .panel.select { width: min(100%, 1248px); gap: 6px; padding-block: 8px; }
     .panel.select .char.locked > span:not([class]), .panel.select .char.locked > .pool { display: none; }
     .panel.select .chars { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 12px; }

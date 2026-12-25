@@ -28,7 +28,7 @@ const SCENES = [
   ["breeze", "auto-breeze-x2-s12", 16, 4, 4, "play"],
   ["boss5", "auto-shepherd-x2-s5", 20, 4, 5, "boss"],
   ["boss15", "auto-olly-x2-s15", 20, 4, 5, "boss"],
-  ["card", "auto-cue-x2-s6", 4, 3, 0.2, "card"],
+  ["card", "auto-cue-x2-s7", 14, 6, 0.2, "card"],
 ];
 
 const browser = await chromium.launch();
@@ -39,7 +39,7 @@ await Promise.all(
     await p.goto(`file://${page}#${hash}`);
     await p.waitForTimeout(start * 1000);
     let n = 0;
-    for (let i = 0; i < 400 && n < count; i++) {
+    for (let i = 0; i < (cond === "card" ? 3000 : 400) && n < count; i++) {
       const ok = await p.evaluate((c) => {
         const o = document.querySelector("#overlay");
         if (c === "card") return !!o && !o.hidden && o.innerText.includes("고른다");
