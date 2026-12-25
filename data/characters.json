@@ -191,7 +191,7 @@
     "name": "살랑 (바람)",
     "startWeapon": "fan_wind",
     "stats": {
-      "max_hp": 130,
+      "max_hp": 145,
       "move_speed": 1.35,
       "knock_power": 1,
       "cooldown": 0,
