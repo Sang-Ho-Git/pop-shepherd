@@ -465,7 +465,8 @@ async function main(): Promise<void> {
     const i = process.argv.indexOf(`--${k}`);
     return i >= 0 ? (process.argv[i + 1] ?? d) : d;
   };
-  const seeds = Number(arg("seeds", "30"));
+  // 강제 조합은 판 수가 조합 × 시드라 기본 1시드
+  const seeds = Number(arg("seeds", process.argv.includes("--force") ? "1" : "30"));
   const from = Number(arg("from", "1"));
   const chars = arg("chars", Object.keys(CHARACTERS).join(",")).split(",");
   const modes = arg("mode", "bot,chaos,god").split(",") as Mode[];
