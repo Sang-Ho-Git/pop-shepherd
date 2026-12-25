@@ -3,6 +3,8 @@ import { buyNode, canBuyNode, costFor, isUnlocked, metaNode, nextCost, nodeForCh
 import type { MetaBook, MetaProfile } from "./meta.ts";
 import { emptyRunStats, emptyTotals, refreshUnlocks, RUN_STAT_KEYS } from "./unlocks.ts";
 import type { RunStats, RunTotals } from "./unlocks.ts";
+import { addFeats, emptyFeats } from "./achievements.ts";
+import type { Feats, Live } from "./achievements.ts";
 
 /**
  * 5.5 세이브: 런 밖에 남는 것만 저장한다 (영구 강화 코인과 트리, 기록).
@@ -83,10 +85,13 @@ export interface SaveData {
   /** 모든 판 누적 기록, 한 판 최고 기록 (해금 조건 판정용) */
   totals: RunTotals;
   bests: RunStats;
+  /** 업적 판정용 기록과 이미 달성한 업적 id (achievements.ts. 나중에 붙인 필드라 옛 세이브는 빈 값) */
+  feats: Feats;
+  achieved: string[];
 }
 
 /** 런 결과 중 세이브에 필요한 것 (시뮬의 CampaignReport와 같은 이름). 런 기록이 없으면 0으로 본다. */
-export interface RunResult extends Partial<RunStats> {
+export interface RunResult extends Partial<RunStats>, Pick<Live, "elites" | "level" | "missions" | "noHit" | "boss" | "evolved"> {
   character: string;
   /** 클리어한 스테이지 수 */
   reached: number;
@@ -94,11 +99,27 @@ export interface RunResult extends Partial<RunStats> {
   coins: number;
   /** 하드 모드로 한 판 */
   hard?: boolean;
+  /** 첫 판 선물을 받는 판 (사람이 한 판, 진행 측정 도구). firstRunGift 참고 */
+  firstGift?: boolean;
 }
 
 export function newSave(): SaveData {
-  const s: SaveData = { version: SAVE_VERSION, coins: 0, meta: {}, metaRefund: 0, runs: 0, wins: 0, bestStage: 0, hardWins: 0, hardBest: 0, characters: {}, unlocked: [], totals: emptyTotals(), bests: emptyRunStats() };
+  const s: SaveData = { version: SAVE_VERSION, coins: 0, meta: {}, metaRefund: 0, runs: 0, wins: 0, bestStage: 0, hardWins: 0, hardBest: 0, characters: {}, unlocked: [], totals: emptyTotals(), bests: emptyRunStats(), feats: emptyFeats(), achieved: [] };
   return { ...s, unlocked: refreshUnlocks(s) };
+}
+
+/**
+ * 첫 판 선물: 판 기록이 하나도 없는 세이브에서, 첫 판 코인으로도 가장 싼 영구 강화를 못 사면 모자란 만큼 채워 준다.
+ * 값은 그 캐릭터 트리에서 처음부터 살 수 있는 가장 싼 노드 (데이터에서 읽는다).
+ */
+export function firstRunGift(save: SaveData, characterId: string, coins: number): number {
+  if (save.runs > 0) return 0;
+  const costs = nodesFor(characterId)
+    .filter((n) => isUnlocked({}, n.id))
+    .map((n) => costFor(save.meta, characterId, n.id)?.cost)
+    .filter((c): c is number => c !== undefined);
+  if (costs.length === 0) return 0;
+  return Math.max(0, Math.min(...costs) - save.coins - Math.max(0, Math.round(coins)));
 }
 
 /** 런 기록을 세이브에 더한다. 조건을 채운 캐릭터는 여기서 열린다 (새로 열린 것은 unlocks.ts의 newlyUnlocked로). */
@@ -111,11 +132,14 @@ export function recordRun(save: SaveData, r: RunResult): SaveData {
     totals[k] += v;
     bests[k] = Math.max(bests[k], v);
   }
+  const feats = addFeats(save.feats, r);
+  if (r.won && r.hard && !feats.hardWinners.includes(r.character)) feats.hardWinners = [...feats.hardWinners, r.character];
   const next: SaveData = {
     ...save,
+    feats,
     totals,
     bests,
-    coins: save.coins + Math.max(0, Math.round(r.coins)),
+    coins: save.coins + Math.max(0, Math.round(r.coins)) + (r.firstGift ? firstRunGift(save, r.character, r.coins) : 0),
     runs: save.runs + 1,
     wins: save.wins + (r.won ? 1 : 0),
     bestStage: Math.max(save.bestStage, r.reached),
@@ -268,6 +292,8 @@ export function parseSave(text: string): ParseResult {
     unlocked: Array.isArray(o.unlocked) ? o.unlocked.filter((x): x is string => typeof x === "string") : [],
     totals: { ...readStats(o.totals), reached: count(record(o.totals).reached) },
     bests: readStats(o.bests),
+    feats: readFeats(o.feats),
+    achieved: strings(o.achieved),
   };
   // 예전 세이브(unlocked 없음)도, 해금 규칙이 바뀐 경우도 같은 규칙으로: 기록으로 열릴 것은 열고, 없는 캐릭터는 버린다
   return { ok: true, dropped, save: { ...save, unlocked: refreshUnlocks(save) } };
@@ -275,6 +301,15 @@ export function parseSave(text: string): ParseResult {
 
 function record(v: unknown): Record<string, unknown> {
   return v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+}
+
+function strings(v: unknown): string[] {
+  return Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string"))] : [];
+}
+
+function readFeats(v: unknown): Feats {
+  const r = record(v);
+  return { elites: count(r.elites), level: count(r.level), missions: count(r.missions), noHit: count(r.noHit) > 0 ? 1 : 0, boss: count(r.boss) > 0 ? 1 : 0, evolved: strings(r.evolved), hardWinners: strings(r.hardWinners) };
 }
 
 function readStats(v: unknown): RunStats {

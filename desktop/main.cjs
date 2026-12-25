@@ -3,7 +3,9 @@ const { app, BrowserWindow, ipcMain } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const SMOKE = process.argv.includes("--smoke"); // 점검: 창이 뜨고 세이브 파일이 써지는지 보고 끝낸다
+const SMOKE = process.argv.includes("--smoke"); // 점검: 화면·세이브·일시정지를 확인하고 종료 버튼으로 끝낸다 (smoke.cjs가 부른다)
+// 점검은 진짜 세이브를 건드리지 않게 따로 준 폴더를 쓴다
+if (SMOKE && process.env.SMOKE_USER_DATA) app.setPath("userData", process.env.SMOKE_USER_DATA);
 const saveFile = () => path.join(app.getPath("userData"), "save.json");
 
 // 스팀: steam_appid.txt(앱 ID 한 줄)가 있고 steamworks.js가 깔려 있고 스팀이 켜져 있을 때만 붙는다. 없으면 그냥 논다.
@@ -43,6 +45,18 @@ ipcMain.on("achieve", (_ev, id) => {
   }
 });
 ipcMain.on("quit", () => app.quit());
+// 읽지 못한 세이브 원문은 파일로도 남긴다 (다음 저장이 save.json을 덮어쓰기 전에)
+ipcMain.on("save-broken", (_ev, text) => {
+  try {
+    fs.writeFileSync(path.join(app.getPath("userData"), "save.broken.json"), String(text));
+  } catch (e) {
+    console.log("깨진 세이브 남기기 실패:", String(e));
+  }
+});
+ipcMain.on("toggle-fullscreen", (ev) => {
+  const win = BrowserWindow.fromWebContents(ev.sender);
+  if (win) win.setFullScreen(!win.isFullScreen());
+});
 
 app.whenReady().then(() => {
   const win = new BrowserWindow({
@@ -63,14 +77,57 @@ app.whenReady().then(() => {
       ev.preventDefault();
     }
   });
+  // 다른 창으로 넘어가거나 최소화해도 화면 쪽에는 blur가 오지 않을 때가 있어(리눅스에서 확인) 창 상태를 알려 준다
+  const tell = (channel, on) => () => {
+    if (!win.isDestroyed()) win.webContents.send(channel, on);
+  };
+  win.on("blur", tell("app-focus", false));
+  win.on("minimize", tell("app-focus", false));
+  win.on("focus", tell("app-focus", true));
+  win.on("enter-full-screen", tell("app-fullscreen", true));
+  win.on("leave-full-screen", tell("app-fullscreen", false));
   void win.loadFile(path.join(__dirname, "game.html"));
-  if (SMOKE) {
-    win.webContents.once("did-finish-load", async () => {
-      const r = await win.webContents.executeJavaScript(`(async () => { await new Promise((r) => setTimeout(r, 800)); const d = window.popDesktop; d.saveWritten(localStorage.getItem("pop-shepherd-save-v1") ?? '{"smoke":true}'); return { title: document.title, desktop: !!d, quitButton: [...document.querySelectorAll("button")].some((b) => b.textContent === "종료") }; })()`);
-      await new Promise((r) => setTimeout(r, 300));
-      console.log("SMOKE", JSON.stringify(r), "세이브 파일", fs.existsSync(saveFile()));
-      app.quit();
-    });
-  }
+  if (SMOKE) smoke(win);
 });
+
+/** 점검: 결과를 한 줄로 찍고, 게임의 종료 버튼을 눌러 끝낸다 */
+function smoke(win) {
+  const errors = [];
+  win.webContents.on("console-message", (_ev, level, message) => {
+    if (level >= 3) errors.push(message);
+  });
+  const run = (code) => win.webContents.executeJavaScript(`(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); const button = (t) => [...document.querySelectorAll("#overlay button")].find((b) => b.textContent.includes(t)); ${code} })()`);
+  setTimeout(() => {
+    console.log("SMOKE 시간 초과", JSON.stringify(errors));
+    app.exit(2);
+  }, 30000);
+  win.webContents.once("did-finish-load", async () => {
+    try {
+      const title = await run(`await wait(800);
+        for (const id of ["WIN_RUN", "WIN_HARD", "UNLOCK_SHEPHERD", "UNLOCK_CUE", "UNLOCK_PALE", "UNLOCK_FROST", "UNLOCK_BOOMER", "UNLOCK_BREEZE", "CHAIN_6", "CHAIN_12", "LEVEL_40", "NO_HIT_STAGE", "FIRST_EVOLVE", "FIRST_BOSS", "MISSION_3", "POP_50000", "ELITE_100", "ALL_EVOLVE", "META_FULL", "ALL_WIN", "ALL_HARD_WIN"]) window.popDesktop.achieve(id);
+        return { title: document.title, buttons: [...document.querySelectorAll("#overlay button")].map((b) => b.textContent), runs: JSON.parse(localStorage.getItem("pop-shepherd-save-v1") ?? "null")?.runs ?? null };`);
+      // 판을 시작한 뒤 창이 포커스를 잃으면 멈춰야 한다
+      await run(`button("시작").click(); await wait(200); button("몽글").click(); await wait(500);`);
+      win.emit("blur");
+      const paused = await run(`await wait(300); return document.querySelector("#overlay").textContent.includes("PAUSE");`);
+      const file = fs.existsSync(saveFile()) ? fs.readFileSync(saveFile(), "utf8") : null;
+      const broken = path.join(app.getPath("userData"), "save.broken.json");
+      console.log("SMOKE", JSON.stringify({ ...title, paused, errors, fileRuns: file === null ? null : (safeRuns(file) ?? "깨짐"), broken: fs.existsSync(broken) ? fs.readFileSync(broken, "utf8") : null }));
+      // 제목 화면으로 다시 열고 종료 버튼으로 앱이 닫히는지 본다 (안 닫히면 위의 시간 초과)
+      win.webContents.once("did-finish-load", () => void run(`await wait(500); button("종료").click();`).catch(() => {}));
+      win.webContents.reload();
+    } catch (e) {
+      console.log("SMOKE 실패", String(e));
+      app.exit(1);
+    }
+  });
+}
+
+function safeRuns(text) {
+  try {
+    return JSON.parse(text).runs;
+  } catch {
+    return null;
+  }
+}
 app.on("window-all-closed", () => app.quit());

@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { MATCH_COLORS } from "../src/core/types.ts";
-import { WEAPONS } from "../src/data/index.ts";
+import { WEAPONS, PASSIVES } from "../src/data/index.ts";
 
 const files = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(`${dir}/${n}`).isDirectory() ? files(`${dir}/${n}`) : [`${dir}/${n}`]));
 const code = files("src")
@@ -30,6 +30,10 @@ describe("설명과 데이터", () => {
   });
 
   it("색 공 규칙에서 쓰지 않는 즉시 팝을 약속하지 않는다", () => {
-    for (const w of Object.values(WEAPONS)) for (const l of w.levels) expect(l.note, `${w.id} ${l.lv}${l.branch ?? ""}`).not.toMatch(/즉시 팝|압축 팝|기존 규칙|예전 규칙/);
+    for (const w of Object.values(WEAPONS)) for (const l of w.levels) expect(l.note, `${w.id} ${l.lv}${l.branch ?? ""}`).not.toMatch(/즉시 팝|압축 팝|기존 규칙|예전 규칙|색 공 규칙/);
+  });
+
+  it("패시브 설명에 옛 규칙 말이 없다", () => {
+    for (const d of Object.values(PASSIVES)) expect(d.note, d.id).not.toMatch(/색 공 규칙|예전 규칙|기존 규칙/);
   });
 });

@@ -12,6 +12,6 @@
     { "lv": 6, "branch": "B", "knock": 770, "support": 0, "targets": 9.2, "aim": 0.6, "cooldown": 2.94, "damage": 5, "params": { "radius": 180, "secondKnock": 250, "secondDelay": 0.4 }, "note": "반경 ↑, 피해 ↑ (쿨다운은 조금 길어짐)" },
     { "lv": 7, "branch": "A", "knock": 810, "support": 0, "targets": 3.8, "aim": 0.8, "cooldown": 1.44, "damage": 9, "params": { "radius": 200, "coneDeg": 45, "flightMul": 1.5 , "seek": 1 , "secondKnock": 600 , "secondDelay": 0.4 }, "note": "완성: 0.4초 뒤 한 번 더 쏘고, 맞은 적이 더 오래 난다" },
     { "lv": 7, "branch": "B", "knock": 780, "support": 0, "targets": 11.9, "aim": 0.6, "cooldown": 3.26, "damage": 5, "params": { "radius": 180, "secondKnock": 250, "secondDelay": 0.4, "waves": 3 }, "note": "완성: 세 번째 파동 추가" },
-    { "lv": "evo", "branch": null, "knock": 780, "support": 100, "targets": 5.6, "aim": 0.6, "cooldown": 1.19, "damage": 6, "params": { "radius": 180, "domino": 1 }, "note": "도미노 (Lv7 + 연쇄 증폭기): 팝 충격파가 다른 팝을 유발하는 거리 2배" }
+    { "lv": "evo", "branch": null, "knock": 780, "support": 100, "targets": 5.6, "aim": 0.6, "cooldown": 1.19, "damage": 6, "params": { "radius": 180, "domino": 1 , "waves": 3 }, "note": "도미노 (Lv7 + 연쇄 증폭기): 팝 충격파가 다른 팝을 유발하는 거리 2배. 집중파 갈래는 파동이 3번이 된다" }
   ]
 }

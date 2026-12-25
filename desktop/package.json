@@ -8,7 +8,7 @@
   "scripts": {
     "prestart": "npm --prefix .. run build:web && node copy-game.cjs",
     "start": "electron .",
-    "smoke": "node copy-game.cjs && electron . --smoke",
+    "smoke": "node copy-game.cjs && node smoke.cjs",
     "dist": "npm --prefix .. run build:web && node copy-game.cjs && electron-builder",
     "dist:linux": "npm --prefix .. run build:web && node copy-game.cjs && electron-builder --linux",
     "dist:win": "npm --prefix .. run build:web && node copy-game.cjs && electron-builder --win"

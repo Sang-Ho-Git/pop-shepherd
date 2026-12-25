@@ -136,8 +136,9 @@ function hitRock(g: Game, ball: FlyingBall): { bumper: boolean } | null {
   for (const rk of g.stage?.rocks ?? []) {
     const dx = ball.x - rk.x;
     const dy = ball.y - rk.y;
-    const d = Math.hypot(dx, dy);
     const reach = rk.r + RULES.ball.radius;
+    if (dx >= reach || dx <= -reach || dy >= reach || dy <= -reach) continue;
+    const d = Math.hypot(dx, dy);
     if (d >= reach || d < 1e-9) continue;
     const nx = dx / d;
     const ny = dy / d;
@@ -175,6 +176,7 @@ function hitWall(g: Game, ball: FlyingBall): Game["walls"][number] | null {
     const qy = wl.y1 + vy * u;
     const dx = ball.x - qx;
     const dy = ball.y - qy;
+    if (dx > r || dx < -r || dy > r || dy < -r) continue;
     const d = Math.hypot(dx, dy);
     if (d > r || d < 1e-9) continue;
     const nx = dx / d;
@@ -413,6 +415,9 @@ export function bankShots(g: Game, minC: number, maxC: number): BankShot[] {
   const buf: number[] = [];
   const out: BankShot[] = [];
   const N = 72;
+  // 공이 적에 닿을 수 있는 칸을 한 번 표시해 둔다: 72길 × 360걸음마다 공간 해시를 묻지 않게.
+  // 길이 없으면 이 탐색이 매 틱 돌아 시뮬 시간의 30%를 넘었다
+  const near = reachMask(g, r);
   for (let a = 0; a < N; a++) {
     const ang = (a * 2 * Math.PI) / N;
     const ball = {
@@ -433,11 +438,16 @@ export function bankShots(g: Game, minC: number, maxC: number): BankShot[] {
         afterCushion(g, ball, kind);
         if (++cushions > maxC) break;
       }
-      g.grid.query(ball.x, ball.y, r + MAX_ENEMY_RADIUS, buf);
+      if (near(ball.x, ball.y)) g.grid.query(ball.x, ball.y, r + MAX_ENEMY_RADIUS, buf);
+      else buf.length = 0;
       let bd = Infinity;
       for (const j of buf) {
         const e = g.enemies[j] as Enemy;
         if (e.dead) continue;
+        const ex = e.x - ball.x;
+        const ey = e.y - ball.y;
+        const reach = e.radius + r;
+        if (ex > reach || ex < -reach || ey > reach || ey < -reach) continue;
         const d = Math.hypot(e.x - ball.x, e.y - ball.y);
         if (d <= e.radius + r && d < bd) {
           bd = d;
@@ -454,6 +464,24 @@ export function bankShots(g: Game, minC: number, maxC: number): BankShot[] {
     out.push({ ang, color: e.color, size, cushions });
   }
   return out;
+}
+
+/** 반지름 r인 공이 살아 있는 적 누군가에 닿을 수 있는 자리인지 (칸 단위로 넉넉하게: 참이면 정확히 재야 한다) */
+export function reachMask(g: Game, r: number): (x: number, y: number) => boolean {
+  const size = 24;
+  const cols = Math.ceil(g.arena.w / size) + 2;
+  const rows = Math.ceil(g.arena.h / size) + 2;
+  const mask = new Uint8Array(cols * rows);
+  const col = (x: number): number => Math.min(cols - 1, Math.max(0, Math.floor(x / size) + 1));
+  const row = (y: number): number => Math.min(rows - 1, Math.max(0, Math.floor(y / size) + 1));
+  for (const e of g.enemies) {
+    if (e.dead) continue;
+    const reach = e.radius + r;
+    const c1 = col(e.x + reach);
+    const r1 = row(e.y + reach);
+    for (let y = row(e.y - reach); y <= r1; y++) for (let x = col(e.x - reach); x <= c1; x++) mask[y * cols + x] = 1;
+  }
+  return (x, y) => mask[row(y) * cols + col(x)] === 1;
 }
 
 /** 무기가 보조 색 공 하나를 쏜다 (브레이크 샷) */

@@ -63,5 +63,9 @@ await m.goto(`file://${page}`);
 await m.waitForTimeout(1200);
 await m.click('button:text-is("시작")');
 await m.waitForTimeout(800);
+// 마우스를 치우고 새 캐릭터 하나에 초점을 둔다 (아래 설명 칸이 그 캐릭터를 보여 준다)
+await m.mouse.move(2, 2);
+await m.locator(".char").nth(4).focus();
+await m.waitForTimeout(300);
 await m.screenshot({ path: `${out}/select-1.jpg`, type: "jpeg", quality: 92 });
 await browser.close();

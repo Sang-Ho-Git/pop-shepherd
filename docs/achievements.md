@@ -1,0 +1,41 @@
+# 스팀 업적 21개
+
+판정은 `src/progression/achievements.ts`의 `earned(세이브)` 하나다. id는 스팀웍스에 같은 이름으로 등록한다. 숨김 업적은 없다.
+아이콘은 `assets/store/achievements/`에 256×256로 둔다. 21개 모두 달성·미달성(`_locked`) 한 쌍씩 있고, `node tools/build-store.mjs achievements`로 다시 굽는다.
+
+## 언제 달성되나
+- 판 중: 레벨업·보스/엘리트 처치·진화·큰 연쇄·스테이지 클리어·도전 성공·상자·상점 때 확인하고, 새 것은 한 줄로 알린다 (데스크톱판).
+- 판 끝: 런 기록을 세이브에 더한 뒤 확인하고 결과 화면에 적는다.
+- 켤 때: 옛 세이브에 남은 기록으로 소급하고, 이미 달성한 것을 스팀에 다시 알린다.
+- 시험 판(스테이지 시험)과 자동 플레이(#auto-)에서는 달성되지 않는다.
+- 소급할 수 없는 것: 옛 세이브에는 레벨·무피해·진화·도전·엘리트 수·캐릭터별 하드 완주 기록이 없어 0부터 센다.
+
+## 문턱을 정한 근거
+영구 강화 없는 봇 56판(일곱 캐릭터 × 8시드, 색 공 규칙)의 분위수(25·50·75·90%): 최고 연쇄 6·9·11·12, 마지막 레벨 37·49·52·59, 판당 팝 3875·6487·9003·10265, 판당 엘리트 9·23·25·25.
+봇은 사람보다 훨씬 오래 버티므로(중앙값 13스테이지) 사람에게는 더 어렵다. 도전은 화면에만 있어 봇으로 못 쟀다 (한 판 기회 5번 중 3번).
+
+## 목록
+
+| ID | 이름 | 설명 | 조건 (코드) | 아이콘 파일 | 그릴 것 |
+| --- | --- | --- | --- | --- | --- |
+| `WIN_RUN` | 밤을 지켰다 | 15스테이지를 완주한다 | `wins > 0` (save.ts `recordRun`) | `WIN_RUN.png`, `WIN_RUN_locked.png` | (있음) 우승컵에 방울 |
+| `WIN_HARD` | 매운 밤도 거뜬 | 하드 모드로 완주한다 | `hardWins > 0` (save.ts `recordRun`) | `WIN_HARD.png`, `WIN_HARD_locked.png` | (있음) 뿔 달린 방울과 불꽃 |
+| `UNLOCK_SHEPHERD` | 뽀글 합류 | 뽀글을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_SHEPHERD.png`, `UNLOCK_SHEPHERD_locked.png` | (있음) 뽀글 얼굴 |
+| `UNLOCK_CUE` | 통통 합류 | 통통을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_CUE.png`, `UNLOCK_CUE_locked.png` | (있음) 통통 얼굴 |
+| `UNLOCK_PALE` | 알록 합류 | 알록을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_PALE.png`, `UNLOCK_PALE_locked.png` | (있음) 알록 얼굴 |
+| `UNLOCK_FROST` | 꽁꽁 합류 | 꽁꽁을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_FROST.png`, `UNLOCK_FROST_locked.png` | (있음) 꽁꽁 얼굴 |
+| `UNLOCK_BOOMER` | 펑펑 합류 | 펑펑을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_BOOMER.png`, `UNLOCK_BOOMER_locked.png` | (있음) 펑펑 얼굴 |
+| `UNLOCK_BREEZE` | 살랑 합류 | 살랑을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_BREEZE.png`, `UNLOCK_BREEZE_locked.png` | (있음) 살랑 얼굴 |
+| `CHAIN_6` | 팡팡 연쇄 | 연쇄 ×6을 만든다 | `bests.maxChain`, 판 중에는 web/main.ts `liveFeats` | `CHAIN_6.png`, `CHAIN_6_locked.png` | (있음) 사슬로 이어진 방울 셋이 차례로 터지는 모습 |
+| `CHAIN_12` | 연쇄 장인 | 연쇄 ×12를 만든다 | `bests.maxChain`, 판 중에는 web/main.ts `liveFeats` | `CHAIN_12.png`, `CHAIN_12_locked.png` | (있음) 금색 사슬과 크게 터지는 방울 |
+| `LEVEL_40` | 레벨 부자 | 한 판에서 레벨 40이 된다 | `feats.level` (web/main.ts `liveFeats`) | `LEVEL_40.png`, `LEVEL_40_locked.png` | (있음) 위로 쑥 자라는 화살표와 별 |
+| `NO_HIT_STAGE` | 털끝 하나 안 닿고 | 3스테이지부터, 한 번도 안 맞고 넘긴다 | `feats.noHit` (web/main.ts `handleEvents`의 stage-clear) | `NO_HIT_STAGE.png`, `NO_HIT_STAGE_locked.png` | (있음) 방울막에 둘러싸인 주인공과 반짝임 |
+| `FIRST_EVOLVE` | 반짝 진화 | 무기를 진화시킨다 | `feats.evolved` (web/main.ts `liveFeats`) | `FIRST_EVOLVE.png`, `FIRST_EVOLVE_locked.png` | (있음) 무기 칸이 금테를 두르고 크게 빛나는 모습 |
+| `FIRST_BOSS` | 첫 대장 처치 | 5스테이지 보스를 쓰러뜨린다 | `feats.boss` 또는 `bestStage ≥ 5` | `FIRST_BOSS.png`, `FIRST_BOSS_locked.png` | (있음) 왕관을 떨어뜨린 큰 솜뭉치 보스 |
+| `MISSION_3` | 도전왕 | 한 판에서 도전에 3번 성공한다 | `feats.missions` (web/main.ts `missionWin`) | `MISSION_3.png`, `MISSION_3_locked.png` | (있음) 과녁에 꽂힌 별 세 개 |
+| `POP_50000` | 방울 5만 팡 | 방울을 모두 합쳐 50,000개 터뜨린다 | `totals.poppedEnemies` | `POP_50000.png`, `POP_50000_locked.png` | (있음) 산처럼 쌓인 방울과 꼭대기에서 터지는 방울 |
+| `ELITE_100` | 엘리트 해결사 | 엘리트를 모두 합쳐 100마리 쓰러뜨린다 | `feats.elites` (web/main.ts `addRunStats`) | `ELITE_100.png`, `ELITE_100_locked.png` | (있음) 대장 방울 위에 꽂은 깃발 |
+| `ALL_EVOLVE` | 진화 도감 | 무기 14종을 모두 한 번씩 진화시킨다 | `feats.evolved`가 무기 14종 전부 | `ALL_EVOLVE.png`, `ALL_EVOLVE_locked.png` | (있음) 펼친 도감에 가득한 반짝 아이콘 |
+| `META_FULL` | 끝까지 키웠다 | 한 캐릭터의 영구 강화를 100% 채운다 | save.ts `treeProgress` ≥ 1 | `META_FULL.png`, `META_FULL_locked.png` | (있음) 꽉 찬 별 트리 |
+| `ALL_WIN` | 일곱 친구의 밤 | 일곱 캐릭터 모두로 완주한다 | `characters[id].wins > 0` 일곱 모두 | `ALL_WIN.png`, `ALL_WIN_locked.png` | (있음) 일곱 친구가 나란히 선 모습 |
+| `ALL_HARD_WIN` | 일곱 친구의 매운 밤 | 일곱 캐릭터 모두로 하드를 완주한다 | `feats.hardWinners` 일곱 모두 (save.ts `recordRun`) | `ALL_HARD_WIN.png`, `ALL_HARD_WIN_locked.png` | (있음) 일곱 친구와 불꽃 왕관 |
