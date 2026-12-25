@@ -8,7 +8,8 @@ import { bankShots, launchAuxBall, readyClusters } from "../combat/ball.ts";
 /**
  * 무기 정의에서 레벨 한 줄을 찾는다. Lv1~3은 branch 없음, Lv4~7은 "A"/"B".
  * 진화는 갈래를 유지한다 (기획: 진화해도 고른 갈래의 Lv7 완성 효과를 그대로 가진다, 최종 14형태).
- * 그래서 갈래를 주면 진화 줄의 수치에 그 갈래 Lv7의 동작 파라미터를 깔고 진화 파라미터를 덮어쓴다.
+ * 그래서 갈래를 주면 진화 줄에 그 갈래 Lv7을 합치되, 수치마다 둘 중 더 좋은 쪽을 쓴다:
+ * 진화는 Lv7에 무언가를 더하는 것이지 바꿔치기가 아니다 (갈래에서 올린 값이 진화에서 깎이지 않는다).
  */
 export function weaponLevel(def: WeaponDef, lv: number | "evo", branch: string | null = null): WeaponLevel {
   if (lv === "evo") {
@@ -16,11 +17,28 @@ export function weaponLevel(def: WeaponDef, lv: number | "evo", branch: string |
     if (!evo) throw new Error(`${def.id}: 진화 없음`);
     if (branch === null) return evo;
     const top = weaponLevel(def, MAX_LEVEL, branch);
-    return { ...evo, branch, params: { ...top.params, ...evo.params } };
+    const params = { ...top.params };
+    for (const [k, v] of Object.entries(evo.params)) params[k] = k in params ? better(k, params[k] as number, v) : v;
+    return {
+      ...evo,
+      branch,
+      params,
+      knock: better("knock", top.knock, evo.knock),
+      support: better("support", top.support, evo.support),
+      damage: better("damage", top.damage, evo.damage),
+      cooldown: better("cooldown", top.cooldown, evo.cooldown),
+    };
   }
   const row = def.levels.find((l) => l.lv === lv && (lv <= 3 ? true : l.branch === branch));
   if (!row) throw new Error(`${def.id}: Lv${lv}${branch ?? ""} 없음`);
   return row;
+}
+
+/** 작을수록 좋은 수치 (나머지는 클수록 좋다) */
+export const LOWER_IS_BETTER = new Set(["cooldown", "fuse", "minCushions", "minCluster", "secondDelay"]);
+
+function better(key: string, a: number, b: number): number {
+  return LOWER_IS_BETTER.has(key) ? Math.min(a, b) : Math.max(a, b);
 }
 
 /** 무기 최고 레벨 (그다음은 진화). Lv4에서 갈래 A/B를 고른다. */
