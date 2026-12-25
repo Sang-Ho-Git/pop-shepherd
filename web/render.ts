@@ -761,13 +761,19 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     const [sx0, sy0] = toScreen(v, 0, st.y);
     const [sx1, sy1] = toScreen(v, g.arena.w, st.y + st.h);
     // 물: 가운데가 짙고 물가로 갈수록 옅다 + 물가 밝은 줄 + 물결 + 떠가는 물방울
-    const water = ctx.createLinearGradient(0, sy0, 0, sy1);
-    water.addColorStop(0, "rgba(66,165,255,0.10)");
-    water.addColorStop(0.18, "rgba(66,165,255,0.30)");
-    water.addColorStop(0.82, "rgba(66,165,255,0.30)");
-    water.addColorStop(1, "rgba(66,165,255,0.10)");
-    ctx.fillStyle = water;
-    ctx.fillRect(sx0, sy0, sx1 - sx0, sy1 - sy0);
+    // 그라데이션은 물가 띠 둘에만 쓰고 가운데는 단색으로 채운다 (넓은 그라데이션 칠이 비쌌다. 보이는 색은 같다)
+    // 띠의 경계는 정수 좌표로 맞춘다 (소수 좌표로 맞대면 반투명 칠 사이에 실선이 보인다)
+    const top = Math.round(sy0 + (sy1 - sy0) * 0.18);
+    const bottom = Math.round(sy1 - (sy1 - sy0) * 0.18);
+    for (const [from, to] of [[sy0, top], [sy1, bottom]] as const) {
+      const water = ctx.createLinearGradient(0, from, 0, to);
+      water.addColorStop(0, "rgba(66,165,255,0.10)");
+      water.addColorStop(1, "rgba(66,165,255,0.30)");
+      ctx.fillStyle = water;
+      ctx.fillRect(sx0, Math.min(from, to), sx1 - sx0, Math.abs(to - from));
+    }
+    ctx.fillStyle = "rgba(66,165,255,0.30)";
+    ctx.fillRect(sx0, top, sx1 - sx0, bottom - top);
     ctx.fillStyle = "rgba(190,240,255,0.30)";
     ctx.fillRect(sx0, sy0, sx1 - sx0, 2.5 * v.scale);
     ctx.fillRect(sx0, sy1 - 2.5 * v.scale, sx1 - sx0, 2.5 * v.scale);
