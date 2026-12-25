@@ -11,7 +11,7 @@ import { applyMeta, costFor, isUnlocked, nodesFor, runCoins } from "../src/progr
 import type { MetaSpecials } from "../src/progression/meta.ts";
 import { addPassive, recomputeStats } from "../src/progression/passives.ts";
 import * as TS from "../src/progression/testsave.ts";
-import { acknowledgeRefund, browserStore, loadSave, parseSave, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
+import { acknowledgeRefund, browserStore, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, statValue, UNLOCKS } from "../src/progression/unlocks.ts";
 import { hardCoins } from "../src/progression/hard.ts";
@@ -27,7 +27,7 @@ import { icon, portrait } from "./art.ts";
 import { computeView, drawBubble, drawMenuBackdrop, drawWorld, PALETTE, setColorAssist } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
-import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, unlock } from "./audio.ts";
+import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, unlock } from "./audio.ts";
 import devBuildsJson from "./dev-builds.json" with { type: "json" };
 
 /** 시험 진입로 빌드: 봇 런에서 스테이지 N 시작 때 실제로 넘어온 상태 (tools/dev-builds.ts로 만든다) */
@@ -48,9 +48,25 @@ const hud = $<HTMLDivElement>("hud");
 /** 데스크톱판(Electron)이 내주는 기능: 세이브 파일(스팀 클라우드용), 스팀 업적, 종료. 웹에서는 없다 */
 const desktop = (window as unknown as { popDesktop?: { initialSave: string | null; saveWritten(text: string): void; achieve(id: string): void; quit(): void } }).popDesktop;
 const SAVE_KEY = "pop-shepherd-save-v1";
+/** 읽지 못한 세이브 원문을 남겨 두는 곳 (새 세이브가 덮어쓰기 전에) */
+const BROKEN_KEY = `${SAVE_KEY}-broken`;
+/** 이번에 켤 때 깨진 세이브가 있었다 (제목 화면에서 한 번 알린다) */
+let saveBroken = false;
+function keepBroken(text: string): void {
+  saveBroken = true;
+  try {
+    localStorage.setItem(BROKEN_KEY, text);
+  } catch {
+    // 남길 수 없어도 게임은 된다
+  }
+}
 // 데스크톱판은 세이브 파일이 기준이다 (저장할 때마다 파일에도 쓰므로 같고, 클라우드로 받은 새 파일이 있으면 그것을 쓴다)
 try {
-  if (desktop?.initialSave) localStorage.setItem(SAVE_KEY, desktop.initialSave);
+  if (desktop) {
+    const picked = pickSaveText(desktop.initialSave, localStorage.getItem(SAVE_KEY));
+    if (picked.rejected !== null) keepBroken(picked.rejected);
+    if (picked.text !== null) localStorage.setItem(SAVE_KEY, picked.text);
+  }
 } catch {
   // 저장소를 못 써도 게임은 된다
 }
@@ -62,7 +78,7 @@ const store = ((): ReturnType<typeof browserStore> => {
     desktop.saveWritten(text);
   } };
 })();
-let save: SaveData = loadSave(store);
+let save: SaveData = loadSave(store, keepBroken);
 
 /** 색 공 던지기 규칙만 남겼다 (12/4: 옛 규칙 "무기로만 날리기"와 켜고 끄는 버튼을 뺐다). 엔진의 ballMode 옵션은 테스트·시뮬용으로 남아 있다 */
 const ballMode = true;
@@ -754,6 +770,7 @@ function renderTitle(): void {
         : `🔒 하드 모드 · ${UNLOCKS.hard?.text ?? ""}하면 열린다`),
       el("p", "small", COARSE ? "톡 치면 그곳으로 색 공을 던진다. 같은 색 무리에 맞혀 3마리를 채우면 터진다." : "마우스로 조준하고 클릭으로 색 공을 던진다. 같은 색 무리에 맞혀 3마리를 채우면 터진다."),
       ...refundNotice(),
+      ...(saveBroken ? [el("p", "notice", "저장된 기록을 읽지 못해 새로 시작했거나 이전 저장을 썼다. 읽지 못한 원본은 따로 남겨 두었다.")] : []),
       el("p", "small", `기록: ${save.runs}런 · 완주 ${save.wins} · 최고 ${save.bestStage}스테이지${save.hardBest > 0 ? ` · 하드 완주 ${save.hardWins} · 하드 최고 ${save.hardBest}스테이지` : ""}`),
       el("p", "small", `영구 강화 · ${CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id)).map((id) => `${CHAR_NAME[id] ?? id} ${Math.round(treeProgress(save, id) * 100)}%`).join(" · ")}`),
       // 터치 화면이면 손가락 조작을 알려 준다 (폰에서 WASD·마우스 안내가 나오던 것)
@@ -1392,7 +1409,17 @@ addEventListener("keydown", (e) => {
   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", binds.whistle].includes(e.code) && screen === "play") e.preventDefault();
 });
 addEventListener("keyup", (e) => keys.delete(e.code));
-addEventListener("blur", () => keys.clear());
+addEventListener("blur", () => {
+  // 떼는 입력을 못 받으므로 눌린 것으로 남지 않게 모두 푼다
+  keys.clear();
+  mouseDown = false;
+  touch = null;
+  // 다른 창으로 넘어가면 멈춘다 (최소화하지 않고 넘어가면 visibilitychange가 오지 않는다)
+  if (screen === "play" && !paused && !choiceShown && !auto) renderPause();
+  // 데스크톱 창은 최소화해도 '숨김'이 되지 않아서 포커스로 소리를 재운다
+  if (desktop) setAsleep(true);
+});
+addEventListener("focus", () => setAsleep(false));
 
 // 마우스: 조준과 던지기 (누르고 있으면 쿨다운마다 계속 던진다)
 let mouse: { x: number; y: number } | null = null;
@@ -1446,6 +1473,7 @@ $("pausebtn").addEventListener("click", () => {
 });
 // 다른 앱으로 넘어가면 멈춘다 (돌아왔을 때 바로 맞지 않게)
 document.addEventListener("visibilitychange", () => {
+  setAsleep(document.hidden);
   if (document.hidden && screen === "play" && !paused && !choiceShown && !auto) renderPause();
 });
 $("whistle").addEventListener("pointerdown", (e) => {

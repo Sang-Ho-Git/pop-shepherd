@@ -22,7 +22,9 @@ const VOL_KEY = "pop-shepherd-volume";
 const vol = (() => {
   try {
     const v = JSON.parse(localStorage.getItem(VOL_KEY) ?? "null") as { sfx?: number; music?: number } | null;
-    return { sfx: Math.min(1, Math.max(0, v?.sfx ?? 0.7)), music: Math.min(1, Math.max(0, v?.music ?? 0.5)) };
+    // 숫자가 아닌 값이 저장돼 있으면 기본값 (그대로 두면 음량에 NaN이 들어가 소리가 통째로 안 났다)
+    const level = (x: unknown, d: number): number => (typeof x === "number" && Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : d);
+    return { sfx: level(v?.sfx, 0.7), music: level(v?.music, 0.5) };
   } catch {
     return { sfx: 0.7, music: 0.5 };
   }
@@ -60,6 +62,15 @@ export function setMuted(m: boolean): void {
   applyGain();
 }
 
+/** 창을 떠나 있는 동안: 소리를 멈추고 새 소리도 만들지 않는다 (돌아왔을 때 밀린 소리가 한꺼번에 나지 않게) */
+let asleep = false;
+export function setAsleep(on: boolean): void {
+  asleep = on;
+  if (!ac) return;
+  if (on) void ac.suspend();
+  else void ac.resume();
+}
+
 export function unlock(): void {
   if (ac) {
     if (ac.state === "suspended") void ac.resume();
@@ -79,7 +90,7 @@ export function unlock(): void {
 }
 
 function tone(freq: number, dur: number, type: OscillatorType, vol: number, slideTo?: number, delay = 0): void {
-  if (!ac || !master || muted) return;
+  if (!ac || !master || muted || asleep) return;
   const t = ac.currentTime + delay;
   const o = ac.createOscillator();
   const gn = ac.createGain();
@@ -96,7 +107,7 @@ function tone(freq: number, dur: number, type: OscillatorType, vol: number, slid
 
 /** 걸러 낸 잡음. sweepTo를 주면 거르는 높이가 그쪽으로 미끄러진다 (입바람 "후-") */
 function noise(dur: number, vol: number, freq: number, sweepTo?: number, delay = 0, q = 1): void {
-  if (!ac || !master || muted) return;
+  if (!ac || !master || muted || asleep) return;
   const t = ac.currentTime + delay;
   const len = Math.floor(ac.sampleRate * dur);
   const buf = ac.createBuffer(1, len, ac.sampleRate);
