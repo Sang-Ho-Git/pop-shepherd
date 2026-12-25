@@ -57,7 +57,7 @@ for (let i = 0; i < runs; i++) {
   const ch = pick(i);
   const r = runCampaign(seed0 + save.runs, ch, CAMPAIGN, { meta: profileOf(save, ch), ballMode });
   const before = save;
-  save = botSpend(recordRun(save, r), ch);
+  save = botSpend(recordRun(save, { ...r, firstGift: true }), ch);
   writeSave(store, save);
   const fresh = newlyUnlocked(before, save);
   for (const id of fresh) unlockedAt[id] = save.runs;

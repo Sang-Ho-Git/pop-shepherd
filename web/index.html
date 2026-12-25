@@ -56,7 +56,6 @@
     /* 영구 강화: 넓은 화면에서는 패널을 넓혀 설명 줄바꿈과 세로 스크롤을 줄인다 */
     .panel.meta { width: min(100%, 1340px); }
     .panel.select { width: min(100%, 1248px); gap: 6px; padding-block: 8px; }
-    .panel.select .char.locked > span:not([class]), .panel.select .char.locked > .pool { display: none; }
     .panel.select .chars { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 12px; }
     .panel.select .char { display: grid; grid-template-columns: 74px minmax(0, 1fr); grid-auto-rows: min-content; column-gap: 8px; row-gap: 3px; align-content: start; box-sizing: border-box; width: max(calc(25% - 9px), 232px); padding: 9px 10px; line-height: 1.32; }
     .panel.select .char > * { grid-column: 1 / -1; }
@@ -64,7 +63,6 @@
     .panel.select .char strong { grid-column: 2; grid-row: 1; align-self: end; }
     .panel.select .char .weapon { grid-column: 2; grid-row: 2; }
     .panel.select .char span { font-size: 12px; }
-    .panel.select .char .pool { font-size: 11px; }
     .panel.select h2 { font-size: 28px; }
     .panel.select .row .btn { font-size: 17px; padding-block: 6px; }
   }
@@ -148,7 +146,11 @@
   .char .weapon { color: var(--gold) !important; }
   .char .pool { color: var(--sky, #7ee8ff) !important; font-size: 12px; }
   .char .stats { font-variant-numeric: tabular-nums; }
-  .char .rec { color: var(--sky) !important; }
+  /* 선택 화면: 초점이 간 캐릭터의 자세한 설명. 높이를 미리 잡아 두어 옮길 때 단추가 밀리지 않는다 */
+  .char-detail { min-height: 92px; text-align: center; }
+  .char-detail p { margin: 2px 0; font-size: 13px; color: var(--mute); }
+  .char-detail .pool { color: var(--sky, #7ee8ff); }
+  .char-detail .rec { color: var(--sky); }
   .char.locked:disabled { opacity: 1; border-style: dashed; background: rgba(8,8,40,0.5); }
   .char.locked > :not(.cond):not(.cond-progress) { opacity: 0.55; }
   .char .cond { color: var(--gold) !important; }
