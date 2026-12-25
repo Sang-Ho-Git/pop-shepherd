@@ -426,6 +426,8 @@ function hintsLeft(): number {
 }
 let hintQueue: [number, () => string][] = [];
 let hint: { text: string; t: number } | null = null;
+/** 업적 알림 대기: 판 화면이 보이고 다른 안내가 없을 때 하나씩 띄운다 (상점·카드 창에 가려 사라지지 않게) */
+let toasts: string[] = [];
 
 /** 버틸 시간 글: 90초 → "1분 30초 버텨라" (예전에는 분을 반올림해 "2분 30초"로 나왔다) */
 function goalTime(sec: number): string {
@@ -555,7 +557,7 @@ function checkAchievements(): void {
   writeSave(store, save);
   if (desktop) {
     for (const id of r.fresh) desktop.achieve(id);
-    hint = { text: `업적 달성: ${r.fresh.map(achievementName).join(", ")}`, t: 4 };
+    toasts.push(`업적 달성: ${r.fresh.map(achievementName).join(", ")}`);
   }
 }
 
@@ -2042,6 +2044,8 @@ function handleEvents(game: Game): void {
         break;
       case "shield-chip": {
         const t = game.enemies.find((x) => x.id === e.id);
+        // 연달아 깎이면 앞 글자를 지운다 (두 글자가 겹쳐 "보보호막"으로 읽혔다)
+        fx = fx.filter((f) => !(f.kind === "text" && f.text.startsWith("보호막 ")));
         if (t) fx.push({ kind: "text", x: t.x, y: t.y + t.radius + 30, t: 0, life: 0.9, color: "#9fe3ff", text: e.left > 0 ? `보호막 ${e.left}` : "" });
         sfx.stick();
         break;
@@ -2427,7 +2431,9 @@ function frame(now: number): void {
   fx = fx.filter((f) => f.t < f.life);
   if (banner) banner.t -= dt;
   if (g && screen === "play" && hintQueue.length > 0 && g.time >= hintQueue[0]![0]) hint = { text: hintQueue.shift()![1](), t: 7 };
-  if (hint) {
+  const playShown = screen === "play" && overlay.hidden;
+  if (playShown && !hint && toasts.length > 0) hint = { text: toasts.shift()!, t: 4 };
+  if (hint && playShown) {
     hint.t -= dt;
     if (hint.t <= 0) hint = null;
   }
