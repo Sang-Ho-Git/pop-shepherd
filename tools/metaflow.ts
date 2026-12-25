@@ -224,7 +224,7 @@ async function flow(): Promise<RunLog[]> {
       run: i,
       character: ch,
       reached,
-      won: text.includes("런 완주"),
+      won: text.includes("ALL CLEAR"),
       coinsShown,
       coinsSaved: after.coins - before.coins,
       goldNote: /남은 골드 [\d.]+ → 코인 \d+/.exec(text)?.[0] ?? "",

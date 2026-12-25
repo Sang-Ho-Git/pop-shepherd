@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHARACTERS } from "../src/data/index.ts";
 import { newSave, parseSave, recordRun, serializeSave } from "../src/progression/save.ts";
-import { conditionProgress, newlyUnlocked, UNLOCK_STATS, UNLOCKS } from "../src/progression/unlocks.ts";
+import { conditionProgress, newlyUnlocked, nextUnlock, UNLOCK_STATS, UNLOCKS } from "../src/progression/unlocks.ts";
 
 const run = (character: string, reached: number, extra: Record<string, number> = {}) => ({ character, reached, won: reached >= 15, coins: 0, ...extra });
 
@@ -94,5 +94,14 @@ describe("캐릭터 해금", () => {
   it("런 기록이 없는 RunResult(예전 호출)도 받는다", () => {
     const s = recordRun(newSave(), { character: "olly", reached: 3, won: false, coins: 10 });
     expect(s.totals).toEqual({ poppedEnemies: 0, cushionPops: 0, threeCushions: 0, maxChain: 0, reached: 3 });
+  });
+});
+
+describe("다음에 열리는 캐릭터 (결과 화면)", () => {
+  it("잠긴 캐릭터 중 가장 가까이 온 조건을 고르고, 다 열리면 없다", () => {
+    const save = newSave();
+    const near = nextUnlock({ ...save, bestStage: 4 });
+    expect(near).toMatchObject({ id: "shepherd", cond: { stat: "reached", n: 5 } });
+    expect(nextUnlock({ ...save, unlocked: Object.keys(CHARACTERS) })).toBeNull();
   });
 });

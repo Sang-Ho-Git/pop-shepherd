@@ -6,7 +6,7 @@
     { "id": "sturdy", "branch": "survival", "name": "튼튼한 몸", "maxLevel": 4, "costs": [75, 40, 55, 70], "effect": {"max_hp_pct": 0.08}, "note": "체력 +8%" },
     { "id": "fleece", "branch": "survival", "name": "두꺼운 막", "maxLevel": 2, "costs": [95, 50], "requires": {"sturdy": 2}, "effect": {"armor": 1}, "note": "방어 +1" },
     { "id": "lick", "branch": "survival", "name": "방울 반창고", "maxLevel": 3, "costs": [75, 40, 50], "requires": {"sturdy": 3}, "effect": {"regen": 0.25}, "note": "초당 체력 +0.25 회복" },
-    { "id": "second_chance", "branch": "survival", "name": "두 번째 기회", "maxLevel": 2, "costs": [225, 160], "requires": {"fleece": 2}, "effect": {"revive": 1}, "note": "런마다 부활 +1회" },
+    { "id": "second_chance", "branch": "survival", "name": "두 번째 기회", "maxLevel": 2, "costs": [225, 160], "requires": {"fleece": 2}, "effect": {"revive": 1}, "note": "판마다 부활 +1회" },
     { "id": "strength", "branch": "power", "name": "근력", "maxLevel": 4, "costs": [75, 40, 55, 70], "effect": {"knock_power": 0.05}, "note": "날리는 힘 +5%" },
     { "id": "focus", "branch": "power", "name": "집중", "maxLevel": 3, "costs": [75, 40, 55], "requires": {"strength": 2}, "effect": {"cooldown": 0.05}, "note": "쿨다운 -5%" },
     { "id": "shock", "branch": "power", "name": "큰 울림", "maxLevel": 3, "costs": [75, 40, 50], "requires": {"strength": 3}, "effect": {"chain_radius": 0.08}, "note": "팝 충격파 반경 +8%" },
