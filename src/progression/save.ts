@@ -189,7 +189,7 @@ export function serializeSave(save: SaveData): string {
 }
 
 function count(v: unknown): number {
-  return typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
+  return typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.min(Number.MAX_SAFE_INTEGER, Math.floor(v)) : 0;
 }
 
 /** 현재 트리에 맞게 캐릭터 프로필을 고친다 (없어진 노드·다른 캐릭터 전용·넘친 레벨·선행 조건 위반 제거) */
@@ -340,6 +340,15 @@ export function loadSave(store: SaveStore, onCorrupt?: (text: string, error: str
   if (r.ok) return r.save;
   onCorrupt?.(text, r.error);
   return newSave();
+}
+
+/**
+ * 데스크톱판: 세이브 파일과 브라우저 저장 중 어느 쪽으로 시작할지. 파일이 읽히면 파일이 기준이다.
+ * 파일이 깨져 있으면 브라우저 저장을 그대로 두고, 깨진 내용은 rejected로 돌려준다 (따로 보관한다).
+ */
+export function pickSaveText(fileText: string | null | undefined, localText: string | null): { text: string | null; rejected: string | null } {
+  if (!fileText) return { text: localText, rejected: null };
+  return parseSave(fileText).ok ? { text: fileText, rejected: null } : { text: localText, rejected: fileText };
 }
 
 export function writeSave(store: SaveStore, save: SaveData): void {
