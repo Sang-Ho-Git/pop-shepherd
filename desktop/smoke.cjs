@@ -42,5 +42,12 @@ fs.writeFileSync(file("save.json"), "{깨진 파일");
 const broken = launch("깨진 파일");
 check("깨진 원본을 남기고 게임이 뜬다", broken.broken === "{깨진 파일" && broken.runs === runs, JSON.stringify(broken));
 
+// 이름 바꾸기에 실패해 임시 파일만 새것으로 남은 경우
+// 복사(copyFileSync)는 윈도우에서 원본의 수정 시각을 옮겨 온다. 게임처럼 새로 쓴다
+fs.writeFileSync(file("save.json.tmp"), fs.readFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json")));
+fs.writeFileSync(file("save.json"), JSON.stringify({ ...JSON.parse(fs.readFileSync(file("save.json.tmp"), "utf8")), runs: 1 }));
+fs.utimesSync(file("save.json"), new Date(Date.now() - 60000), new Date(Date.now() - 60000));
+check("임시 파일이 더 새것이면 그것을 읽는다", launch("임시 파일").runs === runs);
+
 fs.rmSync(dir, { recursive: true, force: true });
 process.exit(failed ? 1 : 0);

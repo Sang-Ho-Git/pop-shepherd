@@ -41,6 +41,14 @@ function better(key: string, a: number, b: number): number {
   return LOWER_IS_BETTER.has(key) ? Math.min(a, b) : Math.max(a, b);
 }
 
+/**
+ * 무기가 건드린 적의 원인 표시. 공이 날려 아직 날아가는 중이면 덮지 않는다 (덮으면 부딪혀도 터지지 않는다).
+ * 무기가 실제로 다시 날렸으면 launch가 원인을 비우므로 그때는 무기가 원인이 된다.
+ */
+function markCause(e: Enemy, id: string): void {
+  if (!(e.state === "launched" && e.cause === "ball")) e.cause = id;
+}
+
 /** 무기 최고 레벨 (그다음은 진화). Lv4에서 갈래 A/B를 고른다. */
 export const MAX_LEVEL = 7;
 export const BRANCH_LEVEL = 4;
@@ -844,7 +852,7 @@ export function fireWeapons(g: Game): void {
     w.cd = cooldownOf(g, w.level, w.def.id);
     w.fires++;
     w.hits += hits;
-    for (const e of g.enemies) if (firedIds.includes(e.id)) e.cause = w.def.id;
+    for (const e of g.enemies) if (firedIds.includes(e.id)) markCause(e, w.def.id);
     g.events.push({ type: "fire", weapon: w.def.id, hits, ids: firedIds });
   }
 }
@@ -1348,7 +1356,7 @@ function explodeKeg(g: Game, f: { weapon: WeaponInstance; x: number; y: number; 
   for (const e of enemiesWithin(g, f.x, f.y, f.radius, buf)) {
     // 엘리트·보스는 밀지 않는다 (계속 밀려 다가오지도 공격하지도 못하면 후반 보스가 너무 쉽다). 피해만 준다
     if (e.rank === "normal") launch(e, e.x - f.x, e.y - f.y, f.knock, src(w.level));
-    e.cause = w.def.id;
+    markCause(e, w.def.id);
     damage(g, e, w.level.damage);
     w.hits++;
   }

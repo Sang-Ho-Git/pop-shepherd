@@ -11,6 +11,11 @@ import { applyMeta, costFor, isUnlocked, nodesFor, runCoins } from "../src/progr
 import type { MetaSpecials } from "../src/progression/meta.ts";
 import { addPassive, recomputeStats } from "../src/progression/passives.ts";
 import * as TS from "../src/progression/testsave.ts";
+import { adapt, FX_LABEL, FX_MODES, lowEffects, measurable, newQuality } from "./quality.ts";
+import type { FxMode } from "./quality.ts";
+import { runOutcome } from "../src/progression/outcome.ts";
+import { interruptedToast, restartNotices, tutorialMayShow } from "./notices.ts";
+import type { Notice, RunNews } from "./notices.ts";
 import { achievementName, grant, THRESHOLD } from "../src/progression/achievements.ts";
 import type { Live } from "../src/progression/achievements.ts";
 import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
@@ -26,7 +31,7 @@ import type { Carry } from "../src/sim/campaign.ts";
 import { makeWeapon, weaponLevel, MAX_LEVEL, BRANCH_LEVEL } from "../src/weapons/weapons.ts";
 import type { CharacterDef } from "../src/core/types.ts";
 import { icon, portrait } from "./art.ts";
-import { computeView, drawBubble, drawMenuBackdrop, drawWorld, PALETTE, setColorAssist } from "./render.ts";
+import { computeView, drawBubble, drawMenuBackdrop, drawWorld, PALETTE, setColorAssist, setLowEffects } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, unlock } from "./audio.ts";
@@ -394,6 +399,7 @@ function startRun(characterId: string, dev = false, force: { hard?: boolean; loc
   run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, elites: 0, missions: 0, noHit: false, boss: false, evolved: [], seed: Math.floor(Math.random() * 1_000_000), hard: force.hard ?? (!dev && hardMode && isHardUnlocked(save)), locked: dev && !force.lock ? [] : lockedWeapons(save) };
   weaponNameShown = {};
   praisedChain = false;
+  resetQuality();
   // 시험 판은 하드·무기 잠금 없이 (기록에 남지 않는 연습). 자동 플레이 점검은 #auto-...-hard / -lock 으로 켠다
   beginStage();
 }
@@ -425,7 +431,7 @@ function hintsLeft(): number {
   }
 }
 let hintQueue: [number, () => string][] = [];
-let hint: { text: string; t: number } | null = null;
+let hint: Notice | null = null;
 /** 업적 알림 대기: 판 화면이 보이고 다른 안내가 없을 때 하나씩 띄운다 (상점·카드 창에 가려 사라지지 않게) */
 let toasts: string[] = [];
 
@@ -508,6 +514,9 @@ function beginStage(): void {
   if (stageNews && auto) dbg.log.push(`소식 s${run.stageIndex + 1} ${stageNews.name}`);
   mission = run.stageIndex >= MISSION.from && run.stageIndex <= MISSION.to && st.clear !== "boss" ? (run.character === "cue" && ballMode ? { need: MISSION.cushionNeed[run.stageIndex - MISSION.from] ?? 30, got: 0, done: false, cushion: true } : { need: MISSION.need[run.stageIndex - MISSION.from] ?? 2, got: 0, done: false, cushion: false }) : null;
   banner = { text: `${run.hard ? "HARD · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${stageNews ? ` · 소식: ${stageNews.name} (${stageNews.text})` : ""}${mission ? ` · 도전: ${missionGoal()} (골드 +${MISSION.gold})` : ""}${stageDare ? ` · 도전 카드: ${DARES[stageDare].name} (${DARES[stageDare].risk})` : ""}`, t: stageNews || mission || stageDare ? 4.5 : 3 };
+  // 클리어 순간에 뜬 업적 알림은 상점에 가려 다 못 봤을 수 있다: 다음 스테이지에서 다시
+  const unread = interruptedToast(hint);
+  if (unread) toasts.unshift(unread);
   hint = null;
   hintQueue = run.stageIndex === 0 && hintsLeft() > 0 ? [...HINTS_BALL] : [];
   if (hintQueue.length > 0) {
@@ -594,7 +603,10 @@ function endStage(): void {
   }
   checkAchievements();
   if (!chestAck && (g.held.length > 0 || chestLog.length > 0)) return renderChestScreen();
-  if (last) return finishRun(true);
+  if (last) {
+    finishRun(true);
+    return;
+  }
   shop = openShop(g, { extraSlots: run.meta.specials.shopSlots, freeRerolls: run.meta.specials.freeRerolls });
   screen = "shop";
   renderShop();
@@ -682,13 +694,17 @@ function leaveShop(): void {
   beginStage();
 }
 
-function finishRun(won: boolean): void {
-  if (!run || !g) return;
-  if (!won) {
+function finishRun(won: boolean): RunNews | null {
+  if (!run || !g) return null;
+  // 스테이지 기록은 한 번만 더한다 (클리어 뒤에는 endStage가 이미 더했을 수 있다)
+  if (!stageClosed) {
     run.popped += g.stats.poppedEnemies;
     addRunStats();
   }
-  const reached = run.stageIndex + (won ? 1 : 0);
+  // 클리어 연출 중에 판을 접어도 방금 깬 스테이지는 센다
+  const out = runOutcome(run.stageIndex, CAMPAIGN.length, won, g.phase === "cleared");
+  const reached = out.reached;
+  won = out.won;
   // 남은 인게임 골드도 코인으로 바뀐다 (완주·실패 모두)
   const goldLeft = g.player.gold;
   const rc = runCoins(reached, run.popped, goldLeft);
@@ -784,6 +800,7 @@ function finishRun(won: boolean): void {
     panel?.prepend(burst);
   }
   run = null;
+  return { gift, unlocked: fresh.map((id) => CHAR_NAME[id] ?? id), achieved: desktop ? achievedNow.map(achievementName) : [] };
 }
 
 function row(children: HTMLElement[], cls = "row"): HTMLElement {
@@ -1036,8 +1053,10 @@ function restartRun(): void {
   if (!run) return;
   const { character } = run;
   const hard = run.hard === true;
-  finishRun(false);
+  const news = finishRun(false);
   startRun(character, false, { hard });
+  // 결과 화면을 건너뛰니 선물·새로 열림·업적은 다음 판에서 알린다
+  if (news) toasts.push(...restartNotices(news));
 }
 
 /** 아직 잠긴 캐릭터 중 가장 가까이 온 것 한 줄 */
@@ -1440,6 +1459,13 @@ function renderSettings(back: () => void): void {
       }, "btn ghost toggle"),
     ], "row set-row"),
     row([
+      el("span", "set-label", "효과 줄이기"),
+      button(`${FX_LABEL[fxMode]}${fxMode === "auto" && quality.autoLow ? " (지금 줄임)" : ""}`, () => {
+        setFxMode(FX_MODES[(FX_MODES.indexOf(fxMode) + 1) % FX_MODES.length]!);
+        again();
+      }, "btn ghost toggle"),
+    ], "row set-row"),
+    row([
       el("span", "set-label", "조작 안내"),
       button(hintsLeft() >= 3 ? "다음 판에 나온다" : "다시 보기", () => {
         try {
@@ -1551,7 +1577,13 @@ addEventListener("keydown", (e) => {
   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", binds.whistle].includes(e.code) && screen === "play") e.preventDefault();
 });
 addEventListener("keyup", (e) => keys.delete(e.code));
+function onFocusBack(): void {
+  appFocused = true;
+  returnedAt = performance.now();
+  setAsleep(false);
+}
 function onBlur(): void {
+  appFocused = false;
   // 떼는 입력을 못 받으므로 눌린 것으로 남지 않게 모두 푼다
   keys.clear();
   mouseDown = false;
@@ -1562,8 +1594,8 @@ function onBlur(): void {
   if (desktop) setAsleep(true);
 }
 addEventListener("blur", onBlur);
-addEventListener("focus", () => setAsleep(false));
-desktop?.onFocus((on) => (on ? setAsleep(false) : onBlur()));
+addEventListener("focus", onFocusBack);
+desktop?.onFocus((on) => (on ? onFocusBack() : onBlur()));
 desktop?.onFullscreen(() => {
   if (overlay.querySelector(".fullscreen-label") && !overlay.hidden) settingsAgain?.();
 });
@@ -1621,6 +1653,7 @@ $("pausebtn").addEventListener("click", () => {
 // 다른 앱으로 넘어가면 멈춘다 (돌아왔을 때 바로 맞지 않게)
 document.addEventListener("visibilitychange", () => {
   setAsleep(document.hidden);
+  if (!document.hidden) returnedAt = performance.now();
   if (document.hidden && screen === "play" && !paused && !choiceShown && !auto) renderPause();
 });
 $("whistle").addEventListener("pointerdown", (e) => {
@@ -1775,7 +1808,7 @@ function handleEvents(game: Game): void {
         lastPopAt = game.time;
         if (!praisedChain && run && !run.dev && save.runs === 0 && run.stageIndex === 0 && e.chainDepth >= 1) {
           praisedChain = true;
-          hint = { text: "첫 연쇄! 터지는 충격파로 옆 무리까지 터뜨리면 경험치와 점수가 커진다", t: 5 };
+          hint = { text: "첫 연쇄! 터지는 충격파로 옆 무리까지 이어 터뜨릴수록 경험치가 커진다", t: 5 };
         }
         const color = PALETTE[e.color === "rainbow" ? "yellow" : e.color];
         const prevPop = lastPop;
@@ -2283,62 +2316,53 @@ function renderHud(game: Game): void {
 /* ───────────────────────── 루프 ───────────────────────── */
 
 /**
- * 그리기 해상도 (캔버스 픽셀 / CSS 픽셀). 처음에는 기기 배율(최대 2)이고, 느린 기기에서만 낮춘다.
- * 폰 성능 점검(tools/perf.ts, CPU 4배 감속)에서 병목은 시뮬·그리기 코드가 아니라 캔버스 픽셀 수였다:
- * 해상도 2 → 24fps, 1.5 → 41, 1.25 → 49, 1 → 58. 그래서 판 중 프레임 간격 중앙값이 20ms(50fps 아래)를 넘으면
- * 0.25씩 낮추고, 한 번 느렸던 해상도로는 다시 올리지 않는다 (오르내림 없이 한 번 자리 잡는다).
+ * 그리기 해상도 (캔버스 픽셀 / CSS 픽셀). 처음에는 기기 배율(최대 2)이고, 느린 기기에서만 낮춘다 (web/quality.ts).
+ * 성능 점검(tools/perf.ts, CPU 감속)에서 병목은 시뮬·그리기 코드가 아니라 칠하는 픽셀 수였다.
  * 빠른 기기에서는 해상도가 그대로라 화면이 전과 같다. 시뮬(결정론)에는 영향이 없다.
  */
 const MAX_RENDER_SCALE = Math.min(2, window.devicePixelRatio || 1);
-/** 지난번에 자리 잡은 해상도 (다음에 열 때 처음 몇 초 끊기지 않게). 빨라졌으면 다시 천천히 올라간다 */
-const RENDER_KEY = "pop-shepherd-render-scale";
-let renderScale = (() => {
+const FX_KEY = "pop-shepherd-effects";
+let fxMode: FxMode = (() => {
   try {
-    const v = Number(localStorage.getItem(RENDER_KEY));
-    return v >= 1 && v < MAX_RENDER_SCALE ? v : MAX_RENDER_SCALE;
+    const v = localStorage.getItem(FX_KEY) as FxMode | null;
+    return v && FX_MODES.includes(v) ? v : "auto";
   } catch {
-    return MAX_RENDER_SCALE;
+    return "auto";
   }
 })();
-function rememberScale(): void {
-  try {
-    localStorage.setItem(RENDER_KEY, String(renderScale));
-  } catch {
-    // 기억하지 못하면 다음에도 처음부터 맞춘다
-  }
+const quality = newQuality(MAX_RENDER_SCALE);
+/** 창에 초점이 있는가, 마지막으로 돌아온 시각 (화질 판정에서 뺄 프레임) */
+let appFocused = true;
+let returnedAt = -Infinity;
+/** 처음 단계부터 다시 잰다 (새 판, 설정 바꿈) */
+function resetQuality(): void {
+  Object.assign(quality, newQuality(MAX_RENDER_SCALE));
+  applyEffects();
+  resize();
 }
-const slowScales = new Set<number>();
-let gapWindow: number[] = [];
-let fastWindows = 0;
+function applyEffects(): void {
+  setLowEffects(lowEffects(quality, fxMode));
+}
+function setFxMode(mode: FxMode): void {
+  fxMode = mode;
+  try {
+    localStorage.setItem(FX_KEY, mode);
+  } catch {
+    // 기억하지 못해도 지금은 적용된다
+  }
+  // 설정을 바꾸면 처음부터 다시 맞춘다
+  resetQuality();
+}
 
 function adaptResolution(gap: number): void {
-  if (gap > 250) return; // 탭 전환 등 (실제 느림이 아님)
-  gapWindow.push(gap);
-  if (gapWindow.length < 60) return;
-  const sorted = [...gapWindow].sort((a, b) => a - b);
-  const median = sorted[sorted.length >> 1]!;
-  gapWindow = [];
-  if (median > 20 && renderScale > 1) {
-    slowScales.add(renderScale);
-    renderScale = Math.max(1, renderScale - 0.25);
-    fastWindows = 0;
+  if (adapt(quality, gap, fxMode, MAX_RENDER_SCALE)) {
     resize();
-    rememberScale();
-  } else if (median <= 17.5) {
-    // 충분히 빠르면 (이전에 느렸던 적 없는 해상도로만) 천천히 올린다
-    fastWindows++;
-    const up = Math.min(MAX_RENDER_SCALE, renderScale + 0.25);
-    if (fastWindows >= 4 && up > renderScale && !slowScales.has(up)) {
-      renderScale = up;
-      fastWindows = 0;
-      resize();
-      rememberScale();
-    }
-  } else fastWindows = 0;
+    applyEffects();
+  }
 }
 
 function resize(): void {
-  const dpr = renderScale;
+  const dpr = quality.scale;
   canvas.width = Math.round(canvas.clientWidth * dpr);
   canvas.height = Math.round(canvas.clientHeight * dpr);
 }
@@ -2355,6 +2379,7 @@ addEventListener("gamepaddisconnected", () => {
 // 큰 모니터에서 메뉴·HUD가 작아 보이지 않게 화면 높이에 맞춰 키운다 (900px 아래는 그대로)
 addEventListener("resize", applyUiScale);
 applyUiScale();
+applyEffects();
 resize();
 
 let last = performance.now();
@@ -2377,7 +2402,7 @@ function frame(now: number): void {
   const t0 = performance.now();
   if (g && screen === "play" && !paused) {
     perf.gaps.push(now - last);
-    adaptResolution(now - last);
+    if (measurable({ gap: now - last, playing: overlay.hidden, focused: appFocused && document.hasFocus(), sinceReturn: now - returnedAt })) adaptResolution(now - last);
   }
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
@@ -2430,9 +2455,9 @@ function frame(now: number): void {
   for (const f of fx) f.t += dt;
   fx = fx.filter((f) => f.t < f.life);
   if (banner) banner.t -= dt;
-  if (g && screen === "play" && hintQueue.length > 0 && g.time >= hintQueue[0]![0]) hint = { text: hintQueue.shift()![1](), t: 7 };
+  if (g && screen === "play" && tutorialMayShow(hint) && hintQueue.length > 0 && g.time >= hintQueue[0]![0]) hint = { text: hintQueue.shift()![1](), t: 7 };
   const playShown = screen === "play" && overlay.hidden;
-  if (playShown && !hint && toasts.length > 0) hint = { text: toasts.shift()!, t: 4 };
+  if (playShown && !hint && toasts.length > 0) hint = { text: toasts.shift()!, t: 4, toast: true };
   if (hint && playShown) {
     hint.t -= dt;
     if (hint.t <= 0) hint = null;
@@ -2450,7 +2475,7 @@ function frame(now: number): void {
     // 보이는 월드 크기를 시뮬에 알려 준다: 적이 화면 밖에서 나타나고, 폭탄은 보이는 범위를 지운다
     g.view = { w: Math.max(RULES.view.w * 0.5, canvas.width / v.scale), h: Math.max(RULES.view.h * 0.5, canvas.height / v.scale) };
     // 화면 흔들림: 팝·피격 때 잠깐 (줄인 움직임 설정이면 끈다)
-    const calm = REDUCED_MOTION?.matches ?? false;
+    const calm = (REDUCED_MOTION?.matches ?? false) || lowEffects(quality, fxMode);
     const sv = calm || shake <= 0 ? v : { ...v, ox: v.ox + (Math.random() - 0.5) * shake * v.scale, oy: v.oy + (Math.random() - 0.5) * shake * v.scale };
     if (g.ball && screen === "play") {
       aimTick++;
@@ -2474,7 +2499,8 @@ function frame(now: number): void {
     const d0 = performance.now();
     drawWorld(ctx, g, sv, fx, clock, aimCache);
     tDraw = performance.now() - d0;
-    if (hitFlash > 0) {
+    // 효과를 줄였으면 화면 전체를 덮는 번쩍임은 건너뛴다
+    if (hitFlash > 0 && !lowEffects(quality, fxMode)) {
       ctx.fillStyle = `rgba(255,60,60,${hitFlash})`;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
@@ -2483,11 +2509,21 @@ function frame(now: number): void {
       const low = 1 - g.player.hp / (g.player.maxHp * 0.3);
       // 가운데는 맑게, 가장자리만 (처음에는 화면 전체가 어두워져 가장자리의 방울과 예고가 안 보였다)
       const a = (0.16 + 0.2 * low) * (0.6 + 0.4 * Math.sin(clock * (5 + 4 * low)));
+      if (lowEffects(quality, fxMode)) {
+        // 효과를 줄였으면 그러데이션 대신 가장자리 띠만 (체력 경고는 남긴다)
+        const t = Math.round(Math.min(canvas.width, canvas.height) * 0.025);
+        ctx.fillStyle = `rgba(255,40,80,${(a + 0.2).toFixed(3)})`;
+        ctx.fillRect(0, 0, canvas.width, t);
+        ctx.fillRect(0, canvas.height - t, canvas.width, t);
+        ctx.fillRect(0, t, t, canvas.height - t * 2);
+        ctx.fillRect(canvas.width - t, t, t, canvas.height - t * 2);
+      } else {
       const grd = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, Math.min(canvas.width, canvas.height) * 0.62, canvas.width / 2, canvas.height / 2, Math.hypot(canvas.width, canvas.height) / 2);
       grd.addColorStop(0, "rgba(255,40,80,0)");
       grd.addColorStop(1, `rgba(255,40,80,${a.toFixed(3)})`);
       ctx.fillStyle = grd;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
     }
     if (banner && screen === "play") {
       // 바쁜 화면 위에서도 읽히게: 어두운 띠를 깔고, 부제가 화면보다 넓으면 " · "에서 줄을 나눈다 (휴대폰 세로)
@@ -2684,6 +2720,7 @@ interface PopDebug {
   chainScene: (kind: "chain" | "miss" | "bounce") => void;
   /** 점검용: 멈춘 시뮬을 n틱 진행 (이벤트 연출 포함). 인자 없이 풀면 계속 진행 */
   tick: (n: number) => void;
+  freeze: () => void;
   thaw: () => void;
 }
 const dbg: PopDebug = {
@@ -2770,6 +2807,9 @@ const dbg: PopDebug = {
       handleEvents(g);
     }
   },
+  freeze: () => {
+    freeze = true;
+  },
   thaw: () => {
     freeze = false;
   },
@@ -2827,7 +2867,7 @@ function autoTick(dt: number): void {
     dbg.time = g.time;
     dbg.hp = g.player.hp;
     dbg.maxHp = g.player.maxHp;
-    dbg.renderScale = renderScale;
+    dbg.renderScale = quality.scale;
     dbg.level = g.player.level;
     dbg.player = { character: run?.character ?? "", maxHp: g.player.maxHp, revives: g.player.revives, gold: g.player.gold, stats: { ...g.player.stats } };
     dbg.enemies = g.enemies.filter((e) => !e.dead).length;
