@@ -256,11 +256,18 @@ function fireZone(g: Game, w: WeaponInstance, buf: number[]): number {
   const chosen = counts.slice(0, n);
   let hits = 0;
   const ids: number[] = [];
-  for (const { c } of chosen) {
-    const mine = inRange.filter((e) => e.color === c || (prm.prism && e.color !== "rainbow"));
-    // 토템이 하나면 플레이어 자리, 여럿이면 그 색 무리의 한가운데
+  // 토템 자리는 칠하기 전의 색으로 먼저 정한다. 토템이 하나면 플레이어 자리, 여럿이면 그 색 무리의 한가운데.
+  // (칠하면서 정하면 진화에서 첫 토템이 전부 제 색으로 칠해, 둘째부터는 무리가 0마리가 되어 자리가 NaN이었다)
+  const spots = chosen.map(({ c }) => {
     const own = inRange.filter((e) => e.color === c);
-    const at = n === 1 ? { x: p.x, y: p.y } : { x: own.reduce((a, e) => a + e.x, 0) / own.length, y: own.reduce((a, e) => a + e.y, 0) / own.length };
+    return n === 1 ? { c, x: p.x, y: p.y } : { c, x: own.reduce((a, e) => a + e.x, 0) / own.length, y: own.reduce((a, e) => a + e.y, 0) / own.length };
+  });
+  // 진화(모든 색 칠하기): 방울마다 가장 가까운 토템 하나가 맡는다 (여럿이 겹쳐 때리지 않게)
+  const nearest = (e: Enemy): MatchColor => spots.reduce((best, s) => (Math.hypot(s.x - e.x, s.y - e.y) < Math.hypot(best.x - e.x, best.y - e.y) ? s : best)).c;
+  const claim = prm.prism ? new Map(inRange.filter((e) => e.color !== "rainbow").map((e) => [e.id, nearest(e)])) : null;
+  for (const at of spots) {
+    const c = at.c;
+    const mine = inRange.filter((e) => (claim ? claim.get(e.id) === c : e.color === c));
     g.totems.push({
       x: at.x,
       y: at.y,
