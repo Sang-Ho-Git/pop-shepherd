@@ -256,7 +256,7 @@
   #game { cursor: crosshair; }
   #hint {
     position: fixed; left: 50%; transform: translateX(-50%);
-    /* HUD 배율을 따라 커지고, 아래 HUD(무기 칩이 두 줄이어도)를 덮지 않는다 */
+    /* HUD 배율을 따라 커지고, 아래 HUD(무기 줄이 두 줄이어도)를 덮지 않는다 */
     bottom: max(calc(96px * var(--ui, 1) + env(safe-area-inset-bottom, 0px)), calc(var(--hud-bottom, 0px) + 10px));
     width: min(calc(100% - 32px), calc(640px * var(--ui, 1))); margin: 0; padding: 10px 16px; text-align: center; pointer-events: none; box-sizing: border-box;
     background: rgba(31,29,92,0.92); border: 3px solid var(--plank-edge); border-radius: 18px; font-size: calc(16px * var(--ui, 1)); line-height: 1.5; box-shadow: 0 0 0 3px var(--ink);
