@@ -46,3 +46,5 @@
 | `STAR_ALL` | 모두의 별 셋 | 모든 캐릭터의 솜씨 별을 셋 이상 채운다 | 모든 캐릭터의 `starCount` ≥ 3 | `STAR_ALL.png`, `STAR_ALL_locked.png` | (임시) 친구들 머리 위의 별 셋 |
 | `ENDLESS_20` | 잠 못 드는 밤 | 끝없는 밤에서 20스테이지를 넘긴다 | `endlessBest ≥ 20` (save.ts `recordRun`, 판 중에는 `liveFeats`) | `ENDLESS_20.png`, `ENDLESS_20_locked.png` | 눈 뜬 초승달과 별 |
 | `ENDLESS_25` | 새벽이 올 때까지 | 끝없는 밤에서 25스테이지를 넘긴다 | `endlessBest ≥ 25` | `ENDLESS_25.png`, `ENDLESS_25_locked.png` | 언덕 위로 뜨는 웃는 해 |
+| `PRANK_3` | 장난꾸러기 | 오늘의 장난을 3개 이상 켜고 완주한다 | `characters[*].prankBest ≥ 3` | `PRANK_3.png`, `PRANK_3_locked.png` | 웃는 광대 가면 |
+| `PRANK_ALL` | 장난의 달인 | 오늘의 장난을 모두 켜고 완주한다 | `prankBest` = 장난 수(6) | `PRANK_ALL.png`, `PRANK_ALL_locked.png` | 방울 달린 광대 모자 |
