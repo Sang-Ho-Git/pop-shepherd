@@ -369,7 +369,7 @@ let paused = false;
 /** 점검용(__pop.chainScene): 시뮬을 멈추고 __pop.tick으로만 한 틱씩 진행한다 */
 let freeze = false;
 let fx: Fx[] = [];
-let banner: { text: string; sub: string; t: number } | null = null;
+let banner: { text: string; sub: string; t: number; mood?: "boss" | "evolve" } | null = null;
 /** 클리어 뒤 상점으로 넘어가기 전 잠깐 (s): 마무리 시간이 없어져 0:00에서 곧바로 상점이 덮이던 것을 클리어 배너·흩어지는 연출로 받친다 */
 const CLEAR_HOLD = 1.3;
 let clearHold = 0;
@@ -596,6 +596,7 @@ function checkAchievements(): void {
   writeSave(store, save);
   if (desktop) {
     for (const id of r.fresh) desktop.achieve(id);
+    sfx.unlock();
     toasts.push(`업적 달성: ${r.fresh.map(achievementName).join(", ")}`);
   }
 }
@@ -628,6 +629,8 @@ function endStage(): void {
       if (ev) {
         chestLog.push(`정비 상점의 진화 상자: ${ownedName(g.weapons.find((w) => w.def.id === ev)!)} 진화!`);
         chestIcons.push([`evo:${ev}`]);
+        chestFresh = chestLog.length - 1;
+        sfx.evolve();
       }
     }
   }
@@ -654,7 +657,8 @@ function renderChestScreen(): void {
     const r = openHeldChest(gg);
     if (!r) return;
     checkAchievements();
-    sfx.chest();
+    if (r.evolved.length > 0) sfx.evolve();
+    else sfx.chest();
     const parts = [...r.evolved.map((id) => `${ownedName(gg.weapons.find((w) => w.def.id === id)!)} 진화!`), ...r.picked.map(rewardName)];
     chestLog.push(`${r.kind === "boss" ? "보스" : "엘리트"} 상자: ${parts.join(", ") || "체력 회복"}`);
     const labels = [...r.evolved.map((id) => `evo:${id}`), ...r.picked];
@@ -830,12 +834,16 @@ function finishRun(won: boolean): RunNews | null {
     ...(records.length > 0 ? [el("p", "unlock-new", `신기록! ${records.join(" · ")}`)] : []),
     ...(run.dev ? [] : [el("p", "small", nextUpgradeText(played))]),
     ...(run.dev ? [] : nextUnlockLine()),
-    ...fresh.map((id) => el("p", "unlock-new", `새로 열림: ${CHAR_NAME[id] ?? id}`)),
+    ...fresh.map(unlockedCard),
     ...(desktop && achievedNow.length > 0 ? [el("p", "unlock-new", `업적 달성: ${achievedNow.map(achievementName).join(", ")}`)] : []),
     ...extras.weapons.map((id) => el("p", "unlock-new", `새 무기: ${weaponName(id)}`)),
     ...(extras.hard ? [el("p", "unlock-new", "HARD MODE 열림 · 제목 화면에서 켠다")] : []),
     resultButtons(played, hard, run.dev === true, fresh.length > 0, endless),
   ], auto ? "panel" : `panel result-in${won ? " result-won" : ""}`);
+  if (!auto) {
+    if (won) sfx.win();
+    else if (fresh.length > 0 || extras.weapons.length > 0 || extras.hard) sfx.unlock();
+  }
   // 완주하면 패널 위로 색 방울이 솟는다 (결과 창이 멈춘 그림 같았다)
   if (won && !auto) {
     const panel = overlay.querySelector(".panel");
@@ -854,6 +862,21 @@ function finishRun(won: boolean): RunNews | null {
   }
   run = null;
   return { gift, unlocked: fresh.map((id) => CHAR_NAME[id] ?? id), achieved: desktop ? achievedNow.map(achievementName) : [] };
+}
+
+/** 새로 열린 캐릭터: 초상이 튀어나오는 카드 (글 한 줄로만 지나가지 않게) */
+function unlockedCard(id: string): HTMLElement {
+  const c = el("div", "unlock-card");
+  const face = portrait(id);
+  if (face) {
+    const img = document.createElement("img");
+    img.src = face.src;
+    img.alt = "";
+    if (face.filter) img.style.filter = face.filter;
+    c.append(img);
+  }
+  c.append(el("p", "unlock-new", `새로 열림: ${CHAR_NAME[id] ?? id}`));
+  return c;
 }
 
 function row(children: HTMLElement[], cls = "row"): HTMLElement {
@@ -1058,6 +1081,7 @@ function renderShop(): void {
         if (needsBranch(g!, it.card)) return renderShopBranch(st, i);
         if (it.card.kind !== "vigor") soldInfo.set(it, info);
         buy(g!, st, i);
+        sfx.buy();
         checkAchievements();
         renderShop();
       }, "card");
@@ -1193,6 +1217,7 @@ function renderMeta(characterId?: string): void {
         const unlocked = isUnlocked(profile, n.id);
         const b = button("", () => {
           save = spendOnMeta(save, ch, n.id);
+          sfx.buy();
           writeSave(store, save);
           renderMeta(ch);
         }, "node");
@@ -1987,7 +2012,7 @@ function handleEvents(game: Game): void {
         break;
       }
       case "blast":
-        sfx.whistle();
+        sfx.boom();
         shake = Math.min(14, shake + 4);
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.4, color: "#ffd43b", radius: e.radius });
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.3, color: "#ff5d8f", radius: e.radius * 0.6 });
@@ -1997,6 +2022,7 @@ function handleEvents(game: Game): void {
         }
         break;
       case "gust": {
+        sfx.gust();
         const mid = Math.atan2(e.dy, e.dx);
         const half = (e.coneDeg * Math.PI) / 180;
         fx.push({ kind: "gust", x: e.x, y: e.y, t: 0, life: 0.42, color: "#e2d4ff", radius: e.range, ang: mid, half });
@@ -2011,9 +2037,10 @@ function handleEvents(game: Game): void {
       case "player-hit":
         hitFlash = 0.25;
         shake = Math.min(14, shake + 6);
-        sfx.hit();
+        if (!game.player.dead) sfx.hit();
         break;
       case "fire": {
+        if (e.weapon === "frost_breath" && e.hits > 0) sfx.frost();
         // 무기 발사선: 올가미는 줄, 킥·페인트는 짧은 선, 충격파는 고리
         const p = game.player;
         const look: Record<string, { color: string; w: number }> = {
@@ -2120,14 +2147,16 @@ function handleEvents(game: Game): void {
         break;
       case "boss-spawn": {
         sfx.boss();
+        shake = Math.min(18, shake + 10);
         const bossKind = game.enemies.find((x) => x.id === e.id)?.kind ?? "";
         const bossName = game.enemyDefs[bossKind]?.name ?? "보스";
         banner = bossKind === "wool_giant"
-          ? { text: `BOSS · ${bossName}`, sub: "빨간 바닥을 피하고, 머리 위 색 공을 맞혀라 · 돌진은 블록으로 유인", t: 3.5 }
-          : { text: `BOSS · ${bossName}`, sub: "머리 위 색 공을 맞혀라 · 보호막은 쿠션 공으로 깬다", t: 3.5 };
+          ? { text: `BOSS · ${bossName}`, sub: "빨간 바닥을 피하고, 머리 위 색 공을 맞혀라 · 돌진은 블록으로 유인", t: 3.5, mood: "boss" }
+          : { text: `BOSS · ${bossName}`, sub: "머리 위 색 공을 맞혀라 · 보호막은 쿠션 공으로 깬다", t: 3.5, mood: "boss" };
         break;
       }
       case "elite-spawn": {
+        sfx.warn();
         const sub: Record<string, string> = {
           chief_jelly: "내려찍기를 피하고, 몸 색 공을 맞혀라",
           chameleon: "물줄기를 피하고, 몸 색 공을 맞혀라 (색이 바뀐다)",
@@ -2154,9 +2183,6 @@ function handleEvents(game: Game): void {
         sfx.chest();
         break;
       }
-      case "shield-up":
-        banner = { text: "무지개 보호막", sub: `벽에 튕긴 공으로 쿠션 ${e.need}개를 채워 깨라`, t: 2.5 };
-        break;
       case "shield-chip": {
         const t = game.enemies.find((x) => x.id === e.id);
         // 연달아 깎이면 앞 글자를 지운다 (두 글자가 겹쳐 "보보호막"으로 읽혔다)
@@ -2217,13 +2243,31 @@ function handleEvents(game: Game): void {
           : { text: "마무리", sub: `${RULES.stage.wrapUpSeconds}초 동안 경험치 +${Math.round(RULES.stage.wrapUpXpBonus * 100)}%`, t: 2.5 };
         bossDown = "";
         break;
+      case "bomb-pickup":
+        sfx.bomb();
+        break;
+      case "milk-pickup":
+        sfx.heal();
+        break;
+      case "shield-up":
+        sfx.warn();
+        banner = { text: "무지개 보호막", sub: `벽에 튕긴 공으로 쿠션 ${e.need}개를 채워 깨라`, t: 2.5, mood: "boss" };
+        break;
       case "evolve":
-        banner = { text: "EVOLVE!", sub: `${weaponName(e.weapon)} 진화`, t: 2.5 };
+        sfx.evolve();
+        fx.push({ kind: "flash", x: game.player.x, y: game.player.y, t: 0, life: 0.5, color: "#ffe14d", radius: 220 });
+        for (let k = 0; k < 3; k++) fx.push({ kind: "ring", x: game.player.x, y: game.player.y, t: -0.14 * k, life: 0.7, color: k === 1 ? "#ff7ac3" : "#ffe14d", radius: 120 + k * 80 });
+        for (let k = 0; k < 24; k++) {
+          const a = (k / 24) * Math.PI * 2;
+          fx.push({ kind: "star", x: game.player.x, y: game.player.y, t: 0, life: 0.9, color: k % 2 ? "#ffe14d" : "#fff8e7", radius: 9, vx: Math.cos(a) * 240, vy: Math.sin(a) * 240 });
+        }
+        banner = { text: "EVOLVE!", sub: `${weaponName(e.weapon)} 진화`, t: 2.5, mood: "evolve" };
         break;
       case "level-up":
         levelUpFx(game, e.level);
         break;
       case "player-dead": {
+        sfx.death();
         // 쓰러짐: 방울이 터지듯 번쩍·고리·빈 방울이 퍼지고, 잠깐 느려진 뒤에 결과 창
         const p = game.player;
         fx.push({ kind: "flash", x: p.x, y: p.y, t: 0, life: 0.35, color: "#ffffff", radius: 120 });
@@ -2242,6 +2286,7 @@ function handleEvents(game: Game): void {
         break;
       }
       case "player-revive":
+        sfx.revive();
         banner = { text: "ONE MORE!", sub: "두 번째 기회", t: 2 };
         break;
     }
@@ -2424,6 +2469,8 @@ function resetQuality(): void {
 }
 function applyEffects(): void {
   setLowEffects(lowEffects(quality, fxMode));
+  // 메뉴의 움직임(해금·진화 연출)도 효과 줄이기를 따른다
+  document.body.classList.toggle("low-fx", lowEffects(quality, fxMode));
 }
 function setFxMode(mode: FxMode): void {
   fxMode = mode;
@@ -2623,16 +2670,17 @@ function frame(now: number): void {
       const h = 66 * v.scale + lines.length * lh;
       ctx.fillStyle = "rgba(16,12,48,0.72)";
       ctx.fillRect(0, top, canvas.width, h);
-      // 띠 위아래 분홍 줄
-      ctx.fillStyle = "#ff7ac3";
-      ctx.fillRect(0, top, canvas.width, 3 * v.scale);
-      ctx.fillRect(0, top + h - 3 * v.scale, canvas.width, 3 * v.scale);
+      // 띠 위아래 줄: 보통은 분홍, 보스는 붉은 굵은 줄, 진화는 금색
+      ctx.fillStyle = banner.mood === "boss" ? "#ff4d6d" : banner.mood === "evolve" ? "#ffe14d" : "#ff7ac3";
+      const edge = (banner.mood ? 7 : 3) * v.scale;
+      ctx.fillRect(0, top, canvas.width, edge);
+      ctx.fillRect(0, top + h - edge, canvas.width, edge);
       ctx.font = `${Math.round(48 * v.scale)}px Jua, "Gowun Dodum", sans-serif`;
       ctx.lineJoin = "round";
       ctx.lineWidth = 8 * v.scale;
       ctx.strokeStyle = "#170f3a";
       ctx.strokeText(banner.text, canvas.width / 2, cy);
-      ctx.fillStyle = "#ffe14d";
+      ctx.fillStyle = banner.mood === "boss" ? "#ff8fa3" : "#ffe14d";
       ctx.fillText(banner.text, canvas.width / 2, cy);
       ctx.lineJoin = "miter";
       ctx.font = subFont;
