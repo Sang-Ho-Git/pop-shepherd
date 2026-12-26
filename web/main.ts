@@ -2123,18 +2123,19 @@ function padMenu(now: number): void {
     padThrowHeld = !!pad.b[0];
   }
   if (!overlay.hidden) {
-    const btns = [...overlay.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
+    // 펼침 줄(summary: 결과 화면의 무기 막대)도 단추처럼 고르고 누른다
+    const btns = [...overlay.querySelectorAll<HTMLElement>("button:not(:disabled), summary")];
     const dir = pad.b[13] || pad.b[15] || pad.ly > 0.5 || pad.lx > 0.5 ? 1 : pad.b[12] || pad.b[14] || pad.ly < -0.5 || pad.lx < -0.5 ? -1 : 0;
     if (dir !== 0 && now - padMenuAt > 180 && btns.length > 0) {
       padMenuAt = now;
-      const i = btns.indexOf(document.activeElement as HTMLButtonElement);
+      const i = btns.indexOf(document.activeElement as HTMLElement);
       // 마우스를 쓰다가 패드를 잡아도 포커스 테두리가 보이게 한다
       btns[(i + dir + btns.length) % btns.length]?.focus({ focusVisible: true } as FocusOptions);
     }
     // 오른쪽 스틱: 긴 화면(도감·영구 강화) 스크롤
     if (Math.abs(pad.ry) > 0.3) window.scrollBy(0, pad.ry * 16);
     if (screen === "dex" && (pressed(4) || pressed(5))) stepDexTab(dexUi, save, pressed(4) ? -1 : 1);
-    if (pressed(0)) (document.activeElement instanceof HTMLButtonElement ? document.activeElement : btns[0])?.click();
+    if (pressed(0)) (btns.includes(document.activeElement as HTMLElement) ? (document.activeElement as HTMLElement) : btns[0])?.click();
     if (pressed(1)) btns.find((x) => koText(x) === "뒤로" || koText(x) === "돌아가기" || koText(x) === "처음으로" || koText(x) === "계속" || koText(x) === "취소")?.click();
   }
 }
