@@ -268,6 +268,11 @@ export const RULES = {
       cushion: {},
     } as Record<string, Partial<Record<"rainbow" | "chain_radius" | "luck" | "move_speed" | "area" | "knock_power" | "cooldown", number>>>,
     boonCushionUp: 1,
+    /**
+     * '바로 팡' 카드 (12/26): 빌드가 꽉 차면 레벨업이 작은 덤 고르기뿐이라, 체력이 minHp 이상이면 회복 대신 그 자리에서 일어나는 카드를 낸다.
+     * paint = 가까운 방울 count마리를 지금 공 색으로, bombs = 둘레에 색 폭탄 count개, push = 큰 밀어내기 (입바람 세기 × knockMul, 연쇄 없음)
+     */
+    burst: { minHp: 0.6, paint: { radius: 380, count: 14 }, bombs: { count: 3, dist: 140 }, push: { radius: 460, knockMul: 1.5 } },
     /** Lv5 이상 무기의 진화 짝 패시브 카드 가중치 배율 */
     partnerMul: 2,
     /** 짝 무기가 캐릭터의 무기 풀에 없는 패시브 카드의 가중치 배율 (11/30) */

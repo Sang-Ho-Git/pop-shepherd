@@ -50,7 +50,7 @@ import type { PrankId } from "../src/progression/pranks.ts";
 import { currentLang, koText, setLang } from "./i18n.ts";
 import { defaultLang, LANG_LABEL, LANGS, translate } from "../src/i18n/translate.ts";
 import type { CharacterDef, StageDef } from "../src/core/types.ts";
-import { icon, portrait, SKIN_FILTER } from "./art.ts";
+import { icon, portrait, skinFilter } from "./art.ts";
 import { computeView, drawBubble, drawMenuBackdrop, drawWorld, PALETTE, setColorAssist, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
@@ -289,6 +289,7 @@ function weaponName(id: string): string {
 /** 카드에 붙는 아이콘 */
 function cardIcon(c: Card): HTMLElement | null {
   if (c.kind === "surge" || c.kind === "boon" || c.kind === "heal" || c.kind === "gold" || c.kind === "vigor") return icon(c.kind);
+  if (c.kind === "burst") return icon(`burst_${c.id}`);
   return icon(c.id, c.kind === "evolve");
 }
 /** 카드 윗줄: 아이콘 + 종류 글 */
@@ -378,6 +379,15 @@ function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string 
       const inc = Math.round(RULES.cards.surge[c.stat] * 100);
       const names = { knock_power: ["더 세게", "미는 힘"], area: ["더 넓게", "무기 범위"], chain_radius: ["더 멀리 번지게", "연쇄 범위"], move_speed: ["더 빠르게", "이동 속도"] } as const;
       return { title: names[c.stat][0], body: `${names[c.stat][1]} +${inc}% (지금까지 ${n}번, ${surgeMax(g)}번까지)`, tag: "한계 돌파" };
+    }
+    case "burst": {
+      const R = RULES.cards.burst;
+      const T = {
+        paint: ["물감 벼락", `가까운 방울 ${R.paint.count}마리가 지금 공 색이 된다`],
+        bombs: ["폭탄 선물", `둘레에 색 폭탄 ${R.bombs.count}개가 떨어진다`],
+        push: ["큰 입바람", "둘레의 방울을 크게 밀어낸다"],
+      } as const;
+      return { title: T[c.id][0], body: T[c.id][1], tag: "바로 팡" };
     }
     case "boon": {
       const B: Record<string, [string, string]> = {
@@ -1363,7 +1373,7 @@ function face(id: string): HTMLImageElement | null {
   const img = document.createElement("img");
   img.src = p.src;
   img.alt = "";
-  img.style.filter = [p.filter, wearsSkin(id) ? SKIN_FILTER : ""].filter(Boolean).join(" ");
+  img.style.filter = [p.filter, wearsSkin(id) ? skinFilter(id) : ""].filter(Boolean).join(" ");
   return img;
 }
 /** 이름 옆 왕관: 솜씨 별 다섯 (글꼴에 없는 글자라 모양으로 그린다) */
@@ -1380,7 +1390,10 @@ function skinButton(id: string): HTMLElement {
     save = { ...save, skins: on ? rest : [...rest, id] };
     writeSave(store, save);
     renderSelect(selectEndless);
+    // 다시 그려도 패드·키보드 초점은 같은 단추에 남는다
+    overlay.querySelector<HTMLElement>(`[data-skin="${id}"]`)?.focus();
   }, "skin-btn");
+  b.dataset.skin = id;
   return b;
 }
 /** 지금 선택 화면이 끝없는 밤용인가 (옷을 갈아입고 다시 그릴 때) */
@@ -1506,6 +1519,7 @@ function renderShop(): void {
       }, "card");
       b.disabled = it.sold || g!.player.gold < it.price;
       b.dataset.key = String(i + 1); // 숫자 키로 산다
+      b.dataset.kind = it.card.kind;
       b.append(cardHead(cardIcon(it.card), info.tag), el("strong", "", info.title), el("span", "", info.body), el("span", "price", it.sold ? "샀음" : `${it.price} 골드`));
       if (!it.sold) duoMark(g!, it.card, b);
       return b;
@@ -1776,8 +1790,9 @@ function renderChoice(): void {
     ch.cards.map((c, i) => {
       const info = cardInfo(g!, c);
       // 반짝 카드는 금색 테, 한계 돌파는 하늘색 테로 구별한다 (보통 카드와 똑같이 보였다)
-      const b = button("", () => pick(i), c.kind === "boon" ? "card card-boon" : c.kind === "surge" ? "card card-surge" : "card");
+      const b = button("", () => pick(i), c.kind === "boon" || c.kind === "burst" ? "card card-boon" : c.kind === "surge" ? "card card-surge" : "card");
       b.dataset.key = String(i + 1);
+      b.dataset.kind = c.kind;
       b.append(cardHead(cardIcon(c), `${i + 1} · ${info.tag}`), el("strong", "", info.title), el("span", "", info.body));
       duoMark(g!, c, b);
       return b;
@@ -2541,24 +2556,18 @@ function handleEvents(game: Game): void {
       case "star-land": {
         sfx.starfall();
         fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.25, color: "#fff4aa", radius: 46 });
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.35, color: "#ffe27a", radius: 34 });
         for (let k = 0; k < 6; k++) {
-          const a = (k / 6) * Math.PI * 2;
-          fx.push({ kind: "star", x: e.x, y: e.y, t: 0, life: 0.45, color: "#fff4aa", radius: 6, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130 });
+          const a = (k / 6) * Math.PI * 2 + 0.3;
+          fx.push({ kind: "star", x: e.x, y: e.y, t: 0, life: 0.45, color: ["#ffe14d", "#ff86c8", "#7ee8ff"][k % 3]!, radius: 7, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110 });
         }
         if ((weaponNameShown["star-land"] = (weaponNameShown["star-land"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y - 26, t: 0, life: 1, color: "#fff4aa", text: "무지개!" });
         break;
       }
       case "swap": {
-        // 바꿔치기: 두 자리를 서로 반대로 휜 두 줄로 잇는다 (방울이 순간이동한 것처럼 보이지 않게)
+        // 바꿔치기: 두 자리를 잇는 휜 줄 (방울이 순간이동한 것처럼 보이지 않게)
         sfx.swap();
-        const mx = (e.ax + e.bx) / 2;
-        const my = (e.ay + e.by) / 2;
-        const ox = (e.by - e.ay) * 0.16;
-        const oy = -(e.bx - e.ax) * 0.16;
-        for (const [sign, color] of [[1, "#ff8fd8"], [-1, "#8ff0d0"]] as const) {
-          fx.push({ kind: "line", x: e.ax, y: e.ay, x2: mx + ox * sign, y2: my + oy * sign, t: 0, life: 0.5, color, radius: 5 });
-          fx.push({ kind: "line", x: mx + ox * sign, y: my + oy * sign, x2: e.bx, y2: e.by, t: 0, life: 0.5, color, radius: 5 });
-        }
+        fx.push({ kind: "swap", x: e.ax, y: e.ay, x2: e.bx, y2: e.by, t: 0, life: 0.6, color: "#c89bff" });
         fx.push({ kind: "ring", x: e.ax, y: e.ay, t: 0, life: 0.45, color: "#ff8fd8", radius: 34 });
         fx.push({ kind: "ring", x: e.bx, y: e.by, t: 0, life: 0.45, color: "#8ff0d0", radius: 34 });
         if ((weaponNameShown["swap"] = (weaponNameShown["swap"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.ax, y: e.ay - 26, t: 0, life: 1, color: "#ff8fd8", text: "바꿔!" });
@@ -2645,6 +2654,31 @@ function handleEvents(game: Game): void {
         else if (e.what === "altar-taken") sfx.warn();
         break;
       }
+      case "burst":
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.55, color: "#ffcf5a", radius: e.radius });
+        fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.25, color: "#fff6b0", radius: e.radius * 0.5 });
+        if (e.id === "push") {
+          // 사방으로 밀려 나가는 바람 물결 셋
+          for (let k = 0; k < 3; k++) fx.push({ kind: "gust", x: e.x, y: e.y, t: 0, life: 0.6, color: "#e2f4ff", radius: e.radius, ang: (k * Math.PI * 2) / 3 - Math.PI / 2, half: Math.PI / 3 });
+          sfx.whistle();
+        } else if (e.id === "bombs") sfx.chest();
+        else {
+          // 물든 방울마다 위에서 물감이 벼락처럼 꽂히고 튄다
+          // 손의 공은 그사이 던져서 바뀌었을 수 있다: 가까운 방울 사이에 가장 많은 색이 물든 색이다
+          const far = (o: { x: number; y: number }): number => Math.hypot(o.x - e.x, o.y - e.y);
+          const near = game.enemies.filter((o) => !o.dead && o.rank === "normal" && far(o) <= e.radius).sort((a, b) => far(a) - far(b)).slice(0, RULES.cards.burst.paint.count);
+          const many = (c: string): number => near.filter((o) => o.color === c).length;
+          const hit = near.filter((o) => near.every((q) => many(o.color) >= many(q.color)));
+          for (const [k, o] of hit.entries()) {
+            const t = -k * 0.025;
+            const color = PALETTE[o.color];
+            fx.push({ kind: "bolt", x: o.x, y: o.y, t, life: 0.4, color });
+            fx.push({ kind: "ring", x: o.x, y: o.y, t: t - 0.08, life: 0.35, color, radius: 34 });
+            for (let q = 0; q < 4; q++) fx.push({ kind: "spark", x: o.x, y: o.y, t: t - 0.08, life: 0.4, color, radius: 4, vx: Math.cos(q * 1.57 + k) * 110, vy: Math.sin(q * 1.57 + k) * 110 });
+          }
+          sfx.bomb();
+        }
+        break;
       case "guard-break":
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.5, color: "#fff8e7", radius: RULES.traits.guardRadius });
         fx.push({ kind: "text", x: e.x, y: e.y - 30, t: 0, life: 1, color: "#fff8e7", text: "우산 접힘!" });
@@ -3391,6 +3425,8 @@ interface PopDebug {
   carried?: number;
   aux?: number;
   puddle?: number;
+  /** 점검용: 바닥의 색 폭탄 수 */
+  bombs?: number;
   /** 점검용: 언 방울 수, 도화선이 타는 폭죽 통 수, 부채 바람을 부친 횟수 */
   frozen?: number;
   kegs?: number;
@@ -3579,6 +3615,7 @@ function autoTick(dt: number): void {
     dbg.carried = g.walls.filter((w) => w.carried).length;
     dbg.aux = g.balls.filter((b) => b.by).length;
     dbg.puddle = g.totems.filter((t) => t.paintRate).length;
+    dbg.bombs = g.bombs.length;
     dbg.frozen = g.enemies.filter((e) => (e.frozenT ?? 0) > 0).length;
     dbg.kegs = g.effects.filter((f) => f.kind === "cracker").length;
     dbg.wired = g.enemies.filter((e) => e.link).length;
