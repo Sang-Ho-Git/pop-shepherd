@@ -116,6 +116,7 @@ export const PLACEHOLDER: Record<string, { base: string; filter: string }> = {
   spark: { base: "cue", filter: "hue-rotate(60deg) saturate(1.6) brightness(1.2)" },
   sprout: { base: "shepherd", filter: "hue-rotate(270deg) saturate(1.1)" },
   yoyo: { base: "pale", filter: "hue-rotate(200deg) saturate(1.4)" },
+  thump: { base: "shepherd", filter: "hue-rotate(160deg) saturate(1.5)" },
   twinkle: { base: "frost", filter: "hue-rotate(70deg) saturate(1.5) brightness(0.95)" },
   prank: { base: "boomer", filter: "hue-rotate(280deg) saturate(1.2) brightness(1.1)" },
 };
@@ -125,7 +126,7 @@ export const PLACEHOLDER: Record<string, { base: string; filter: string }> = {
  * 통째로 돌리면 크림색 얼굴까지 푸르뎅뎅해지므로, 색이 진한 곳(옷·모자·소품)만 돌리는 SVG 필터를 쓴다:
  * 채널 차이(R-B, B-R, G-R, R-G)가 큰 곳을 가림막으로 삼아 돌린 그림을 원래 그림 위에 얹는다.
  */
-const SKIN_TURN: Record<string, number> = { olly: 135, shepherd: 135, cue: 135, pale: 220, frost: 135, boomer: 220, breeze: 230, spark: 290, sprout: 200, yoyo: 135, twinkle: 75, prank: 250, gulp: 100, echo: 290, stack: 280 };
+const SKIN_TURN: Record<string, number> = { olly: 135, shepherd: 135, cue: 135, pale: 220, frost: 135, boomer: 220, breeze: 230, spark: 290, sprout: 200, yoyo: 135, twinkle: 75, prank: 250, gulp: 100, echo: 290, stack: 280, thump: 135 };
 export const skinFilter = (id: string): string => `url(#skin-${SKIN_TURN[id] ?? 135})`;
 if (typeof document !== "undefined") {
   // 채널 차이 → 불투명도: 크림색 몸(차이 0.37 이하)은 0, 진한 색은 1
@@ -207,6 +208,7 @@ const ICON_PLACEHOLDER: Record<string, string> = {
   star_dust: "boon", swap_hand: "boon",
   twinkle_quilt: "own", twinkle_lamp: "own", twinkle_moon: "own",
   prank_shoes: "own", prank_bag: "own", prank_grin: "own",
+  bubble_armor: "thick_fleece", thump_padding: "own", thump_heart: "own", thump_courage: "own",
 };
 /**
  * 아이콘 하나 (장식이라 글자가 없고 화면 읽기 프로그램에는 숨긴다). 크기는 CSS의 --ico로 정한다.
