@@ -10,7 +10,7 @@
   ],
   "grayRatio": 0.1,
   "maxAlive": 188,
-  "enemyHpMul": 1.59,
+  "enemyHpMul": 1.83,
   "contactMul": 2.58,
   "spawn": [
     {
@@ -92,7 +92,7 @@
   "mix": {
     "spiky": 0.12,
     "runner": 0.14,
-    "twin": 0.18
+    "twin": 0.234
   },
   "fog": true,
   "streams": [
@@ -103,6 +103,6 @@
   ],
   "note": "쌍둥이 방울: 터지면 아기 둘로 갈라진다",
   "events": [
-    {"at": 65, "enemy": "twin", "pairs": 6, "name": "쌍둥이 소풍", "sub": "안개 속에서 쌍둥이가 몰려온다"}
+    {"at": 65, "enemy": "twin", "pairs": 9, "name": "쌍둥이 소풍", "sub": "안개 속에서 쌍둥이가 몰려온다"}
   ]
 }

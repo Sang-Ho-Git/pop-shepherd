@@ -10,7 +10,7 @@
   ],
   "grayRatio": 0.1,
   "maxAlive": 188,
-  "enemyHpMul": 2.01,
+  "enemyHpMul": 2.31,
   "contactMul": 3.18,
   "spawn": [
     {
@@ -96,8 +96,8 @@
   "mix": {
     "spiky": 0.16,
     "runner": 0.16,
-    "umbrella": 0.03,
-    "twin": 0.05
+    "umbrella": 0.039,
+    "twin": 0.065
   },
   "fog": true,
   "rocks": [
