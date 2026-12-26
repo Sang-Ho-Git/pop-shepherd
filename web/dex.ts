@@ -113,8 +113,8 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
       ...(open
         ? [
             ui.el("span", "", `${r?.runs ?? 0}판 · 최고 ${r?.bestStage ?? 0}스테이지`),
-            ...(r?.endlessBest ? [ui.el("span", "", `끝없는 밤 ${r.endlessBest}스테이지`)] : []),
-            ...(r?.prankBest ? [ui.el("span", "", `장난 ${r.prankBest}개 켜고 완주`)] : []),
+            // 끝없는 밤과 장난 기록은 한 줄에 (카드가 길어지지 않게)
+            ...(r?.endlessBest || r?.prankBest ? [ui.el("span", "", [...(r.endlessBest ? [`끝없는 밤 ${r.endlessBest}스테이지`] : []), ...(r.prankBest ? [`장난 ${r.prankBest}개 완주`] : [])].join(" · "))] : []),
             ui.el("span", "", `${mark((r?.wins ?? 0) > 0, `완주 ${r?.wins ?? 0}`)}  ${mark(save.feats.hardWinners.includes(id), "하드 완주")}`),
             ui.starRow(got),
             ...(next ? [ui.el("span", "marks", `다음 별 · ${next.text}${next.goal !== undefined ? ` ${next.value}/${next.goal}` : ""}`)] : []),
@@ -213,6 +213,7 @@ function recordCards(ui: DexUi, save: SaveData): HTMLElement[] {
     ["최고 스테이지", n(save.bestStage)],
     ["하드 완주", n(save.hardWins)],
     ["끝없는 밤 최고", n(save.endlessBest)],
+    ["오늘의 도전 한 날", n(save.daily.days)],
     ["플레이 시간", playTime(d.playSeconds)],
     ["터뜨린 방울", n(save.totals.poppedEnemies)],
     ["한 판 최다 팝", n(save.bests.poppedEnemies)],

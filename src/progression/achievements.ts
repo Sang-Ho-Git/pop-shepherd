@@ -142,6 +142,11 @@ ACHIEVEMENTS.push(
   { id: "PRANK_ALL", name: "장난의 달인", desc: "오늘의 장난을 모두 켜고 완주한다", met: (s) => prankBest(s) >= PRANK_IDS.length },
 );
 
+ACHIEVEMENTS.push(
+  { id: "DAILY_FIRST", name: "오늘도 팡", desc: "오늘의 도전을 한 번 끝낸다", met: (s) => s.daily.days >= 1 },
+  { id: "DAILY_7", name: "일곱 번의 오늘", desc: "서로 다른 날 7번 오늘의 도전을 끝낸다", met: (s) => s.daily.days >= 7 },
+);
+
 /** 이 세이브의 기록이 채우는 업적 id */
 export function earned(save: SaveData): string[] {
   return ACHIEVEMENTS.filter((a) => a.met(save)).map((a) => a.id);

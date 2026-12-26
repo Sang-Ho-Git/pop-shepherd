@@ -39,6 +39,7 @@ function recordPop(g: Game, size: number, depth: number): void {
   if (depth === 0) s.rootPops++;
   s.poppedEnemies += size;
   s.maxChain = Math.max(s.maxChain, depth + 1);
+  if (depth + 1 === RULES.record.longChain) s.longChains++;
   s.stallTimer = 0;
 }
 
@@ -104,6 +105,7 @@ export function popCluster(g: Game, indices: number[], trigger: Enemy, color: Ma
   g.stats.xp += xp;
   dropGold(g, cx, cy, n * SHOP.goldPerPop * (1 + g.player.stats.gold_find) * bonus * mul * stageXpMul(g), n);
   recordPop(g, n, depth);
+  if (n >= RULES.record.bigPop) g.stats.bigPops++;
   g.stats.popsBy[by] = (g.stats.popsBy[by] ?? 0) + n;
   g.events.push({ type: "pop", ids, size: n, color, chainDepth: depth, xp, cushion, cushions, x: cx, y: cy, by });
 

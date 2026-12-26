@@ -12,6 +12,7 @@ import { CAMPAIGN, character, ENEMIES, stage, weapon } from "../data/index.ts";
 import { recomputeStats } from "../progression/passives.ts";
 import { makeWeapon } from "../weapons/weapons.ts";
 import { hardStage } from "../progression/hard.ts";
+import { stageExtras } from "../progression/unlocks.ts";
 import { rollIncident } from "../combat/incidents.ts";
 import { endlessCoins, endlessStage } from "../progression/endless.ts";
 import { botInput } from "./bot.ts";
@@ -58,6 +59,8 @@ export interface StageResult {
   /** 쿠션을 거쳐 터뜨린 팝 수, 그중 3쿠션 이상 (색 공 규칙에서만 센다) */
   cushionPops: number;
   threeCushions: number;
+  /** 해금 과제용 기록 (unlocks.ts stageExtras) */
+  extras: ReturnType<typeof stageExtras>;
   /** 스테이지가 끝났을 때 골드, 이 스테이지에서 번 골드 */
   gold: number;
   goldEarned: number;
@@ -106,6 +109,11 @@ export interface CampaignReport {
   cushionPops: number;
   threeCushions: number;
   maxChain: number;
+  bombPops: number;
+  bigPops: number;
+  longChains: number;
+  cherries: number;
+  cleanStages: number;
 }
 
 export interface CampaignOptions {
@@ -115,6 +123,8 @@ export interface CampaignOptions {
   hard?: boolean;
   /** 오늘의 장난 */
   pranks?: PrankId[];
+  /** 이미 적용한 영구 강화 (오늘의 도전의 표준 상태). meta 대신 쓴다 */
+  applied?: { character: CharacterDef; specials: MetaSpecials };
   /** 영구 강화 (기본: 없음) */
   meta?: MetaProfile;
   /** 정비 상점을 쓰는지 (기본 true) */
@@ -223,7 +233,7 @@ export function carryOf(g: Game): Carry {
 export function runCampaign(seed: number, characterId: string, stages: string[] = CAMPAIGN, opts: CampaignOptions = {}): CampaignReport {
   const out: StageResult[] = [];
   let carry: Carry | null = null;
-  const meta = opts.meta ? applyMeta(character(characterId), opts.meta) : null;
+  const meta = opts.applied ?? (opts.meta ? applyMeta(character(characterId), opts.meta) : null);
   const list = opts.endless ? Array.from({ length: opts.maxStage ?? 60 }, (_, i) => `stage${String(i + 1).padStart(2, "0")}`) : stages;
   for (const [i, id] of list.entries()) {
     const g = startStage(seed * 100 + i, characterId, id, carry, meta, false, opts.ballMode ?? false, { lockedWeapons: opts.lockedWeapons, hard: opts.hard, endless: opts.endless ? { seed } : undefined, pranks: opts.pranks });
@@ -262,6 +272,7 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
       popped: s.poppedEnemies,
       cushionPops: s.cushionPops,
       threeCushions: s.threeCushions,
+      extras: stageExtras(s, g.phase === "cleared"),
       gold: g.player.gold,
       goldEarned: g.player.gold - goldStart,
       bought: [],
@@ -317,6 +328,11 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
     poppedEnemies,
     cushionPops: out.reduce((a, r) => a + r.cushionPops, 0),
     threeCushions: out.reduce((a, r) => a + r.threeCushions, 0),
+    bombPops: out.reduce((a, r) => a + r.extras.bombPops, 0),
+    bigPops: out.reduce((a, r) => a + r.extras.bigPops, 0),
+    longChains: out.reduce((a, r) => a + r.extras.longChains, 0),
+    cherries: out.reduce((a, r) => a + r.extras.cherries, 0),
+    cleanStages: out.reduce((a, r) => a + r.extras.cleanStages, 0),
     maxChain: out.reduce((a, r) => Math.max(a, r.maxChain), 0),
   };
 }

@@ -4,6 +4,8 @@
  * 값을 바꾸면 문서도 함께 고친다.
  */
 export const RULES = {
+  /** 판 기록(해금 과제)의 기준: 한 번에 이 수 이상이면 큰 팝, 연쇄가 이 단계까지 이어지면 긴 연쇄 */
+  record: { bigPop: 8, longChain: 8 },
   /** 5.3 고정 틱: 초당 60틱. 렌더링 속도와 무관하게 시뮬레이션은 이 간격으로만 진행한다. */
   tickHz: 60,
 
@@ -298,12 +300,12 @@ export const RULES = {
   pranks: {
     maxBonus: 1,
     list: {
-      swift: { bonus: 0.3, speedMul: 1.3 },
+      swift: { bonus: 0.2, speedMul: 1.15 },
       prickly: { bonus: 0.4, contactMul: 1.5 },
-      echo: { bonus: 0.2, shockMul: 0.65 },
-      dry: { bonus: 0.2 },
-      pockets: { bonus: 0.2, slots: 3 },
-      bigshot: { bonus: 0.15, hpMul: 2 },
+      echo: { bonus: 0.25, shockMul: 0.65 },
+      dry: { bonus: 0.15 },
+      pockets: { bonus: 0.1, slots: 3 },
+      bigshot: { bonus: 0.1, hpMul: 2 },
     },
   },
   dare: { tough: { hpMul: 1.3 }, spicy: { contactMul: 1.3 }, spicyGold: 80, fromStage: 3 },
