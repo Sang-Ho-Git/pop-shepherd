@@ -88,6 +88,8 @@ describe("월식", () => {
     hit();
     expect(e.hp).toBeCloseTo(e.maxHp * 0.66);
     for (let t = 0; t < 60 * 14; t++) tickBosses(g);
+    // 끝나는 순간을 한 번만 알린다 (화면·소리)
+    expect(g.events.filter((x) => x.type === "eclipse-end")).toHaveLength(1);
     hit();
     expect(e.hp).toBeCloseTo(e.maxHp * 0.33);
     tickBosses(g);

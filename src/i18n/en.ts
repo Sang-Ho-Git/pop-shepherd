@@ -823,6 +823,8 @@ export const EN: Record<string, string> = {
   "한 판 최고 레벨": "Highest level",
   "도감 · 수집률 {0}%": "Collection · {0}%",
   "강해지는 게 먼저: 영구 강화를 {0}번 찍으면 살 수 있다 (지금 {1}번)": "Power first: buy {0} permanent upgrades to unlock these (you have {1})",
+  "월식 끝": "Eclipse over",
+  "다시 때릴 수 있다": "You can hit it again",
   "{0} 코인 · 잠김": "{0} coins · locked",
   "· 수집률은 앞의 네 탭과 꾸미기 장식을 합친 비율": " · completion covers the first four tabs and decorations",
   "{0} · 수집률은 앞의 네 탭과 꾸미기 장식을 합친 비율": "{0} · completion covers the first four tabs and decorations",
