@@ -969,7 +969,7 @@ export const EN: Record<string, string> = {
   "색 폭탄 누적 250번 터뜨리기": "Pop 250 color bombs in total",
   "한 번에 8마리 이상 터뜨리기 2200번": "Pop 8+ bubbles at once 2,200 times",
   "한 번도 안 맞고 스테이지 40번 넘기기": "Clear 40 stages without being hit",
-  "연쇄 ×8까지 잇기 330번": "Reach a ×8 chain 330 times",
+  "연쇄 ×8까지 잇기 280번": "Reach a ×8 chain 280 times",
   "서로 다른 캐릭터 8명으로 완주": "Win with 8 different characters",
 
   /* ── 다음 목표 ── */
