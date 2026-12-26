@@ -734,7 +734,7 @@ export const EN: Record<string, string> = {
   없음: "None",
   "장난 {0}개 · 코인 ×{1}": "Mischief {0} · coins ×{1}",
   "장난 {0}개 ·": "Mischief {0} · ",
-  "장난 {0}개 켜고 완주": "Won with {0} mischief",
+  "장난 {0}개 완주": "Mischief win: {0}",
   장난꾸러기: "Little Rascal",
   "오늘의 장난을 {0}개 이상 켜고 완주한다": "Win with {0} or more mischief rules",
   "장난의 달인": "Master of Mischief",
