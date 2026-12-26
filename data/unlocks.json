@@ -1,6 +1,6 @@
 {
   "_note": "캐릭터 해금 (src/progression/unlocks.ts). start는 처음부터 열림, 나머지는 any 중 하나를 채우면 열린다. kind best = 한 판 최고, total = 모든 판 누적. 근거와 측정: docs/2026-11-24-해금.md, 11/24 기본 난이도 재조정은 docs/2026-11-24-영구강화.md (첫 판에 스테이지 11~15까지 가는 일이 많아 '스테이지 N 클리어'는 알록(pale)에 너무 일찍 열림)",
-  "_noteFlow": "12/26 해금 흐름 재조정 (tools/unlock-flow.ts, 봇 8시드 중앙값 판): 뽀글 1 · 통통 6 · 꽁꽁 10 · 알록 15 · 펑펑 18 · 살랑 24 · 파직 33 · 빙글 40 · 새록 42. docs/2026-12-26-주말-작업.md",
+  "_noteFlow": "12/26 해금 흐름: 조건을 캐릭터 성격과 이어지는 과제로 (tools/unlock-flow.ts, docs/2026-12-26-주말-작업.md)",
   "start": [
     "olly"
   ],
@@ -13,72 +13,96 @@
           "n": 5
         }
       ],
-      "text": "아무 캐릭터로 스테이지 5(첫 보스) 클리어"
+      "text": "아무 캐릭터로 스테이지 5(첫 보스) 클리어",
+      "at": 1
     },
     "cue": {
       "any": [
         {
           "kind": "total",
           "stat": "cushionPops",
-          "n": 180
-        },
-        {
-          "kind": "total",
-          "stat": "threeCushions",
-          "n": 20
-        },
-        {
-          "kind": "total",
-          "stat": "runs",
-          "n": 6
+          "n": 150
         }
       ],
-      "text": "쿠션 팝 누적 180번 또는 3쿠션 팝 누적 20번 (또는 6판 하기)"
+      "text": "쿠션 팝 누적 150번",
+      "at": 6
     },
     "frost": {
       "any": [
-        { "kind": "total", "stat": "wins", "n": 5 },
-        { "kind": "total", "stat": "runs", "n": 10 }
+        {
+          "kind": "total",
+          "stat": "elites",
+          "n": 160
+        }
       ],
-      "text": "모두 5번 완주 (또는 10판 하기)"
+      "text": "엘리트 방울 누적 160마리 쓰러뜨리기",
+      "at": 10
     },
     "pale": {
       "any": [
-        { "kind": "total", "stat": "poppedEnemies", "n": 90000 }
+        {
+          "kind": "total",
+          "stat": "bombPops",
+          "n": 250
+        }
       ],
-      "text": "방울 누적 90000마리 터뜨리기"
+      "text": "색 폭탄 누적 250번 터뜨리기",
+      "at": 15
     },
     "boomer": {
       "any": [
-        { "kind": "total", "stat": "elites", "n": 300 },
-        { "kind": "total", "stat": "runs", "n": 24 }
+        {
+          "kind": "total",
+          "stat": "bigPops",
+          "n": 2200
+        }
       ],
-      "text": "엘리트 누적 300마리 쓰러뜨리기 (또는 24판 하기)"
+      "text": "한 번에 8마리 이상 터뜨리기 2200번",
+      "at": 18
     },
     "breeze": {
       "any": [
-        { "kind": "total", "stat": "wins", "n": 12 },
-        { "kind": "total", "stat": "runs", "n": 30 }
+        {
+          "kind": "total",
+          "stat": "cleanStages",
+          "n": 40
+        }
       ],
-      "text": "모두 12번 완주 (또는 30판 하기)"
+      "text": "한 번도 안 맞고 스테이지 40번 넘기기",
+      "at": 23
     },
     "spark": {
       "any": [
-        { "kind": "total", "stat": "evolutions", "n": 100 }
+        {
+          "kind": "total",
+          "stat": "longChains",
+          "n": 330
+        }
       ],
-      "text": "무기 진화 누적 100번"
+      "text": "연쇄 ×8까지 잇기 330번",
+      "at": 32
     },
     "sprout": {
       "any": [
-        { "kind": "total", "stat": "reached", "n": 480 }
+        {
+          "kind": "total",
+          "stat": "winChars",
+          "n": 8
+        }
       ],
-      "text": "스테이지 누적 480개 넘기기"
+      "text": "서로 다른 캐릭터 8명으로 완주",
+      "at": 35
     },
     "yoyo": {
       "any": [
-        { "kind": "total", "stat": "hardWins", "n": 2 }
+        {
+          "kind": "total",
+          "stat": "hardWins",
+          "n": 2
+        }
       ],
-      "text": "하드 모드로 두 번 완주"
+      "text": "하드 모드로 두 번 완주",
+      "at": 40
     }
   },
   "weapons": {

@@ -958,6 +958,24 @@ export const EN: Record<string, string> = {
   "무지개 소풍": "Rainbow parade",
   "어느 색과도 이어지는 방울이 지나간다": "Bubbles that match any color drift by",
 
+  "터뜨린 색 폭탄": "Color bombs popped",
+  "큰 팝": "Big pops",
+  "긴 연쇄": "Long chains",
+  "주운 체리": "Cherries picked up",
+  "안 맞고 넘긴 스테이지": "Stages cleared unhit",
+
+  "쿠션 팝 누적 150번": "150 bank pops in total",
+  "엘리트 방울 누적 160마리 쓰러뜨리기": "Defeat 160 elite bubbles in total",
+  "색 폭탄 누적 250번 터뜨리기": "Pop 250 color bombs in total",
+  "한 번에 8마리 이상 터뜨리기 2200번": "Pop 8+ bubbles at once 2,200 times",
+  "한 번도 안 맞고 스테이지 40번 넘기기": "Clear 40 stages without being hit",
+  "연쇄 ×8까지 잇기 330번": "Reach a ×8 chain 330 times",
+  "서로 다른 캐릭터 8명으로 완주": "Win with 8 different characters",
+
+  /* ── 다음 목표 ── */
+  "다음 목표 · {0} 열기: {1}": "Next goal · Unlock {0}: {1}",
+  "다음 목표 · {0} 별: {1}": "Next goal · {0} star: {1}",
+
   /* ── 솜씨 별 ── */
   "하드 모드 완주": "Win in Hard mode",
   "시작 무기를 두 갈래 모두 진화": "Evolve your starting weapon down both paths",

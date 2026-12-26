@@ -17,6 +17,8 @@ import { runCampaign } from "../src/sim/campaign.ts";
 import type { CampaignReport } from "../src/sim/campaign.ts";
 
 const HARD_EVERY = 4;
+/** 환경 변수 SAVES=폴더 를 주면 이 판들이 끝난 뒤의 세이브를 남긴다 (화면 점검용) */
+const SNAPSHOTS = [5, 15, 30, 45];
 
 export interface FlowRow {
   run: number;
@@ -68,6 +70,11 @@ export function flow(seed: number, maxRuns: number): FlowRow[] {
       stats: {
         pops: save.totals.poppedEnemies,
         cushion: save.totals.cushionPops,
+        bombs: save.totals.bombPops,
+        big: save.totals.bigPops,
+        long: save.totals.longChains,
+        cherry: save.totals.cherries,
+        clean: save.totals.cleanStages,
         three: save.totals.threeCushions,
         chain: save.bests.maxChain,
         wins: save.wins,
@@ -79,7 +86,9 @@ export function flow(seed: number, maxRuns: number): FlowRow[] {
         reached: save.totals.reached,
       },
     });
-    if (all.every((c) => save.unlocked.includes(c))) break;
+    if (process.env.SAVES && SNAPSHOTS.includes(run)) writeFileSync(`${process.env.SAVES}/s${seed}-r${run}.json`, JSON.stringify(save));
+    // 세이브를 뽑을 때는 마지막 시점까지 이어 간다
+    if (all.every((c) => save.unlocked.includes(c)) && (!process.env.SAVES || run >= Math.max(...SNAPSHOTS))) break;
   }
   return rows;
 }

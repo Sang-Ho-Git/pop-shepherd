@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CHARACTERS, META, WEAPONS } from "../src/data/index.ts";
 import { ACHIEVEMENTS, earned, grant, THRESHOLD, withLive } from "../src/progression/achievements.ts";
 import { nodesFor } from "../src/progression/meta.ts";
+import { emptyRunStats } from "../src/progression/unlocks.ts";
 import { newSave, parseSave, recordRun, serializeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 
@@ -17,7 +18,7 @@ const unlocked = (id: string): SaveData => ({ ...base, unlocked: ["olly", id] })
 /** 캐릭터마다 별 n개를 채운 세이브 (완주 → 하드 → 끝없는 밤 → 두 갈래 → 캐릭터 과제 차례) */
 const mastered = (ids: string[], n: number): SaveData => ({
   ...base,
-  characters: Object.fromEntries(ids.map((c) => [c, { runs: 1, wins: n >= 1 ? 1 : 0, bestStage: 15, endlessBest: n >= 3 ? 20 : 0, bests: n >= 5 ? { poppedEnemies: 99999, cushionPops: 999, threeCushions: 999, maxChain: 99 } : undefined }])),
+  characters: Object.fromEntries(ids.map((c) => [c, { runs: 1, wins: n >= 1 ? 1 : 0, bestStage: 15, endlessBest: n >= 3 ? 20 : 0, bests: n >= 5 ? { ...emptyRunStats(), poppedEnemies: 99999, cushionPops: 999, threeCushions: 999, maxChain: 99 } : undefined }])),
   feats: { ...base.feats, hardWinners: n >= 2 ? ids : [], evoBranches: n >= 4 ? ids.flatMap((c) => ["A", "B"].map((b) => `${CHARACTERS[c]!.startWeapon}:${b}`)) : [] },
 });
 /** 업적마다 [채운 세이브, 한 끗 모자란 세이브] */
