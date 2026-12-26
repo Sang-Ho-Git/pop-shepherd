@@ -22,7 +22,7 @@ import type { CampaignReport } from "../src/sim/campaign.ts";
 const HARD_EVERY = 4;
 const NEW_MODE_EVERY = 8;
 /** 봇이 켜 보는 장난 (견딜 만한 셋) */
-const BOT_PRANKS: PrankId[] = ["dry", "echo", "swift"];
+const BOT_PRANKS: PrankId[] = ["dry", "bare", "swift"];
 /** 환경 변수 SAVES=폴더 를 주면 이 판들이 끝난 뒤의 세이브를 남긴다 (화면 점검용) */
 const SNAPSHOTS = [5, 15, 30, 45];
 
