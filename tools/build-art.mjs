@@ -1421,9 +1421,9 @@ function iconsSvg() {
 
 /** [이름, 원화, 저장 너비, 저장 높이, 품질, 저장할 폴더(없으면 web/art: 게임에 들어가는 그림)] */
 const ASSETS = [
-  ["floor1", floorSvg(FLOORS[0]), 1920, 1080, 0.82],
-  ["floor2", floorSvg(FLOORS[1]), 1920, 1080, 0.82],
-  ["floor3", floorSvg(FLOORS[2]), 1920, 1080, 0.82],
+  ["floor1", floorSvg(FLOORS[0]), 1440, 810, 0.78],
+  ["floor2", floorSvg(FLOORS[1]), 1440, 810, 0.78],
+  ["floor3", floorSvg(FLOORS[2]), 1440, 810, 0.78],
   ["floor4", floorSvg(FLOORS[3]), 1440, 810, 0.76],
   ["menu", menuSvg(), 1920, 1080, 0.75],
   ["block", blockSvg(), 300, 300, 0.9],
@@ -1439,7 +1439,7 @@ const ASSETS = [
   ["ice", iceSvg(), 128, 128, 0.88],
   ...Object.keys(HEROES).flatMap((id) => [
     [`hero-${id}`, heroSvg(id), 176, 176, 0.9],
-    [`portrait-${id}`, portraitSvg(id), 360, 270, 0.86],
+    [`portrait-${id}`, portraitSvg(id), 360, 270, 0.8],
   ]),
   ...["wool_giant", "moon_bubble", "rainbow_shepherd"].map((id) => [`boss-${id}`, foeSvg(id, 288, 80), 288, 288, 0.9]),
   ...["chief_jelly", "chameleon", "armored"].map((id) => [`elite-${id}`, foeSvg(id, 180, 50), 180, 180, 0.9]),
