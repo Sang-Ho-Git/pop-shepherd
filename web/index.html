@@ -176,6 +176,14 @@
   .btn.night::before { content: ""; display: inline-block; width: 0.85em; height: 0.85em; margin-right: 0.4em; vertical-align: -0.08em; border-radius: 50%; box-shadow: inset 0.26em -0.1em 0 0 #ffd43b; transform: rotate(-20deg); }
   .daily-pic { width: 160px; height: 120px; object-fit: cover; border-radius: 16px; border: 3px solid var(--ink); }
   .daily-past { margin: 0; }
+  /* 오늘의 도전: 달력 아이콘(단추, 날짜 줄), 덤과 장난은 아이콘 달린 알약 */
+  .btn.daily, .panel.daily .eyebrow { --cal: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cg stroke=%22%23170f3a%22 stroke-width=%222.6%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Crect x=%223%22 y=%226%22 width=%2226%22 height=%2223%22 rx=%225%22 fill=%22%23fff6e0%22/%3E%3Cpath d=%22M3 13V11a5 5 0 0 1 5-5h16a5 5 0 0 1 5 5v2z%22 fill=%22%23ff5470%22/%3E%3Cpath d=%22M10 3v5M22 3v5%22/%3E%3Ccircle cx=%2216%22 cy=%2221%22 r=%224.6%22 fill=%22%23ffd43b%22/%3E%3C/g%3E%3C/svg%3E"); }
+  .btn.daily { background: linear-gradient(180deg, #3f8fe0 0%, #2a4fb0 100%); }
+  .btn.daily::before, .panel.daily .eyebrow::before { content: ""; display: inline-block; width: 1.2em; height: 1.2em; margin: -0.2em 0.4em -0.25em 0; background: var(--cal) center / contain no-repeat; }
+  .panel.daily .daily-pic { border-color: #ffd43b; box-shadow: 0 0 0 3px var(--ink), 0 0 22px rgba(255,212,59,0.45); }
+  .panel.daily .lede { box-sizing: border-box; padding: 5px 16px 5px 10px; font-size: 16px; line-height: 1.45; color: var(--cream); border: 2px solid #ff86c8; border-radius: 18px; background: linear-gradient(180deg, #6a3a8c 0%, #45246c 100%); }
+  .panel.daily .daily-pic + .lede { border-color: #ffd43b; background: linear-gradient(180deg, #2f7a8c 0%, #1f4a78 100%); }
+  .panel.daily .lede::before { content: ""; display: inline-block; width: 24px; height: 24px; margin: -4px 7px -7px 0; background-size: 800% 1100%; background-repeat: no-repeat; }
   .title-modes { flex-wrap: wrap; }
   .btn.start { font-size: 30px; padding: 16px 72px; min-width: 260px; }
   .title-modes .btn { min-width: 180px; }

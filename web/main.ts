@@ -1106,7 +1106,7 @@ function renderTitle(): void {
               renderTitle();
             }, "btn ghost")
           : locked("하드 모드"),
-        isDailyUnlocked(save) ? button("오늘의 도전", renderDaily, "btn ghost") : locked("오늘의 도전"),
+        isDailyUnlocked(save) ? button("오늘의 도전", renderDaily, "btn ghost daily") : locked("오늘의 도전"),
       ], "row title-modes"),
       ...(note ? [el("p", "small", note)] : []),
       row([
