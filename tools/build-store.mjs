@@ -7,8 +7,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { INK, arc, bake, blur, bubbleFig, castKit, foe, GRAIN, hero, HEROES, HERO_MOOD, ICON_ORDER, iconsSvg, lin, lineup, mix, moonArt, moonDefs, n1, polar, poly, rad, rng, roundPoly, sceneDefs, sceneKit, spark, starPts, svg } from "./build-art.mjs";
 
+import { LATIN } from "./logo-latin.mjs";
+
 const { chromium } = createRequire(import.meta.url)("playwright");
-const OUT = "assets/store";
+/** --en: 영어 제목(임시 "Pop Club")이 들어간 로고·캡슐만 assets/store/en/에 따로 굽는다 */
+const EN = process.argv.includes("--en");
+const OUT = EN ? "assets/store/en" : "assets/store";
 
 /* ───────────── 로고 ─────────────
  * 글자 모양은 게임 제목과 같은 Jua(SIL OFL 1.1, web/fonts.css에 들어 있는 것)의 윤곽선이다. 글자마다 가운데가 (0, 0), 높이 약 160.
@@ -20,15 +24,41 @@ const GLYPH = {
 };
 /** 로고 (가운데 0, 0). 폭 약 640, 높이 약 270. deco=false면 작은 장식을 뺀다 (아주 작은 캡슐용) */
 const LOGO = { w: 640, h: 272 };
+/** 영어 로고의 글자 배치: 낱말 사이를 띄우고 색 셋을 돌려 칠한다. 폭은 한글 로고(약 560)에 맞춘다 */
+function latinLetters() {
+  const colors = [
+    { c: ["#ffd6ee", "#ff7ac3", "#e2409a"], side: "#8a1c66" },
+    { c: ["#fffbd0", "#ffe14d", "#ffab1f"], side: "#a85208" },
+    { c: ["#dcfaff", "#7ee8ff", "#35a4e8"], side: "#1a4f9c" },
+  ];
+  const word = "Pop Club";
+  const gap = 12;
+  const space = 46;
+  const widths = [...word].map((ch) => (ch === " " ? space : LATIN[ch].w + gap));
+  const total = widths.reduce((a, b) => a + b, 0);
+  const k = 600 / total;
+  let at = -total / 2;
+  let n = 0;
+  return [...word].flatMap((ch, i) => {
+    const x = (at + widths[i] / 2) * k;
+    at += widths[i];
+    if (ch === " ") return [];
+    const col = colors[n % 3];
+    const rot = n % 2 ? 4 : -5;
+    n++;
+    return [{ g: `en${i}`, d: LATIN[ch].d, x, y: n % 2 ? 4 : -2, rot, k: k * 1.04, ...col }];
+  });
+}
 function logoArt(deco = true) {
-  const L = [
+  const hangul = [
     { g: "pang", x: -196, y: 4, rot: -7, k: 1.16, c: ["#ffd6ee", "#ff7ac3", "#e2409a"], side: "#8a1c66" },
     { g: "keul", x: 0, y: -2, rot: 4, k: 1.16, c: ["#fffbd0", "#ffe14d", "#ffab1f"], side: "#a85208" },
     { g: "reop", x: 192, y: 4, rot: -4, k: 1.16, c: ["#dcfaff", "#7ee8ff", "#35a4e8"], side: "#1a4f9c" },
   ];
-  const put = (l, dy, attrs) => `<g transform="translate(${l.x} ${l.y + dy}) rotate(${l.rot}) scale(${l.k})"><path d="${GLYPH[l.g]}" stroke-linejoin="round" ${attrs}/></g>`;
+  const L = EN ? latinLetters() : hangul.map((l) => ({ ...l, d: GLYPH[l.g] }));
+  const put = (l, dy, attrs) => `<g transform="translate(${l.x} ${l.y + dy}) rotate(${l.rot}) scale(${l.k})"><path d="${l.d}" stroke-linejoin="round" ${attrs}/></g>`;
   let s = "<defs>";
-  for (const l of L) s += lin(`lg-${l.g}`, [[0, l.c[0]], [0.42, l.c[1]], [1, l.c[2]]]) + `<clipPath id="lc-${l.g}"><path d="${GLYPH[l.g]}"/></clipPath>`;
+  for (const l of L) s += lin(`lg-${l.g}`, [[0, l.c[0]], [0.42, l.c[1]], [1, l.c[2]]]) + `<clipPath id="lc-${l.g}"><path d="${l.d}"/></clipPath>`;
   s += "</defs>";
   // 바깥 남색 덩어리 → 옆면(색이 있는 입체) → 남색 테 → 글자
   s += L.map((l) => put(l, 15, `fill="${INK}" stroke="${INK}" stroke-width="40"`)).join("") + L.map((l) => put(l, 0, `fill="${INK}" stroke="${INK}" stroke-width="40"`)).join("");
@@ -277,10 +307,13 @@ const jobs = [
     [`achievements/${id}_locked.png`, src, 256, 256, "grayscale(1) brightness(0.5) contrast(0.85)"],
   ]),
 ];
-const only = process.argv.slice(2);
+const only = process.argv.slice(2).filter((a) => a !== "--en");
+/** 영어판은 글자가 들어가는 것만 (대표 그림·배경·아이콘은 같은 그림을 쓴다) */
+const TEXTED = /^(logo|library_logo|library_capsule|library_header|capsule_)/;
 const browser = await chromium.launch();
 const page = await browser.newPage();
 for (const [name, src, w, h, filter] of jobs) {
+  if (EN && !TEXTED.test(name)) continue;
   if (only.length && !only.some((o) => name.startsWith(o))) continue;
   const png = name.endsWith(".png");
   const buf = await bake(page, src, w, h, 0.93, png ? "image/png" : "image/jpeg", filter);
