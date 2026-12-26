@@ -48,3 +48,5 @@
 | `ENDLESS_25` | 새벽이 올 때까지 | 끝없는 밤에서 25스테이지를 넘긴다 | `endlessBest ≥ 25` | `ENDLESS_25.png`, `ENDLESS_25_locked.png` | 언덕 위로 뜨는 웃는 해 |
 | `PRANK_3` | 장난꾸러기 | 오늘의 장난을 3개 이상 켜고 완주한다 | `characters[*].prankBest ≥ 3` | `PRANK_3.png`, `PRANK_3_locked.png` | (있음) 웃는 가면 |
 | `PRANK_ALL` | 장난의 달인 | 오늘의 장난을 모두 켜고 완주한다 | `prankBest` = 장난 수(6) | `PRANK_ALL.png`, `PRANK_ALL_locked.png` | (있음) 광대 모자를 쓴 방울 |
+| `DAILY_FIRST` | 오늘도 팡 | 오늘의 도전을 한 번 끝낸다 | `daily.days ≥ 1` (daily.ts `recordDaily`) | `DAILY_FIRST.png`, `DAILY_FIRST_locked.png` | (아직 없음) 해 뜬 달력 한 장 |
+| `DAILY_7` | 일곱 번의 오늘 | 서로 다른 날 7번 오늘의 도전을 끝낸다 | `daily.days ≥ 7` | `DAILY_7.png`, `DAILY_7_locked.png` | (아직 없음) 도장 일곱 개 |

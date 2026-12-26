@@ -11,7 +11,7 @@ describe("데스크톱판 설정", () => {
     expect(doc).toEqual(ids);
     for (const id of ids) expect(read("desktop/main.cjs")).toContain(`"${id}"`);
     // 모든 업적은 달성·미달성 아이콘 한 쌍이 있다 (그림이 아직 없는 새 업적은 빼고)
-    const pending = ["ENDLESS_20", "ENDLESS_25"];
+    const pending = ["ENDLESS_20", "ENDLESS_25", "DAILY_FIRST", "DAILY_7"];
     for (const id of ids.filter((x) => !pending.includes(x)))
       for (const f of [`${id}.png`, `${id}_locked.png`]) expect(existsSync(new URL(`../assets/store/achievements/${f}`, import.meta.url)), f).toBe(true);
   });
