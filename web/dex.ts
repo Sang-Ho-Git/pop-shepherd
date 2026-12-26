@@ -220,14 +220,17 @@ function playTime(s: number): string {
 function recordCards(ui: DexUi, save: SaveData): HTMLElement[] {
   const d = knownDex(save);
   const n = (v: number): string => v.toLocaleString("ko-KR");
-  const rows: [UiIcon, string, string][] = [
+  // 주간 도장은 세 가지를 저마다의 그림과 개수로
+  const stamps = ui.el("strong", "stamp-count");
+  (["bronze", "silver", "gold"] as const).forEach((k, i) => stamps.append(uiIcon(k), String(save.weekly.stamps[i] ?? 0)));
+  const rows: [UiIcon, string, string | HTMLElement][] = [
     ["flag", "판 수", n(save.runs)],
     ["trophy", "완주", n(save.wins)],
     ["level", "최고 스테이지", n(save.bestStage)],
     ["skull", "하드 완주", n(save.hardWins)],
     ["moon", "끝없는 밤 최고", n(save.endlessBest)],
     ["cal", "오늘의 도전 한 날", n(save.daily.days)],
-    ["trophy", "주간 도장 (동·은·금)", save.weekly.stamps.join(" · ")],
+    ["weekly", "주간 도장 (동·은·금)", stamps],
     ["deco", "꾸미기 장식", `${save.decor.owned.length} / ${DECOR.length}`],
     ["clock", "플레이 시간", playTime(d.playSeconds)],
     ["bubble", "터뜨린 방울", n(save.totals.poppedEnemies)],
@@ -238,7 +241,7 @@ function recordCards(ui: DexUi, save: SaveData): HTMLElement[] {
     ["skull", "쓰러뜨린 엘리트", n(save.feats.elites)],
     ["level", "한 판 최고 레벨", n(save.feats.level)],
   ];
-  const stats = rows.map(([i, k, v]) => card(ui, "stat", [uiIcon(i), ui.el("span", "", k), ui.el("strong", "", v)]));
+  const stats = rows.map(([i, k, v]) => card(ui, "stat", [uiIcon(i), ui.el("span", "", k), typeof v === "string" ? ui.el("strong", "", v) : v]));
   // 끝없는 밤: 캐릭터마다 가장 멀리 간 기록과 그때 든 무기 (멀리 간 차례)
   const nights = Object.entries(save.characters)
     .filter(([id, r]) => CHARACTERS[id] && (r.endlessBest ?? 0) > 0)
