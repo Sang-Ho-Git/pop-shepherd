@@ -590,6 +590,8 @@ export interface Stats {
   healed: number;
   poppedEnemies: number;
   killedEnemies: number;
+  /** 적 종류별로 쓰러뜨린 수 (도감) */
+  defeated: Record<string, number>;
   maxChain: number;
   xp: number;
   spawned: number;
