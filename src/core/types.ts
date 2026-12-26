@@ -309,6 +309,8 @@ export interface Player {
   stageBuff?: Partial<CharacterStats>;
   /** 이번 스테이지에 고른 반짝 카드 (같은 것이 다시 나오지 않게) */
   boons?: string[];
+  /** 고른 '바로 팡' 카드: 다음 틱에 일어난다 */
+  burst?: BurstId;
   /** 한계 돌파 카드를 고른 횟수 (능력치별, 스테이지를 넘어 이어진다) */
   surge: Partial<Record<SurgeStat, number>>;
   /** 남은 부활 횟수 (영구 강화 두 번째 기회) */
@@ -424,6 +426,8 @@ export interface StageDef {
 /** 한 판의 진행 상태: 진행 중 → 마무리 시간(소환 멈춤) → 클리어, 또는 사망으로 실패 */
 export type StagePhase = "play" | "wrapup" | "cleared" | "failed";
 
+export type BurstId = "paint" | "bombs" | "push";
+
 /** 레벨업 카드 */
 export type Card =
   | { kind: "weaponUp"; id: string; /** Lv3 → Lv4에서 고르는 갈래 */ branch?: string }
@@ -438,7 +442,9 @@ export type Card =
   /** 한계 돌파: 빌드가 꽉 찬 뒤 레벨업에서 나오는, 끝없이 쌓이는 작은 능력치 카드 */
   | { kind: "surge"; stat: SurgeStat }
   /** 반짝 카드: 이번 스테이지가 끝날 때까지만 크게 걸리는 효과 (한계 돌파와 함께 나온다) */
-  | { kind: "boon"; id: string };
+  | { kind: "boon"; id: string }
+  /** 빌드가 꽉 찬 뒤의 '바로 팡' 카드: 고르면 그 자리에서 한 번 일어난다 */
+  | { kind: "burst"; id: BurstId };
 
 export type SurgeStat = "knock_power" | "area" | "chain_radius" | "move_speed";
 
@@ -570,6 +576,7 @@ export type GameEvent =
   | { type: "shield-up"; id: number; need: number }
   | { type: "eclipse"; id: number }
   | { type: "eclipse-end"; id: number }
+  | { type: "burst"; id: BurstId; x: number; y: number; radius: number }
   | { type: "shield-chip"; id: number; left: number }
   | { type: "telegraph"; act: string; id: number }
   | { type: "hazard-hit"; act: string; damage: number }
