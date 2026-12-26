@@ -23,7 +23,7 @@ import type { Live } from "../src/progression/achievements.ts";
 import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, nextUnlock, statValue, UNLOCKS } from "../src/progression/unlocks.ts";
-import { emptyDex, knownDex, mergeDex, percent } from "../src/progression/dex.ts";
+import { dexHasNews, emptyDex, knownDex, markDexViewed, mergeDex, percent } from "../src/progression/dex.ts";
 import type { Dex } from "../src/progression/dex.ts";
 import { renderDex, stepDexTab } from "./dex.ts";
 import type { DexUi } from "./dex.ts";
@@ -589,7 +589,7 @@ function liveFeats(counted: boolean): Live {
 }
 
 /** 기록에 남는 판인가: 시험 판과 자동 플레이는 업적이 없다 */
-const counts = (): boolean => !!run && !run.dev && !auto;
+const counts = (): boolean => !!run && !run.dev && !botOnly();
 
 /** 업적을 확인한다. 새로 달성하면 저장하고 스팀에 알리고, 판 안에서는 한 줄로 알린다 */
 function checkAchievements(): void {
@@ -764,7 +764,7 @@ function finishRun(won: boolean): RunNews | null {
   let fresh: string[] = [];
   let achievedNow: string[] = [];
   let gift = 0;
-  let extras: { weapons: string[]; hard: boolean } = { weapons: [], hard: false };
+  let extras = { weapons: [] as string[], hard: false, endless: false };
   // 이번 판에 도감에 새로 들어간 것
   let found: string[] = [];
   // 이번 판에 깬 내 기록 (한 판 더 하고 싶게: 결과 화면에 무엇을 넘었는지 보여 준다)
@@ -780,7 +780,7 @@ function finishRun(won: boolean): RunNews | null {
       if (run.popped > (before.bests.poppedEnemies ?? 0)) records.push(`터뜨린 방울 ${before.bests.poppedEnemies ?? 0} → ${run.popped}`);
       if (run.threeCushions > (before.bests.threeCushions ?? 0)) records.push(`3쿠션 이상 ${before.bests.threeCushions ?? 0} → ${run.threeCushions}`);
     }
-    gift = auto ? 0 : firstRunGift(save, run.character, coins);
+    gift = botOnly() ? 0 : firstRunGift(save, run.character, coins);
     save = recordRun(save, {
       character: run.character,
       reached,
@@ -792,24 +792,24 @@ function finishRun(won: boolean): RunNews | null {
       maxChain: run.bestChain,
       hard: run.hard,
       endless,
-      firstGift: !auto,
-      ...(auto ? {} : { dex: run.dex }),
-      ...(auto ? {} : (({ elites, level, missions, noHit, boss, evolved }) => ({ elites, level, missions, noHit, boss, evolved }))(liveFeats(true))),
+      firstGift: !botOnly(),
+      ...(botOnly() ? {} : { dex: run.dex }),
+      ...(botOnly() ? {} : (({ elites, level, missions, noHit, boss, evolved }) => ({ elites, level, missions, noHit, boss, evolved }))(liveFeats(true))),
     });
-    const got = auto ? { save, fresh: [] } : grant(save);
+    const got = botOnly() ? { save, fresh: [] } : grant(save);
     save = got.save;
     achievedNow = got.fresh;
     writeSave(store, save);
     fresh = newlyUnlocked(before, save);
-    if (!auto) found = newlyFound(before, save);
+    if (!botOnly()) found = newlyFound(before, save);
     // 스팀 업적 (데스크톱판만). 완주·해금도 업적 목록(achievements.ts)에서 함께 판정한다
     if (desktop) for (const id of achievedNow) desktop.achieve(id);
     extras = newlyUnlockedExtras(before, save);
   }
   screen = "result";
   // 코인은 0에서 세어 올라간다 (결과 창이 멈춘 그림 같았다). 자동 판은 바로 최종 값.
-  const coinLine = el("p", "coins coins-count", run.dev ? "시험 판이라 기록과 코인에 넣지 않았다" : `코인 +${auto ? coins : 0}`);
-  if (!run.dev && !auto && coins > 0) {
+  const coinLine = el("p", "coins coins-count", run.dev ? "시험 판이라 기록과 코인에 넣지 않았다" : `코인 +${botOnly() ? coins : 0}`);
+  if (!run.dev && !botOnly() && coins > 0) {
     const t0 = performance.now();
     const span = Math.min(1400, 500 + coins * 4);
     const tick = (now: number): void => {
@@ -838,18 +838,20 @@ function finishRun(won: boolean): RunNews | null {
     ...(records.length > 0 ? [el("p", "unlock-new", `신기록! ${records.join(" · ")}`)] : []),
     ...(run.dev ? [] : [el("p", "small", nextUpgradeText(played))]),
     ...(run.dev ? [] : nextUnlockLine()),
-    ...fresh.map(unlockedCard),
+    // 여럿이 한꺼번에 열리면 옆으로 놓는다 (세로로 쌓여 단추가 화면 밖으로 밀렸다)
+    ...(fresh.length > 0 ? [row(fresh.map(unlockedCard), "row unlock-row")] : []),
     ...(desktop && achievedNow.length > 0 ? [el("p", "unlock-new", `업적 달성: ${achievedNow.map(achievementName).join(", ")}`)] : []),
     ...extras.weapons.map((id) => el("p", "unlock-new", `새 무기: ${weaponName(id)}`)),
     ...(extras.hard ? [el("p", "unlock-new", "HARD MODE 열림 · 제목 화면에서 켠다")] : []),
+    ...(extras.endless ? [el("p", "unlock-new", "끝없는 밤 열림 · 제목 화면에서 시작한다")] : []),
     resultButtons(played, hard, run.dev === true, fresh.length > 0, endless),
-  ], auto ? "panel" : `panel result-in${won ? " result-won" : ""}`);
-  if (!auto) {
+  ], botOnly() ? "panel" : `panel result-in${won ? " result-won" : ""}`);
+  if (!botOnly()) {
     if (won) sfx.win();
     else if (fresh.length > 0 || extras.weapons.length > 0 || extras.hard) sfx.unlock();
   }
   // 완주하면 패널 위로 색 방울이 솟는다 (결과 창이 멈춘 그림 같았다)
-  if (won && !auto) {
+  if (won && !botOnly()) {
     const panel = overlay.querySelector(".panel");
     const burst = el("div", "result-burst");
     const cols = ["#ff7ac3", "#ffe14d", "#7ee8ff", "#3ddc84", "#ff8f5a"];
@@ -865,7 +867,7 @@ function finishRun(won: boolean): RunNews | null {
     panel?.prepend(burst);
   }
   run = null;
-  return { gift, unlocked: fresh.map((id) => CHAR_NAME[id] ?? id), achieved: desktop ? achievedNow.map(achievementName) : [] };
+  return { gift, unlocked: fresh.map((id) => CHAR_NAME[id] ?? id), weapons: extras.weapons.map(weaponName), achieved: desktop ? achievedNow.map(achievementName) : [] };
 }
 
 /** 새로 열린 캐릭터: 초상이 튀어나오는 카드 (글 한 줄로만 지나가지 않게) */
@@ -923,12 +925,17 @@ const dexUi: DexUi = {
     const rule = UNLOCKS.characters[id];
     if (!rule) return "";
     const sorted = [...rule.any].sort((x, y) => conditionProgress(save, y) - conditionProgress(save, x));
-    return `${rule.text} (${sorted.map(conditionText).join(" · ")})`;
+    // 괄호로 감싸지 않는다: 영어로 옮길 때 " · "로 나눠 조각마다 옮긴다
+    return [rule.text, ...sorted.map(conditionText)].join(" · ");
   },
   back: () => renderTitle(),
 };
 function openDex(): void {
   screen = "dex";
+  if (dexHasNews(save)) {
+    save = markDexViewed(save);
+    writeSave(store, save);
+  }
   renderDex(dexUi, save);
 }
 
@@ -943,7 +950,7 @@ function renderTitle(): void {
       row([
         button("시작", () => renderSelect()),
         button("영구 강화", () => renderMeta(), "btn ghost"),
-        button(`도감 ${percent(save)}%`, openDex, "btn ghost"),
+        button(`도감 ${percent(save)}%${dexHasNews(save) ? " · 새 항목" : ""}`, openDex, dexHasNews(save) ? "btn ghost has-news" : "btn ghost"),
         // 끝없는 밤: 일반 모드를 완주하면 열린다 (전에는 아래에 조건을 적는다)
         ...(isEndlessUnlocked(save) ? [button("끝없는 밤", () => renderSelect(true), "btn ghost")] : []),
       ]),
@@ -2251,7 +2258,7 @@ function handleEvents(game: Game): void {
           shake = Math.min(22, shake + 14);
           hitStop = Math.max(hitStop, 0.25);
           // 히트스톱 뒤 잠깐 느리게 (자동 점검에서는 건너뛴다)
-          if (!auto) slowMo = 0.9;
+          if (!botOnly()) slowMo = 0.9;
           choiceHold = 1.4;
           sfx.clear();
         } else {
@@ -2314,7 +2321,7 @@ function handleEvents(game: Game): void {
         }
         shake = Math.min(22, shake + 12);
         hitStop = Math.max(hitStop, 0.18);
-        deathHold = auto ? 0.3 : 1.3;
+        deathHold = botOnly() ? 0.3 : 1.3;
         // 쓰러지는 순간에는 떠 있던 배너를 지운다 (연출 위에 엘리트 배너가 겹쳤다)
         banner = null;
         slowMo = deathHold;
@@ -2831,8 +2838,12 @@ interface AutoState {
   runs: number;
   /** 기록에 남는 판 (메타 흐름 점검) */
   rec: boolean;
+  /** 업적·도감·선물·연출까지 사람처럼 */
+  human?: boolean;
 }
 let auto: AutoState | null = null;
+/** 점검 봇인가: 업적·도감·첫 판 선물·연출을 뺀다. -human을 붙이면 사람처럼 모두 센다 (흐름 점검용) */
+const botOnly = (): boolean => !!auto && !auto.human;
 
 interface PopDebug {
   screen: string;
@@ -2998,6 +3009,7 @@ function parseAuto(): AutoState | null {
     if (CHARACTERS[t]) st.character = t;
     else if (/^s\d+$/.test(t)) st.stage = Number(t.slice(1));
     else if (t === "rec") st.rec = true;
+    else if (t === "human") st.human = true;
     // 점검용: 시험 판에도 하드 모드 / 세이브의 무기 잠금을 건다
     else if (t === "hard") st.hard = true;
     else if (t === "lock") st.lock = true;

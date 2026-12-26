@@ -19,6 +19,8 @@ export interface Dex {
   /** 적 종류별로 쓰러뜨린 수 */
   defeated: Record<string, number>;
   playSeconds: number;
+  /** 도감을 마지막으로 열었을 때 모은 칸 수 (제목의 "새 항목" 표시) */
+  viewed?: number;
 }
 
 export function emptyDex(): Dex {
@@ -147,4 +149,16 @@ export function percent(save: SaveData): number {
   const have = t.reduce((a, x) => a + x.have, 0);
   const total = t.reduce((a, x) => a + x.total, 0);
   return total > 0 ? Math.floor((100 * have) / total) : 0;
+}
+
+const haveCount = (save: SaveData): number => Object.values(collection(save)).reduce((a, x) => a + x.have, 0);
+
+/** 도감을 연 뒤로 새로 모은 것이 있는가. 판을 한 번도 안 한 세이브는 아니다 */
+export function dexHasNews(save: SaveData): boolean {
+  return save.runs > 0 && haveCount(save) > (save.dex.viewed ?? 0);
+}
+
+/** 도감을 열어 봤다 */
+export function markDexViewed(save: SaveData): SaveData {
+  return { ...save, dex: { ...save.dex, viewed: haveCount(save) } };
 }

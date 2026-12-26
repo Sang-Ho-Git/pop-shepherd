@@ -151,8 +151,9 @@ export function isHardUnlocked(save: SaveData): boolean {
 }
 
 /** 런 기록 전후로 새로 열린 무기와 하드 모드 */
-export function newlyUnlockedExtras(before: SaveData, after: SaveData): { weapons: string[]; hard: boolean } {
+export function newlyUnlockedExtras(before: SaveData, after: SaveData): { weapons: string[]; hard: boolean; endless: boolean } {
   const was = lockedWeapons(before);
   const now = lockedWeapons(after);
-  return { weapons: was.filter((id) => !now.includes(id)), hard: !isHardUnlocked(before) && isHardUnlocked(after) };
+  // 끝없는 밤은 일반 모드를 처음 완주하면 열린다 (endless.ts isEndlessUnlocked)
+  return { weapons: was.filter((id) => !now.includes(id)), hard: !isHardUnlocked(before) && isHardUnlocked(after), endless: before.wins === 0 && after.wins > 0 };
 }
