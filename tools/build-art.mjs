@@ -1230,7 +1230,7 @@ function castKit(look) {
 }
 /** 일곱이 서는 차례: 좁은 그림(작은 캡슐들)용 (왼쪽부터). 홀짝으로 뒷줄·앞줄에 엇갈려 세운다. 로켓·큐대·붓처럼 위로 솟은 소품은 뒷줄에 두어 남의 얼굴을 가리지 않게 한다 */
 const LINEUP = [["boomer", -5, 1], ["frost", -3, 1], ["cue", -3, -1], ["olly", 0, 1], ["breeze", 2, 1], ["shepherd", 3, 1], ["pale", 5, 1]];
-/** 열둘이 모두 서는 차례: 넓은 그림용. 번개 더듬이·바람개비도 위로 솟으므로 뒷줄이다 */
+/** 열넷이 모두 서는 차례: 넓은 그림용. 번개 더듬이·바람개비도 위로 솟으므로 뒷줄이다 */
 const LINEUP_ALL = [["boomer", -5, 1], ["frost", -4, 1], ["cue", -3, -1], ["olly", -3, 1], ["echo", -2, 1], ["spark", -1, 1], ["prank", 0, 1], ["gulp", 0, 1], ["yoyo", 1, 1], ["sprout", 1, 1], ["twinkle", 2, 1], ["shepherd", 2, 1], ["pale", 4, 1], ["breeze", 4, 1]];
 /** 두 줄로 세운 자리 [id, x, y, 배율, 기울기, 뒤집기] 목록 (뒷줄 먼저, 앞줄 나중) */
 function lineup(cx, step, back, front, list = LINEUP_ALL) {
