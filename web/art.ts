@@ -75,6 +75,9 @@ export const PLACEHOLDER: Record<string, { base: string; filter: string }> = {
   frost: { base: "cue", filter: "hue-rotate(170deg) saturate(0.8) brightness(1.15)" },
   boomer: { base: "shepherd", filter: "hue-rotate(150deg) saturate(1.3)" },
   breeze: { base: "olly", filter: "hue-rotate(100deg)" },
+  spark: { base: "cue", filter: "hue-rotate(60deg) saturate(1.6) brightness(1.2)" },
+  sprout: { base: "shepherd", filter: "hue-rotate(270deg) saturate(1.1)" },
+  yoyo: { base: "pale", filter: "hue-rotate(200deg) saturate(1.4)" },
 };
 
 export function portrait(id: string): { src: string; filter: string } | null {
@@ -117,6 +120,10 @@ const ICON_PLACEHOLDER: Record<string, string> = {
   frost_coat: "own", frost_air: "own", frost_core: "own",
   boom_powder: "own", boom_apron: "own", boom_finale: "own",
   breeze_fan: "own", breeze_step: "own", breeze_tail: "own",
+  spark_wire: "boon", seed_pot: "boon", yoyo: "boon",
+  spark_boots: "own", spark_coil: "own", spark_core: "own",
+  sprout_bark: "own", sprout_sun: "own", sprout_rain: "own",
+  yoyo_glove: "own", yoyo_string: "own", yoyo_bead: "own",
 };
 /**
  * 아이콘 하나 (장식이라 글자가 없고 화면 읽기 프로그램에는 숨긴다). 크기는 CSS의 --ico로 정한다.

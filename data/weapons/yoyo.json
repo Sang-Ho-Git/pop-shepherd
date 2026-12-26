@@ -1,0 +1,25 @@
+{
+  "id": "yoyo",
+  "name": "요요",
+  "behavior": "orbit",
+  "tags": ["knock",
+  "aim",
+  "line"],
+  "evolvesWith": "centrifuge",
+  "chars": ["yoyo"],
+  "implemented": true,
+  "levels": [
+    {"lv": 1, "branch": null, "knock": 380, "support": 0, "targets": 4.93, "aim": 0.8, "cooldown": 3.0, "damage": 2, "params": {"yoyo": 1, "reach": 200, "speed": 560, "size": 20, "hang": 0.4, "count": 1, "snag": 0}, "note": "기본: 조준한 곳으로 던지면 끝에서 돌며 조준을 따라가다 돌아온다. 곧게 당긴 줄은 방울이 넘어오지 못한다"},
+    {"lv": 2, "branch": null, "knock": 390, "support": 0, "targets": 6.25, "aim": 0.8, "cooldown": 3.0, "damage": 2, "params": {"yoyo": 1, "reach": 230, "speed": 560, "size": 23, "hang": 0.4, "count": 1, "snag": 0}, "note": "줄이 길어지고 알이 커진다"},
+    {"lv": 3, "branch": null, "knock": 400, "support": 0, "targets": 6.75, "aim": 0.8, "cooldown": 2.7, "damage": 3, "params": {"yoyo": 1, "reach": 230, "speed": 560, "size": 23, "hang": 0.7, "count": 1, "snag": 0}, "note": "끝에서 더 오래 돈다"},
+    {"lv": 4, "branch": "A", "knock": 400, "support": 0, "targets": 8.44, "aim": 0.8, "cooldown": 2.7, "damage": 3, "params": {"yoyo": 1, "reach": 230, "speed": 560, "size": 23, "hang": 0.7, "count": 2, "snag": 0}, "note": "쌍요요: 두 개를 벌려 던진다"},
+    {"lv": 4, "branch": "B", "knock": 460, "support": 0, "targets": 7.34, "aim": 0.8, "cooldown": 2.7, "damage": 6, "params": {"yoyo": 1, "reach": 230, "speed": 560, "size": 36, "hang": 1.0, "count": 1, "snag": 0}, "note": "왕 요요: 훨씬 크고 세게, 오래 돈다"},
+    {"lv": 5, "branch": "A", "knock": 400, "support": 0, "targets": 10.12, "aim": 0.8, "cooldown": 2.7, "damage": 3, "params": {"yoyo": 1, "reach": 260, "speed": 560, "size": 25, "hang": 0.7, "count": 2, "snag": 0}, "note": "줄 ↑"},
+    {"lv": 5, "branch": "B", "knock": 500, "support": 0, "targets": 8.1, "aim": 0.8, "cooldown": 2.7, "damage": 6, "params": {"yoyo": 1, "reach": 230, "speed": 560, "size": 42, "hang": 1.0, "count": 1, "snag": 0}, "note": "알 ↑, 날리는 힘 ↑"},
+    {"lv": 6, "branch": "A", "knock": 420, "support": 0, "targets": 9.93, "aim": 0.8, "cooldown": 2.3, "damage": 4, "params": {"yoyo": 1, "reach": 260, "speed": 560, "size": 25, "hang": 0.7, "count": 2, "snag": 0}, "note": "피해 ↑, 쿨다운 ↓"},
+    {"lv": 6, "branch": "B", "knock": 540, "support": 0, "targets": 9.06, "aim": 0.8, "cooldown": 2.7, "damage": 8, "params": {"yoyo": 1, "reach": 240, "speed": 560, "size": 44, "hang": 1.4, "count": 1, "snag": 0}, "note": "더 오래 돈다"},
+    {"lv": 7, "branch": "A", "knock": 440, "support": 0, "targets": 11.11, "aim": 0.8, "cooldown": 2.3, "damage": 4, "params": {"yoyo": 1, "reach": 270, "speed": 600, "size": 27, "hang": 0.9, "count": 3, "snag": 0.4}, "note": "완성: 요요 셋, 줄에 걸린 방울이 잠깐 멈춘다"},
+    {"lv": 7, "branch": "B", "knock": 600, "support": 0, "targets": 9.56, "aim": 0.8, "cooldown": 2.7, "damage": 10, "params": {"yoyo": 1, "reach": 250, "speed": 560, "size": 50, "hang": 2.0, "count": 1, "snag": 0.5}, "note": "완성: 아주 큰 요요가 오래 돌고, 줄에 걸린 방울이 멈춘다"},
+    {"lv": "evo", "branch": null, "knock": 600, "support": 0, "targets": 10.42, "aim": 0.8, "cooldown": 2.0, "damage": 10, "params": {"yoyo": 1, "reach": 300, "speed": 640, "size": 46, "hang": 1.6, "count": 3, "snag": 0.5}, "note": "은하 요요 (Lv7 + 원심 장치): 요요 셋이 넓게 돌며 줄로 앞을 막는다"}
+  ]
+}

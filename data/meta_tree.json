@@ -42,6 +42,15 @@
     {"id": "boom_finale", "branch": "own", "chars": ["boomer"], "name": "마지막 한 발", "maxLevel": 1, "costs": [290], "requires": {"boom_powder": 1, "boom_apron": 1}, "effect": {"heal_find": 0.3}, "note": "체리(회복) 드롭 +30%"},
     {"id": "breeze_fan", "branch": "own", "chars": ["breeze"], "name": "넓은 부채", "maxLevel": 2, "costs": [125, 75], "effect": {"area": 0.08}, "note": "무기 범위 +8% (부채 바람이 더 멀리)"},
     {"id": "breeze_step", "branch": "own", "chars": ["breeze"], "name": "살랑 걸음", "maxLevel": 2, "costs": [110, 70], "effect": {"contactCut": 0.15, "move_speed": 0.05}, "note": "이동 속도 +5% · 접촉 피해 -15%"},
-    {"id": "breeze_tail", "branch": "own", "chars": ["breeze"], "name": "순풍", "maxLevel": 1, "costs": [290], "requires": {"breeze_fan": 1, "breeze_step": 1}, "effect": {"gold_find": 0.2}, "note": "골드 +20%"}
+    {"id": "breeze_tail", "branch": "own", "chars": ["breeze"], "name": "순풍", "maxLevel": 1, "costs": [290], "requires": {"breeze_fan": 1, "breeze_step": 1}, "effect": {"gold_find": 0.2}, "note": "골드 +20%"},
+    {"id": "spark_boots", "branch": "own", "chars": ["spark"], "name": "고무 장화", "maxLevel": 2, "costs": [110, 70], "effect": {"contactCut": 0.1, "move_speed": 0.04}, "note": "접촉 피해 -10% · 이동 속도 +4%"},
+    {"id": "spark_coil", "branch": "own", "chars": ["spark"], "name": "감은 줄", "maxLevel": 2, "costs": [125, 75], "effect": {"area": 0.08}, "note": "무기 범위 +8% (번개 줄이 더 멀리)"},
+    {"id": "spark_core", "branch": "own", "chars": ["spark"], "name": "큰 건전지", "maxLevel": 1, "costs": [290], "requires": {"spark_boots": 1, "spark_coil": 1}, "effect": {"cooldown": 0.05}, "note": "쿨다운 -5%"},
+    {"id": "sprout_bark", "branch": "own", "chars": ["sprout"], "name": "나무 껍질", "maxLevel": 2, "costs": [110, 70], "effect": {"contactCut": 0.1}, "note": "접촉 피해 -10%"},
+    {"id": "sprout_sun", "branch": "own", "chars": ["sprout"], "name": "따뜻한 빛", "maxLevel": 2, "costs": [125, 75], "effect": {"area": 0.08}, "note": "무기 범위 +8% (꽃밭이 더 넓게)"},
+    {"id": "sprout_rain", "branch": "own", "chars": ["sprout"], "name": "단비", "maxLevel": 1, "costs": [290], "requires": {"sprout_bark": 1, "sprout_sun": 1}, "effect": {"regen": 0.25}, "note": "초당 체력 +0.25 회복"},
+    {"id": "yoyo_glove", "branch": "own", "chars": ["yoyo"], "name": "두꺼운 장갑", "maxLevel": 2, "costs": [110, 70], "effect": {"contactCut": 0.1}, "note": "접촉 피해 -10%"},
+    {"id": "yoyo_string", "branch": "own", "chars": ["yoyo"], "name": "긴 줄", "maxLevel": 2, "costs": [125, 75], "effect": {"area": 0.08}, "note": "무기 범위 +8% (요요 줄과 알이 커진다)"},
+    {"id": "yoyo_bead", "branch": "own", "chars": ["yoyo"], "name": "새 구슬", "maxLevel": 1, "costs": [290], "requires": {"yoyo_glove": 1, "yoyo_string": 1}, "effect": {"cooldown": 0.05}, "note": "쿨다운 -5%"}
   ]
 }

@@ -4,7 +4,7 @@ import { launch, MAX_ENEMY_RADIUS } from "../world/physics.ts";
 import { SHOP } from "../data/index.ts";
 import { specialDamageMul } from "./bosses.ts";
 import { milkDropMul } from "../core/stageNo.ts";
-import { breakGuard, splitOnDeath } from "./traits.ts";
+import { breakGuard, guarded, splitOnDeath } from "./traits.ts";
 
 /** 연쇄 단계 depth의 경험치 배율 */
 export function chainMultiplier(depth: number): number {
@@ -113,6 +113,7 @@ export function popCluster(g: Game, indices: number[], trigger: Enemy, color: Ma
   if (n >= RULES.match.shockwaveMin && opts.shock !== false) {
     shockwave(g, cx, cy, radius, RULES.match.shockKnock, { chainDepth: depth + 1, chainT: RULES.chain.window, by });
   }
+  popWired(g, indices, depth, by);
   // 쌍둥이는 충격파 뒤에 갈라진다 (같은 충격파에 바로 다시 날아가지 않게)
   for (const idx of indices) splitOnDeath(g, g.enemies[idx] as Enemy);
   if (depth >= RULES.heal.minChainDepth && g.rng.chance(RULES.heal.dropChance * milkDropMul(g) * (1 + g.player.stats.heal_find))) {
@@ -124,6 +125,50 @@ export function popCluster(g: Game, indices: number[], trigger: Enemy, color: Ma
     const m = RULES.match;
     const p = (n >= 6 ? m.bombChance6 : m.bombChance5) * (depth >= 2 ? m.bombChainMul : 1) * (1 + g.player.stats.luck);
     if (g.rng.chance(p)) dropBomb(g, cx, cy, color);
+  }
+}
+
+/**
+ * 번개 줄: 팝에 든 방울이 줄에 이어져 있으면, 같은 줄의 나머지 방울도 제자리에서 따라 터진다 (연쇄 한 단계 위).
+ * 따라 터진 자리마다 작은 충격파가 나가 옆 방울을 날린다 (처음 팝을 일으킨 쪽을 물려받는다: 공이 일으켰으면 연쇄가 이어진다).
+ * 줄이 없으면 아무것도 하지 않는다.
+ */
+function popWired(g: Game, popped: number[], depth: number, trigger: string): void {
+  let ids: number[] | null = null;
+  for (const i of popped) {
+    const l = (g.enemies[i] as Enemy).link;
+    if (l && !ids?.includes(l.id)) (ids ??= []).push(l.id);
+  }
+  if (!ids) return;
+  for (const id of ids) {
+    const rest = g.enemies.filter((e) => !e.dead && e.rank === "normal" && e.link?.id === id && e.color === e.link.color && !guarded(g, e));
+    if (rest.length === 0) continue;
+    const first = rest[0] as Enemy;
+    const link = first.link!;
+    const color = link.color as MatchColor;
+    const d = depth + 1;
+    let xp = 0;
+    for (const e of rest) {
+      e.dead = true;
+      fell(g, e);
+      xp += e.xp;
+    }
+    const n = rest.length;
+    xp *= chainMultiplier(d) * phaseXpMul(g) * stageXpMul(g);
+    g.stats.xp += xp;
+    recordPop(g, n, d);
+    const by = link.weapon.def.id;
+    g.stats.popsBy[by] = (g.stats.popsBy[by] ?? 0) + n;
+    link.weapon.hits += n;
+    g.events.push({ type: "pop", ids: rest.map((e) => e.id), size: n, color, chainDepth: d, xp, cushion: false, cushions: 0, x: first.x, y: first.y, by });
+    g.events.push({ type: "zap", color, pts: rest.map((e) => ({ x: e.x, y: e.y })) });
+    const radius = link.shock * g.player.stats.chain_radius;
+    for (const e of rest) {
+      dropGold(g, e.x, e.y, SHOP.goldPerPop * (1 + g.player.stats.gold_find) * stageXpMul(g), 1);
+      hitSpecials(g, e.x, e.y, radius, 1, color, d);
+      shockwave(g, e.x, e.y, radius, link.knock, { chainDepth: d + 1, chainT: RULES.chain.window, by: trigger });
+    }
+    for (const e of rest) splitOnDeath(g, e);
   }
 }
 

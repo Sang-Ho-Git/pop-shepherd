@@ -772,6 +772,165 @@ function placeholderHero(id: string): HTMLImageElement | HTMLCanvasElement | nul
   return c;
 }
 
+/**
+ * 새순 화분의 꽃밭: 자라는 동안은 작은 새순, 피면 덩굴 테두리(물결 선)와 꽃. 범위와 상태를 모양으로 알아본다 (색에만 기대지 않는다).
+ * 시들기 직전에는 옅어지며 깜빡인다.
+ */
+function drawFlowers(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
+  const u = v.scale;
+  for (const f of g.flowers) {
+    const [x, y] = toScreen(v, f.x, f.y);
+    const bloom = f.grow <= 0;
+    const open = bloom ? 1 : 1 - f.grow / f.growTotal;
+    ctx.globalAlpha = bloom && f.t < 1 && Math.floor(time * 8) % 2 ? 0.45 : 1;
+    const R = f.radius * u * (0.25 + 0.75 * open);
+    // 덩굴 테두리
+    ctx.beginPath();
+    for (let q = 0; q <= 72; q++) {
+      const a = (q / 72) * Math.PI * 2;
+      const d = R * (1 + 0.035 * Math.sin(a * 12 + time * 2));
+      ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+    }
+    ctx.fillStyle = "rgba(110,220,130,0.13)";
+    if (bloom && !lowFx) ctx.fill();
+    ctx.strokeStyle = "rgba(190,255,170,0.85)";
+    ctx.lineWidth = 2.5 * u;
+    ctx.stroke();
+    // 테두리의 잎
+    const leaves = lowFx ? 5 : 10;
+    ctx.fillStyle = "#8be05a";
+    for (let k = 0; k < leaves; k++) {
+      const a = (k / leaves) * Math.PI * 2 + 0.3;
+      ctx.beginPath();
+      ctx.ellipse(x + Math.cos(a) * R, y + Math.sin(a) * R, 7 * u, 3.5 * u, a + 1.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // 가운데 꽃 (피기 전에는 새순 두 잎)
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2 * u;
+    if (bloom) {
+      ctx.fillStyle = "#fff3d6";
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2 + time * 0.3;
+        ctx.beginPath();
+        ctx.ellipse(x + Math.cos(a) * 11 * u, y + Math.sin(a) * 11 * u, 9 * u, 6 * u, a, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#ffcf3d";
+      ctx.beginPath();
+      ctx.arc(x, y, 7 * u, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "#8be05a";
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(x + s * 7 * u * (0.5 + open), y - 8 * u * open, 9 * u * (0.5 + open / 2), 5 * u, s * -0.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+/** 번개 줄: 같은 줄의 방울을 이은 차례대로 지그재그 선으로. 끊기기 직전에는 깜빡인다 */
+function drawWires(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
+  const lines = new Map<number, Enemy[]>();
+  for (const e of g.enemies) {
+    if (!e.link || e.dead) continue;
+    const l = lines.get(e.link.id);
+    if (l) l.push(e);
+    else lines.set(e.link.id, [e]);
+  }
+  if (lines.size === 0) return;
+  const u = v.scale;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  for (const list of lines.values()) {
+    list.sort((a, b) => a.link!.ord - b.link!.ord);
+    ctx.globalAlpha = list[0]!.link!.t < 1 && Math.floor(time * 10) % 2 ? 0.35 : 0.9;
+    ctx.beginPath();
+    list.forEach((e, i) => {
+      const [x, y] = toScreen(v, e.x, e.y);
+      if (i === 0) return ctx.moveTo(x, y);
+      const [px, py] = toScreen(v, list[i - 1]!.x, list[i - 1]!.y);
+      const dx = x - px;
+      const dy = y - py;
+      const d = Math.hypot(dx, dy) || 1;
+      const n = Math.max(2, Math.min(8, Math.round(d / (28 * u))));
+      for (let k = 1; k < n; k++) {
+        const off = (k % 2 ? 1 : -1) * 6 * u * (lowFx ? 1 : 0.7 + 0.3 * Math.sin(time * 18 + k));
+        ctx.lineTo(px + (dx * k) / n - (dy / d) * off, py + (dy * k) / n + (dx / d) * off);
+      }
+      ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 5 * u;
+    ctx.stroke();
+    ctx.strokeStyle = "#ffe14d";
+    ctx.lineWidth = 2.5 * u;
+    ctx.stroke();
+    // 이은 자리: 마름모 꼭지
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.5 * u;
+    for (const e of list) {
+      const [x, y] = toScreen(v, e.x, e.y);
+      const top = y - e.radius * u - 4 * u;
+      ctx.beginPath();
+      ctx.moveTo(x, top - 6 * u);
+      ctx.lineTo(x + 4 * u, top);
+      ctx.lineTo(x, top + 6 * u);
+      ctx.lineTo(x - 4 * u, top);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+/** 요요: 손에서 알까지 곧게 당긴 줄, 알은 도는 원판 (소용돌이 무늬) */
+function drawYoyos(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
+  const u = v.scale;
+  const [px, py] = toScreen(v, g.player.x, g.player.y);
+  for (const w of g.weapons) {
+    if (!w.yoyos?.length) continue;
+    const R = (w.level.params.size ?? 26) * g.player.stats.area * u;
+    for (const y of w.yoyos) {
+      const [x, yy] = toScreen(v, y.x, y.y);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(x, yy);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 5 * u;
+      ctx.stroke();
+      ctx.strokeStyle = "#fff3d6";
+      ctx.lineWidth = 2.5 * u;
+      ctx.stroke();
+      ctx.fillStyle = "#ff5d8f";
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 3 * u;
+      ctx.beginPath();
+      ctx.arc(x, yy, R, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = "#fff3d6";
+      ctx.lineWidth = 3 * u;
+      ctx.beginPath();
+      for (let q = 0; q <= 20; q++) {
+        const a = time * 14 + q * 0.55;
+        const d = (q / 20) * R * 0.72;
+        ctx.lineTo(x + Math.cos(a) * d, yy + Math.sin(a) * d);
+      }
+      ctx.stroke();
+    }
+  }
+}
+
 /** 주인공 그림(web/art/hero-*.webp)의 폭, 몸 가운데, 몸 반지름 (tools/build-art.mjs의 heroSvg와 맞물린다) */
 const HERO_ART = { w: 176, cx: 88, cy: 103, r: 56 };
 /** 마지막으로 본 쪽 (위아래로만 볼 때 좌우가 깜빡이며 바뀌지 않게 기억한다) */
@@ -1020,6 +1179,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     }
     ctx.stroke();
   }
+  drawFlowers(ctx, g, v, time);
   // 폭죽 통: 터질 범위(점선)와 도화선. 터지기 직전에는 깜빡인다
   for (const f of g.effects) {
     if (f.kind !== "cracker" || f.total < 0.6) continue;
@@ -1159,6 +1319,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   };
   for (const e of g.enemies) if (e.rank === "normal" && onScreen(e)) drawEnemy(ctx, v, e, time);
   for (const e of g.enemies) if (e.rank !== "normal") drawEnemy(ctx, v, e, time);
+  drawWires(ctx, g, v, time);
+  drawYoyos(ctx, g, v, time);
   drawChainHints(ctx, g, v, time);
 
   // 회오리 칼날: 지나간 자리에 바람 꼬리. 색 공 규칙에서 이번 바퀴 cap을 다 쓰면 무뎌져 흐려진다
