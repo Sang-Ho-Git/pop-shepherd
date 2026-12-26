@@ -1186,4 +1186,17 @@ export const EN: Record<string, string> = {
   "무지개!": "Rainbow!",
   "바꿔!": "Swap!",
   "방패로 덜 아프다": "Shield softened it",
+  /* ── 캐릭터별 첫 판 길잡이 ── */
+  "몽글: 짝꿍 방울이 같은 색을 모아 준다. 모인 무리에 공을 던지자": "Puffy: your buddy herds one color together. Throw into the pack",
+  "뽀글: 범퍼 방패는 걷는 쪽 앞에 선다. 방울을 막아 주고, 공은 방패에서 튕긴다": "Fizzy: the shield faces where you walk. It blocks bubbles and balls bounce off it",
+  "통통: 벽이나 블록에 한 번 튕겨 맞히면 더 세다. 조준선이 길을 보여 준다": "Bouncy: bank off a wall or block for a bonus. The aim line shows the path",
+  "알록: 색 웅덩이가 방울을 한 색으로 물들인다. 그 색 공을 던지자": "Dotty: puddles paint bubbles one color. Throw that color",
+  "꽁꽁: 언 방울은 터지는 충격을 받으면 더 멀리 난다. 언 방울 옆을 터뜨리자": "Chilly: frozen bubbles fly farther when a pop hits them. Pop right next to them",
+  "펑펑: 폭죽 통은 발밑에 놓인다. 놓고 빠지면 방울이 날아가 부딪힌다": "Boomy: kegs drop at your feet. Step away and watch bubbles crash",
+  "살랑: 부채 바람은 겨눈 쪽으로 분다. 방울을 모아 놓고 공을 던지자": "Breezy: the fan blows where you aim. Line bubbles up, then throw",
+  "파직: 줄로 이어진 방울은 하나만 터뜨려도 다 따라 터진다": "Zappy: pop one wired bubble and the whole wire pops",
+  "새록: 꽃밭 안에 서면 체력이 차고, 들어온 방울은 붙잡힌다": "Sprouty: stand in your flowers to heal. Vines hold bubbles that walk in",
+  "빙글: 요요는 조준을 따라 움직인다. 줄을 휘둘러 방울을 쓸어 내자": "Twirly: the yo-yo follows your aim. Swing the string to sweep bubbles",
+  "총총: 별 맞은 무지개 방울은 어느 색 공에도 터진다. 무지개를 노리자": "Twinkly: rainbow bubbles pop with any color. Aim for them",
+  "까불: 방울 자리가 바뀌어 같은 색 셋이 생긴다. 그곳에 같은 색 공을 던지자": "Cheeky: swaps line up three of a color. Throw that color at them",
 };

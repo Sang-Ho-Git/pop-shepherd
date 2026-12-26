@@ -109,6 +109,8 @@ export interface SaveData {
   lang?: Lang;
   /** 새 옷(색 바꾼 모습)을 입힌 캐릭터. 솜씨 별 셋부터 고를 수 있다 (장식뿐) */
   skins?: string[];
+  /** 첫 판 길잡이를 본 캐릭터 (guide.ts. 없으면 해 본 캐릭터를 본 것으로 친다) */
+  guides?: string[];
   /** 오늘의 도전 기록 (없던 세이브는 빈 값) */
   daily: DailySave;
   /** 방울 나라 꾸미기 (없던 세이브는 빈 값) */
@@ -340,6 +342,7 @@ export function parseSave(text: string): ParseResult {
     lang: o.lang === "ko" || o.lang === "en" ? o.lang : undefined,
     daily: readDaily(o.daily),
     ...(Array.isArray(o.skins) ? { skins: strings(o.skins) } : {}),
+    ...(Array.isArray(o.guides) ? { guides: strings(o.guides) } : {}),
     decor: readDecor(o.decor),
   };
   // 예전 세이브(unlocked 없음)도, 해금 규칙이 바뀐 경우도 같은 규칙으로: 기록으로 열릴 것은 열고, 없는 캐릭터는 버린다
