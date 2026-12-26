@@ -1,0 +1,50 @@
+# Pop Club: descriptions (English)
+
+Store and game text in English. Matches `docs/game-description.md` (12/26 build). Characters added after this date still need a line here.
+
+## Title (for the owner to decide)
+The Korean title is 팡클럽 (Pang Club: "pang" is the Korean popping sound). The game currently shows **Pop Club** in English as a temporary name. Check trademarks and existing Steam titles before choosing; none of these were checked.
+- Pop Club
+- Bubble Pop Club
+- Pang Club
+- Popnight Club
+
+## One line
+Gather three bubbles of one color and POP! Bank, herd and chain your way through the night in this arcade survival game.
+
+## Short description (store summary)
+Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three of a kind and they pop; the blast flings others into new matches and the chain goes on. Use walls and bumpers for huge chains, build your weapons and cards, and burst the Rainbow King at the end of stage fifteen.
+
+## Long description
+**Pop Club** is a color-matching survival arcade game. A full run takes about 30 minutes.
+
+**How to pop**
+- Aim and throw color balls. Three bubbles of one color pop.
+- Each pop sends out a shockwave. Flung bubbles that reach their color pop again: that is a chain.
+- Balls and bubbles roll like billiards and bounce. Bank off walls, flower bumpers and blocks for bigger chains.
+- In a pinch, puff the crowd away.
+
+**A run**
+- 15 stages. Most ask you to survive; stage 10 is all elites, stages 5 and 15 are bosses.
+- Level up and pick one of three cards. 14 weapons and 11 passives; matching pairs evolve.
+- Between stages, spend gold at the Pit Stop Shop, or take a dare for a bigger reward.
+- Stages change the floor: soda streams, fog, flower bumpers, blocks, gusts.
+- After your first win, Endless Night opens: how far can you go?
+
+**Seven heroes**
+- Puffy (gather): your first friend. A buddy bubble herds one color together.
+- Fizzy (shield): bats bubbles back with a bumper shield.
+- Bouncy (billiards): plans bank shots with Break Shot.
+- Dotty (paint): repaints the crowd with color puddles.
+- Chilly (ice): freezes bubbles; frozen ones fly farther when popped.
+- Boomy (fireworks): fragile, but one keg sends the whole crowd flying.
+- Breezy (wind): fastest of all, fans bubbles into lines.
+
+**Between runs**
+- Spend coins on upgrades; meet goals to unlock heroes and weapons.
+- Even a short first run buys one upgrade, and "Play again" starts the next one at once.
+- A collection screen tracks heroes, weapons, bubbles and awards.
+- Steam achievements. Hard mode after a win: tougher bubbles, double coins.
+
+**On PC**
+- Keyboard and mouse or gamepad, rebindable keys, colorblind colors, UI size, fullscreen, reduced effects. English and Korean.

@@ -49,6 +49,8 @@ export function collectStrings() {
     };
     visit(sf);
   }
+  // 무기 갈래 이름: Lv4 설명의 ": " 앞부분이 카드·HUD에 따로 나온다
+  for (const f of walk("data/weapons")) for (const l of JSON.parse(readFileSync(root + f, "utf8")).levels) if (l.lv === 4) add(l.note.split(":")[0], f);
   const html = readFileSync(`${root}web/index.html`, "utf8").replace(/<style[\s\S]*?<\/style>|<!--[\s\S]*?-->|<script[\s\S]*?<\/script>/g, "");
   for (const m of html.matchAll(/(?:aria-label|title|alt|placeholder)="([^"]*)"|>([^<]*)</g)) add(m[1] ?? m[2] ?? "", "web/index.html");
   return out;

@@ -48,6 +48,7 @@ const PATTERNS: Pattern[] = Object.entries(EN)
 
 /** 이름 뒤에 수만 붙은 줄: "넓은 모으기 0/2", "몽글 57%" */
 const NAME_NUMBER = /^([\s\S]*\S) ([+−-]?\d+(?:\/\d+)?%?)$/;
+const hangulCount = (s: string): number => [...s].filter((c) => HANGUL.test(c)).length;
 /** 영어에서 따로 떼어 둘 앞 기호 */
 const PREFIX = /^(🔒\s*|✔\s*|·\s*|★\s*)/;
 const SEPARATORS = ["\n", " · ", " / ", "  ", ", ", ": "];
@@ -62,6 +63,10 @@ function core(s: string, depth: number): string {
   if (EN[`기본: ${s}`] !== undefined) return EN[`기본: ${s}`]!;
   if (depth > 6) return s;
   let partial: string | null = null;
+  /** 다 못 옮겼으면 한글이 가장 적게 남는 쪽 */
+  const keep = (out: string): void => {
+    if (partial === null || hangulCount(out) < hangulCount(partial)) partial = out;
+  };
   for (const p of PATTERNS) {
     const m = p.re.exec(s);
     if (!m) continue;
@@ -69,7 +74,7 @@ function core(s: string, depth: number): string {
     p.order.forEach((n, i) => (got[n] = translate(m[i + 1]!, depth + 1)));
     const out = p.out.replace(/\{(\d)\}/g, (_, n) => got[Number(n)] ?? "");
     if (!HANGUL.test(out)) return out;
-    partial ??= out;
+    keep(out);
   }
   const numbered = NAME_NUMBER.exec(s);
   if (numbered) {
@@ -82,7 +87,7 @@ function core(s: string, depth: number): string {
     if (!s.includes(sep)) continue;
     const out = s.split(sep).map((x) => translate(x, depth + 1)).join(sep);
     if (!HANGUL.test(out)) return out;
-    partial ??= out;
+    keep(out);
   }
   return partial ?? s;
 }
