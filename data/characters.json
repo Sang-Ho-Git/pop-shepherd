@@ -222,7 +222,7 @@
     "name": "파직 (번개)",
     "startWeapon": "spark_wire",
     "stats": {
-      "max_hp": 85,
+      "max_hp": 80,
       "move_speed": 1.05,
       "knock_power": 0.85,
       "cooldown": -0.15,
@@ -253,7 +253,7 @@
     "name": "새록 (새순)",
     "startWeapon": "seed_pot",
     "stats": {
-      "max_hp": 90,
+      "max_hp": 85,
       "move_speed": 0.95,
       "knock_power": 1,
       "cooldown": 0,
@@ -284,7 +284,7 @@
     "name": "빙글 (요요)",
     "startWeapon": "yoyo",
     "stats": {
-      "max_hp": 85,
+      "max_hp": 80,
       "move_speed": 1.1,
       "knock_power": 0.85,
       "cooldown": -0.15,
