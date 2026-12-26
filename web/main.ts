@@ -55,7 +55,7 @@ import { defaultLang, LANG_LABEL, LANGS, translate } from "../src/i18n/translate
 import type { CharacterDef, StageDef } from "../src/core/types.ts";
 import { icon, portrait, skinFilter } from "./art.ts";
 import { installUiIcons, uiIcon, type UiIcon } from "./ui-icons.ts";
-import { computeView, drawBubble, drawMenuBackdrop, drawWorld, setTextZones, PALETTE, setColorAssist, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
+import { computeView, drawBubble, drawMenuBackdrop, drawWorld, prepareFloor, setTextZones, PALETTE, setColorAssist, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, unlock } from "./audio.ts";
@@ -3614,6 +3614,11 @@ function frame(now: number): void {
         else finishRun(false);
       }
     }
+  }
+  if (screen !== "play") {
+    // 메뉴가 떠 있는 동안 다음 바닥을 조금씩 칠해 둔다
+    const next = screen === "shop" && run ? run.stageIndex + 1 : 0;
+    prepareFloor(next + 1, run && screen === "shop" && !isLastStage() ? (stageDef(next).night ?? 0) : 0, canvas.width, canvas.height);
   }
   if (auto) autoTick(dt);
   for (const f of fx) f.t += dt;

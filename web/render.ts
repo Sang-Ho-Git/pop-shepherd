@@ -93,12 +93,17 @@ export interface View {
  * 화면 배율: 기본은 1280×720 월드를 캔버스에 맞춘다. 세로 화면(휴대폰)에서는 그러면 너무 작아서,
  * 짧은 변에 월드 620px이 들어오도록 키운다 (보이는 범위는 좁아진다).
  */
-export function computeView(g: Game, cw: number, ch: number): View {
+/** 월드 1이 화면 몇 픽셀인가 */
+function computeScale(cw: number, ch: number): number {
   const vw = RULES.view.w;
   const vh = RULES.view.h;
   // 가로 화면(PC): 세로 620, 가로 1102(16:9 기준)가 늘 다 보이게 한다. 4:3에서 옆이 30% 좁아져 불리했다.
   // 세로 화면은 전처럼 짧은 변에 620을 맞춘다.
-  const scale = cw >= ch ? Math.min(ch / 620, cw / 1102) : Math.max(Math.min(cw / vw, ch / vh), Math.min(cw, ch) / 620);
+  return cw >= ch ? Math.min(ch / 620, cw / 1102) : Math.max(Math.min(cw / vw, ch / vh), Math.min(cw, ch) / 620);
+}
+
+export function computeView(g: Game, cw: number, ch: number): View {
+  const scale = computeScale(cw, ch);
   const hw = cw / scale / 2;
   const hh = ch / scale / 2;
   const clamp = (c: number, half: number, size: number, lo = 0, hi = 0): number => (half * 2 >= size ? size / 2 : Math.min(size - half + hi, Math.max(half - lo, c)));
@@ -1235,33 +1240,93 @@ function drawNight(ctx: CanvasRenderingContext2D, g: Game, x: number, y: number,
 
 /** 스테이지 묶음마다 바닥 그림을 바꾼다 (1~5 남색 밤, 6~10 보라 놀이방, 11~15 청록 물가, 16~ 끝없는 밤) */
 const stageNo = (g: Game): number => Number(/\d+/.exec(g.stage?.id ?? "")?.[0] ?? 1);
-function floorTheme(g: Game): number {
-  const n = stageNo(g);
-  return Math.min(ART.floors.length - 1, Math.max(0, Math.floor((n - 1) / 5)));
+const floorTheme = (n: number): number => Math.min(ART.floors.length - 1, Math.max(0, Math.floor((n - 1) / 5)));
+
+/** 다 그린(또는 그리는 중인) 바닥 한 장. bands만큼 그렸다 */
+interface Floor {
+  canvas: HTMLCanvasElement;
+  x: CanvasRenderingContext2D;
+  img: HTMLImageElement;
+  /** 크기를 뺀 이름 (판 크기·스테이지·밤) */
+  id: string;
+  rs: number;
+  stage: number;
+  night: number;
+  bands: number;
+}
+/** 바닥을 이만큼의 가로 띠로 나눠 칠한다: 통째로 칠하면 한 번에 40~90ms가 들어 스테이지 시작이 툭 끊겼다 */
+const FLOOR_BANDS = 16;
+let floorNow: Floor | null = null;
+let floorNext: Floor | null = null;
+
+const floorScale = (aw: number, ah: number, scale: number): number => Math.min(scale, Math.sqrt(6_000_000 / (aw * ah)));
+const floorId = (aw: number, ah: number, stage: number, night: number): string => `${aw}x${ah}n${night}s${stage}`;
+
+function newFloor(aw: number, ah: number, scale: number, stage: number, night: number): Floor | null {
+  const img = ART.floors[floorTheme(stage)];
+  if (typeof document === "undefined" || !img || !ready(img)) return null;
+  const rs = floorScale(aw, ah, scale);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil(aw * rs);
+  canvas.height = Math.ceil(ah * rs);
+  // 여러 번 읽어도 그래픽 카드에 남아 있게 (willReadFrequently를 안 적으면 브라우저가 느린 쪽으로 옮긴다)
+  const x = canvas.getContext("2d", { alpha: false, willReadFrequently: false });
+  if (!x) return null;
+  x.imageSmoothingQuality = "high";
+  return { canvas, x, img, id: floorId(aw, ah, stage, night), rs, stage, night, bands: 0 };
 }
 
-let grassCache: { canvas: HTMLCanvasElement; key: string; rs: number } | null = null;
+/** 바닥을 from번 띠부터 to번 띠 앞까지 칠한다 (띠 끝은 픽셀에 딱 맞아 이음매가 없다) */
+function paintFloor(f: Floor, to: number): void {
+  const { x, canvas: c } = f;
+  const y0 = Math.floor((c.height * f.bands) / FLOOR_BANDS);
+  const y1 = Math.floor((c.height * to) / FLOOR_BANDS);
+  x.save();
+  x.beginPath();
+  x.rect(0, y0, c.width, y1 - y0);
+  x.clip();
+  x.drawImage(f.img, 0, 0, c.width, c.height);
+  if (floorTheme(f.stage) < 3) paintStage(x, f.stage, c.width, c.height, f.rs);
+  if (f.night > 0) paintNight(x, Math.min(3, f.night), c.width, c.height, f.rs);
+  x.restore();
+  f.bands = to;
+}
+
+/**
+ * 다음에 쓸 바닥을 메뉴가 떠 있는 동안 한 프레임에 한 띠씩 미리 칠한다 (정비 화면 → 다음 스테이지, 제목·캐릭터 선택 → 1스테이지).
+ * 다 칠하기 전에 판이 시작되면 남은 띠만 마저 칠한다.
+ */
+export function prepareFloor(stage: number, night: number, cw: number, ch: number): void {
+  const { w: aw, h: ah } = RULES.arena;
+  const scale = computeScale(cw, ch);
+  const id = floorId(aw, ah, stage, night);
+  const rs = floorScale(aw, ah, scale);
+  if (floorNow?.id === id && floorNow.rs >= rs) return;
+  if (floorNext?.id !== id || floorNext.rs !== rs) {
+    floorNext = newFloor(aw, ah, scale, stage, night);
+    return;
+  }
+  if (floorNext.bands >= FLOOR_BANDS) return;
+  paintFloor(floorNext, floorNext.bands + 1);
+  // 그리기 명령은 쓰일 때까지 미뤄진다: 한 점을 읽어 이 띠를 지금 칠하게 한다 (안 읽으면 판 첫 프레임에 몰려 나눈 보람이 없었다)
+  floorNext.x.getImageData(0, 0, 1, 1);
+}
+
 /**
  * 바닥 그림(web/art/floorN.webp)을 화면 배율에 맞춰 한 번 늘려 둔다 (매 프레임 큰 그림을 늘리지 않게).
  * 600만 픽셀을 넘지 않는 배율까지만 만들고 그 위로는 늘려 붙인다.
+ * 판 도중에 해상도가 낮아지면 큰 것을 그대로 쓴다: 느려서 낮춘 순간에 새로 칠하면 더 끊긴다.
  */
-function grassImage(aw: number, ah: number, scale: number, theme: number, night: number, stage: number): { canvas: HTMLCanvasElement; rs: number } | null {
-  const img = ART.floors[theme];
-  if (typeof document === "undefined" || !ready(img)) return null;
-  const rs = Math.min(scale, Math.sqrt(6_000_000 / (aw * ah)));
-  const key = `${aw}x${ah}@${rs.toFixed(3)}#${theme}n${night}s${stage}`;
-  if (grassCache?.key === key) return grassCache;
-  const c = document.createElement("canvas");
-  c.width = Math.ceil(aw * rs);
-  c.height = Math.ceil(ah * rs);
-  const x = c.getContext("2d", { alpha: false });
-  if (!x) return null;
-  x.imageSmoothingQuality = "high";
-  x.drawImage(img, 0, 0, c.width, c.height);
-  if (theme < 3) paintStage(x, stage, c.width, c.height, rs);
-  if (night > 0) paintNight(x, Math.min(3, night), c.width, c.height, rs);
-  grassCache = { canvas: c, key, rs };
-  return grassCache;
+function grassImage(aw: number, ah: number, scale: number, night: number, stage: number): Floor | null {
+  const id = floorId(aw, ah, stage, night);
+  const rs = floorScale(aw, ah, scale);
+  if (floorNow?.id === id && floorNow.rs >= rs) return floorNow;
+  const f = floorNext?.id === id && floorNext.rs >= rs ? floorNext : newFloor(aw, ah, scale, stage, night);
+  if (!f) return null;
+  if (f.bands < FLOOR_BANDS) paintFloor(f, FLOOR_BANDS);
+  if (f === floorNext) floorNext = null;
+  floorNow = f;
+  return f;
 }
 
 /** 바닥에 드리운 그림자 (물건이 바닥에 놓여 보이게). 부드럽게 번진 그림 한 장을 늘려 쓴다 */
@@ -1726,8 +1791,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   if (by < ch) ctx.fillRect(0, Math.floor(by), cw, ch - Math.floor(by));
   if (ax > 0) ctx.fillRect(0, 0, Math.ceil(ax), ch);
   if (bx < cw) ctx.fillRect(Math.floor(bx), 0, cw - Math.floor(bx), ch);
-  const theme = floorTheme(g);
-  const grass = grassImage(g.arena.w, g.arena.h, v.scale, theme, g.stage?.night ?? 0, stageNo(g));
+  const theme = floorTheme(stageNo(g));
+  const grass = grassImage(g.arena.w, g.arena.h, v.scale, g.stage?.night ?? 0, stageNo(g));
   if (grass) {
     // 미리 그려 둔 바닥에서 보이는 부분만 복사
     const k = grass.rs / v.scale;
