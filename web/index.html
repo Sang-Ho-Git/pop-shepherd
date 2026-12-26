@@ -62,7 +62,8 @@
     .panel.select .char > * { grid-column: 1 / -1; }
     .panel.select .char .portrait { grid-column: 1; grid-row: 1 / span 2; width: 50px; aspect-ratio: 1; margin: 0; align-self: start; }
     .panel.select .char strong { grid-column: 2; grid-row: 1; align-self: end; }
-    .panel.select .char .weapon { grid-column: 2; grid-row: 2; }
+    .panel.select .char .weapon { grid-column: 2; grid-row: 2; position: relative; min-height: 26px; padding-left: 29px; line-height: 1.25; }
+    .panel.select .char .weapon .ico { position: absolute; left: 0; top: 2px; margin: 0; }
     .panel.select .char span { font-size: 12px; word-break: keep-all; }
     .panel.select h2 { font-size: 28px; }
     /* 잠긴 카드는 열리는 조건이 있어 한 줄 소개를 뺀다 (카드 높이를 열린 카드에 맞춘다) */

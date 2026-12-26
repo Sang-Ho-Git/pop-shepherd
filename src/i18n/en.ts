@@ -70,6 +70,7 @@ export const EN: Record<string, string> = {
   "쿨다운 {0}{1}%": "Cooldown {0}{1}%",
   "체력 {0} · 방어 {1} · 속도 {2}%": "HP {0} · Armor {1} · Speed {2}%",
   "무기 풀 · {0}": "Weapons · {0}",
+  "시작 무기": "Starting weapon",
   "시작 무기 · {0}": "Starts with {0}",
   "{0}판 · 완주 {1} · 최고 {2}": "Runs {0} · Wins {1} · Best {2}",
   "영구 강화 {0}%": "Upgrades {0}%",
