@@ -4,7 +4,7 @@ import { launch, MAX_ENEMY_RADIUS } from "../world/physics.ts";
 import { SHOP } from "../data/index.ts";
 import { specialDamageMul } from "./bosses.ts";
 import { milkDropMul } from "../core/stageNo.ts";
-import { splitOnDeath } from "./traits.ts";
+import { breakGuard, splitOnDeath } from "./traits.ts";
 
 /** 연쇄 단계 depth의 경험치 배율 */
 export function chainMultiplier(depth: number): number {
@@ -222,6 +222,8 @@ export function shockwave(
     const dy = e.y - y;
     const reach = radius + e.radius;
     if (dx * dx + dy * dy > reach * reach) continue;
+    // 팝 충격파(연쇄)에 맞은 우산은 접힌다
+    if (src.chainDepth >= 1) breakGuard(g, e);
     launch(e, dx, dy, knock, src);
     if (src.by) e.cause = src.by;
     hits++;

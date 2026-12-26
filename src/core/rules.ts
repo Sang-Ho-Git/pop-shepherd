@@ -165,7 +165,7 @@ export const RULES = {
     /** 돌방울: 무리에 끼어 터지면 팝 충격파가 이만큼 커진다 */
     heavyShock: 1.35,
     /** 우산 방울: 이 거리 안의 일반 방울은 우산이 멀쩡한 동안 매치 무리에 끼지 않는다 */
-    guardRadius: 95,
+    guardRadius: 80,
     /** 물총 방울: 이 거리에서 멈추고, back 안으로 들어오면 천천히 물러난다 */
     sniperStay: 340,
     sniperBack: 210,
@@ -178,7 +178,7 @@ export const RULES = {
     shotDamage: 4,
     sniperRange: 520,
     /** 동시에 살아 있을 수 있는 수 (넘으면 말랑 방울이 대신 나온다) */
-    cap: { sniper: 6, guard: 4, split: 16 } as Record<string, number>,
+    cap: { sniper: 6, guard: 3, split: 16 } as Record<string, number>,
   },
   /** 맵 기믹: 개울 안 걷는 속도 배율, 안개 시야 반경 (화면) */
   terrain: { streamSlow: 0.6, fogRadius: 380, windWalk: 45, windLaunch: 650, bumperBoost: 1.3, bumperKick: 380, bumperMax: 950 },

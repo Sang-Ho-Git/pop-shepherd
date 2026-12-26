@@ -29,6 +29,9 @@ const SCENES = [
   ["boss5", "auto-shepherd-x2-s5", 20, 4, 5, "boss"],
   ["boss15", "auto-olly-x2-s15", 20, 4, 5, "boss"],
   ["card", "auto-cue-x2-s7", 14, 6, 0.2, "card"],
+  // 새 방울: 우산·쌍둥이(14), 물총(12)
+  ["umbrella", "auto-olly-x2-s14", 16, 4, 4, "play"],
+  ["squirt", "auto-shepherd-x2-s12", 30, 4, 5, "play"],
 ];
 
 const browser = await chromium.launch();
