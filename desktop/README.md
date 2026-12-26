@@ -19,7 +19,7 @@ npm run dist:win     # 윈도우 설치 프로그램 + zip (윈도우에서, 또
   - `save.broken.json`(읽지 못한 원본)은 클라우드 패턴에 넣지 않는다.
 - 설정의 "세이브 · 내보내기/가져오기"로 글이나 파일로 옮길 수 있다 (웹판과 데스크톱판 공용). 가져오면 `save.json`도 같이 바뀐다.
 - 스팀: `desktop/steam_appid.txt`에 앱 ID 한 줄을 넣으면 붙는다. 없거나 스팀이 꺼져 있으면 스팀 없이 실행된다.
-- 업적: 34개. API 이름(스팀웍스에 같은 이름으로 등록)과 조건은 `docs/achievements.md`.
+- 업적: 36개. API 이름(스팀웍스에 같은 이름으로 등록)과 조건은 `docs/achievements.md`.
 - 키: F11 또는 Alt+Enter 전체 화면. 제목 화면에 종료 버튼이 생긴다.
 - 아이콘: `build/icon.png`(512). 상점 바로가기 아이콘과 같은 그림이고 `tools/build-store.mjs`가 굽는다.
 - 설치 파일: 리눅스 AppImage는 여기서 만들어 실행까지 확인했다. 윈도우는 `.github/workflows/desktop.yml`이 만든다 (Actions에서 "데스크톱 빌드"를 손으로 돌리거나 `desktop-v0.1.0` 같은 태그를 올린다. 결과는 그 실행의 Artifacts에 붙는다).
