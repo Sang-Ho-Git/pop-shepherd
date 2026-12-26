@@ -19,6 +19,7 @@ export const hasHangul = (s: string): boolean => HANGUL.test(s);
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 interface Pattern {
+  key: string;
   re: RegExp;
   order: number[];
   out: string;
@@ -42,7 +43,7 @@ const PATTERNS: Pattern[] = Object.entries(EN)
         literal += p.length;
       }
     });
-    return { re: new RegExp(`^${re}$`), order, out, literal };
+    return { key: k, re: new RegExp(`^${re}$`), order, out, literal };
   })
   .sort((a, b) => b.literal - a.literal);
 
@@ -52,7 +53,7 @@ const NAME_NUMBER = /^([\s\S]*\S)(\s)([+−-]?\d+(?:\/\d+)?%?)$/;
 const hangulCount = (s: string): number => [...s].filter((c) => HANGUL.test(c)).length;
 /** 영어에서 따로 떼어 둘 앞 기호 */
 const PREFIX = /^(🔒\s*|✔\s*|·\s*|★\s*)/;
-const SEPARATORS = ["\n", " · ", " / ", "  ", ", ", ": "];
+const SEPARATORS = ["\n", " · ", " / ", " + ", "  ", ", ", ": "];
 
 const cache = new Map<string, string>();
 
@@ -71,12 +72,22 @@ function core(s: string, depth: number): string {
   const keep = (out: string): void => {
     if (partial === null || hangulCount(out) < hangulCount(partial)) partial = out;
   };
+  const pre = PREFIX.exec(s);
+  /** 양 끝 자리에 " · "로 이어진 앞뒤 조각까지 딸려 온 것: 나눠 옮긴 뒤에도 안 되면 쓴다 */
+  let wide: string | null = null;
   for (const p of PATTERNS) {
+    // 앞 기호는 문구에 들어갈 때만 맞춘다: "★ 끝없는 밤 20스테이지"가 "{0}스테이지"에 걸려 "Stage ★ …"가 됐다
+    if (pre && !p.key.startsWith(pre[0].trim())) continue;
     const m = p.re.exec(s);
     if (!m) continue;
     const got: string[] = [];
     p.order.forEach((n, i) => (got[n] = translate(m[i + 1]!, depth + 1)));
     const out = p.out.replace(/\{(\d)\}/g, (_, n) => got[Number(n)] ?? "");
+    // "블록 폭풍 · 2분 10초 버텨라"가 "{0}분 {1}초 버텨라"에 통째로 걸려 "Survive Block Storm · 2m 10s"가 됐다
+    if (!p.key.includes(" · ") && /^\{\d\}|\{\d\}$/.test(p.key) && m.slice(1).some((x) => x.includes(" · "))) {
+      wide ??= out;
+      continue;
+    }
     if (!HANGUL.test(out)) return out;
     keep(out);
   }
@@ -86,7 +97,6 @@ function core(s: string, depth: number): string {
     const name = translate(numbered[1]!, depth + 1);
     if (!HANGUL.test(name)) return `${name}${numbered[2]}${numbered[3]}`;
   }
-  const pre = PREFIX.exec(s);
   if (pre) return pre[0] + translate(s.slice(pre[0].length), depth + 1);
   for (const sep of SEPARATORS) {
     if (!s.includes(sep)) continue;
@@ -94,6 +104,7 @@ function core(s: string, depth: number): string {
     if (!HANGUL.test(out)) return out;
     keep(out);
   }
+  if (wide !== null) keep(wide);
   return partial ?? s;
 }
 

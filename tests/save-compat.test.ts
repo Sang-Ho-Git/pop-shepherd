@@ -60,3 +60,15 @@ it("새 항목(주간 도장·도전 기록의 조준 도움·도움 표시·새
   if (!r.ok) return;
   for (const k of ["daily", "weekly", "guides", "skins", "lang", "decor"] as const) expect(r.save[k]).toEqual(save[k]);
 });
+
+it("차곡 기록과 진화 누적은 왕복에 남고, 누적이 없는 옛 세이브는 진화해 본 무기 수부터 센다", () => {
+  const base = newSave();
+  const save = { ...base, unlocked: ["olly", "stack"], feats: { ...base.feats, evolutions: 95, evolved: ["kick"] }, characters: { stack: { runs: 3, wins: 1, bestStage: 15 } } };
+  const r = parseSave(serializeSave(save));
+  expect(r.ok && r.save.feats.evolutions).toBe(95);
+  expect(r.ok && r.save.characters.stack).toMatchObject({ runs: 3, wins: 1, bestStage: 15 });
+  const old = JSON.parse(serializeSave(save)) as { feats: { evolutions?: number; evolved: string[] } };
+  delete old.feats.evolutions;
+  const o = parseSave(JSON.stringify(old));
+  expect(o.ok && o.save.feats.evolutions).toBe(1);
+});

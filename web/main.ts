@@ -401,6 +401,15 @@ function plainNote(note: string): string {
   return currentLang() === "en" ? translate(note).replace(/ \(evolves [^)]*\)/, "") : note.replace(/ \(진화: [^)]*\)/, "");
 }
 
+/** 카드 제목: 길어서 꺾일 때 "Lv5 → Lv6"이 갈라지지 않게 한 덩이로 둔다 */
+function cardTitle(title: string): HTMLElement {
+  const m = /^(.+) (Lv\S+ → \S+)$/.exec(title);
+  if (!m) return el("strong", "", title);
+  const e = el("strong", "", `${m[1]} `);
+  e.append(el("b", "", m[2]!));
+  return e;
+}
+
 function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string } {
   switch (c.kind) {
     case "weaponUp": {
@@ -1718,7 +1727,7 @@ function renderShop(): void {
       if (!it.sold && b.disabled) b.classList.add("short"); // 산 것과 달리 글은 읽히고 값만 붉게
       b.dataset.key = String(i + 1); // 숫자 키로 산다
       b.dataset.kind = it.card.kind;
-      b.append(cardHead(cardIcon(it.card), info.tag), el("strong", "", info.title), el("span", "", info.body), el("span", "price", it.sold ? "샀음" : `${it.price} 골드`));
+      b.append(cardHead(cardIcon(it.card), info.tag), cardTitle(info.title), el("span", "", info.body), el("span", "price", it.sold ? "샀음" : `${it.price} 골드`));
       if (!it.sold) duoMark(g!, it.card, b);
       return b;
     }),
@@ -1837,6 +1846,14 @@ function coinPill(): HTMLElement {
   return c;
 }
 
+/** 지금까지 산 만큼의 효과: 설명의 수를 단계만큼 곱한다 ("+8%"를 3단계 사면 "+24%"). 수가 하나가 아니면 비운다 */
+function boughtTotal(note: string, lv: number): string {
+  const nums = note.replace(/\([^)]*\)/g, "").match(/[+−±-]\d+(?:\.\d+)?[%°]?/g) ?? [];
+  if (lv < 1 || nums.length !== 1) return "";
+  const m = /^(.)([\d.]+)(.*)$/.exec(nums[0]!)!;
+  return `${m[1]}${Math.round(Number(m[2]) * lv * 100) / 100}${m[3]}`;
+}
+
 function renderMeta(characterId?: string): void {
   screen = "meta";
   const open = CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id));
@@ -1864,6 +1881,13 @@ function renderMeta(characterId?: string): void {
   );
   const branches: [string, string][] = [["own", `${chName} 전용`], ["survival", "생존"], ["power", "화력"], ["cue", "솜씨"], ["economy", "경제"]];
   const nodes = nodesFor(ch);
+  const canBuy = (id: string): boolean => {
+    const c = costFor(save.meta, ch, id);
+    return c !== null && isUnlocked(profile, id) && c.cost <= save.coins;
+  };
+  const total = nodes.filter((n: MetaNode) => canBuy(n.id)).length;
+  const openCosts = nodes.filter((n: MetaNode) => isUnlocked(profile, n.id)).map((n: MetaNode) => costFor(save.meta, ch, n.id)?.cost).filter((c): c is number => c !== undefined);
+  const cheapest = openCosts.length > 0 ? Math.min(...openCosts) : null;
   const cols = row(
     branches.map(([key, label]) => {
       const col = el("div", key === "own" ? "branch own" : "branch");
@@ -1872,6 +1896,13 @@ function renderMeta(characterId?: string): void {
       const branchIcon = icon({ own: "own", survival: "vigor", power: "power", cue: "aim", economy: "gold" }[key] ?? "");
       if (branchIcon) h3.prepend(branchIcon);
       col.append(h3);
+      // 이 가지에서 지금 살 수 있는 수: 칸이 늘어도 어느 줄을 볼지 바로 안다
+      const buyable = nodes.filter((x: MetaNode) => x.branch === key && canBuy(x.id)).length;
+      if (buyable > 0) {
+        const pill = el("span", "can", String(buyable));
+        pill.title = `지금 살 수 있는 강화 ${buyable}개`;
+        h3.append(pill);
+      }
       for (const n of nodes.filter((x: MetaNode) => x.branch === key)) {
         const lv = profile[n.id] ?? 0;
         const c = costFor(save.meta, ch, n.id);
@@ -1890,7 +1921,10 @@ function renderMeta(characterId?: string): void {
         const pips = el("span", "pips");
         pips.style.setProperty("--n", String(n.maxLevel));
         for (let i = 0; i < n.maxLevel; i++) pips.append(el("i", i < lv ? "on" : ""));
-        b.append(head, pips, el("span", "note", n.note));
+        const note = el("span", "note", n.note);
+        const total = boughtTotal(n.note, lv);
+        b.append(head, pips, note);
+        if (total && n.maxLevel > 1) note.append(el("b", "sum", `지금 ${total}`));
         // 잠긴 노드는 무엇을 사야 열리는지 보여 준다
         const need = Object.entries(n.requires ?? {})
           .filter(([r, rl]) => (profile[r] ?? 0) < rl)
@@ -1905,6 +1939,7 @@ function renderMeta(characterId?: string): void {
         if (c !== null && !unlocked) b.classList.add("shut");
         // 코인만 모자란 노드는 잠긴 노드와 다르게 보인다 (다음 판 목표)
         if (short) b.classList.add("short");
+        if (canBuy(n.id)) b.classList.add("buy");
         if (c === null) b.classList.add("done");
         col.append(b);
       }
@@ -1913,7 +1948,7 @@ function renderMeta(characterId?: string): void {
     "tree",
   );
   show([
-    row([el("h2", "", "영구 강화"), coinPill(), el("span", "small", "모든 캐릭터 공용")], "meta-head sticky-coins"),
+    row([el("h2", "", "영구 강화"), coinPill(), el("span", "small", "모든 캐릭터 공용"), el("strong", total > 0 ? "can-line" : "can-line none", total > 0 ? `지금 살 수 있는 강화 ${total}개` : cheapest !== null ? `다음 강화까지 ${cheapest - save.coins}코인` : "모두 익혔다")], "meta-head sticky-coins"),
     ...(save.runs > 0 && save.runs <= 3 ? [el("p", "notice", "노란 값이 지금 살 수 있는 강화다. 산 강화는 다음 판부터 붙는다.")] : []),
     ...refundNotice(),
     tabs,
@@ -2033,7 +2068,7 @@ function renderChoice(): void {
       const b = button("", () => pick(i), c.kind === "boon" || c.kind === "burst" ? "card card-boon" : c.kind === "surge" ? "card card-surge" : "card");
       b.dataset.key = String(i + 1);
       b.dataset.kind = c.kind;
-      b.append(cardHead(cardIcon(c), `${i + 1} · ${info.tag}`), el("strong", "", info.title), el("span", "", info.body));
+      b.append(cardHead(cardIcon(c), `${i + 1} · ${info.tag}`), cardTitle(info.title), el("span", "", info.body));
       duoMark(g!, c, b);
       return b;
     }),
@@ -2879,7 +2914,8 @@ function handleEvents(game: Game): void {
           fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.6, color: "#ffffff", radius: 40 + e.size * 8 });
           // 글자는 무기마다 처음 다섯 번만 (고리 효과는 계속 보인다. 후반에는 같은 글자가 네댓 곳에 동시에 떴다)
           const key = `pop:${e.by}`;
-          if ((weaponNameShown[key] = (weaponNameShown[key] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y + 26, t: 0, life: 1.2, color: "#fff3c4", text: euro(weaponName(e.by)) ? `${weaponName(e.by)}으로 터짐` : `${weaponName(e.by)}로 터짐` });
+          // 저금통은 무리마다 같은 글이 겹쳐 뜬다: 주인공 위의 "저금 팡!" 하나로 알린다
+          if (e.by !== "piggy_bank" && (weaponNameShown[key] = (weaponNameShown[key] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y + 26, t: 0, life: 1.2, color: "#fff3c4", text: euro(weaponName(e.by)) ? `${weaponName(e.by)}으로 터짐` : `${weaponName(e.by)}로 터짐` });
         }
         shake = Math.min(14, shake + 3 + e.size * 1.5 + e.chainDepth * 2);
         lastPop = { x: e.x, y: e.y, t: game.time };
@@ -3008,7 +3044,7 @@ function handleEvents(game: Game): void {
           paint_gun: { color: "#c9b6ff", w: 3 },
         };
         // 무기 이름은 무기마다 처음 다섯 번만 띄운다 (배우는 동안만. 무기가 여럿이면 글자가 겹쳐 화면을 가렸다)
-        if (e.hits > 0 && e.weapon !== "shockwave" && (weaponNameShown[e.weapon] = (weaponNameShown[e.weapon] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: p.x, y: p.y + 48, t: 0, life: 0.5, color: "#d9e4ea", text: weaponName(e.weapon) });
+        if (e.hits > 0 && e.weapon !== "shockwave" && e.weapon !== "piggy_bank" && (weaponNameShown[e.weapon] = (weaponNameShown[e.weapon] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: p.x, y: p.y + 48, t: 0, life: 0.5, color: "#d9e4ea", text: weaponName(e.weapon) });
         const st = look[e.weapon];
         if (st) {
           for (const id of e.ids) {
@@ -3080,11 +3116,12 @@ function handleEvents(game: Game): void {
         sfx.bank();
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.55, color: "#ffd43b", radius: e.radius });
         fx.push({ kind: "ring", x: e.x, y: e.y, t: -0.1, life: 0.5, color: "#fff3c4", radius: e.radius * 0.7 });
-        for (let k = 0; k < 14; k++) {
-          const a = (k / 14) * Math.PI * 2;
-          fx.push({ kind: "star", x: e.x, y: e.y, t: 0, life: 0.6, color: "#ffd43b", radius: 8, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260 });
+        // 머리 위 저금통에서 동전이 솟구쳐 흩어진다
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 11) * 2 - 1;
+          fx.push({ kind: "coin", x: e.x + a * 10, y: e.y - 26, t: -(k % 3) * 0.05, life: 0.95, color: "#ffd43b", radius: 9 + (k % 3) * 2, vx: a * 190, vy: -250 - (1 - a * a) * 130 });
         }
-        fx.push({ kind: "text", x: e.x, y: e.y - 48, t: 0, life: 1.1, color: "#ffd43b", text: "저금 팡!", size: 1.3 });
+        fx.push({ kind: "text", x: e.x, y: e.y - 74, t: 0, life: 1.1, color: "#ffd43b", text: "저금 팡!", size: 1.3 });
         break;
       }
       case "zap": {
@@ -3547,7 +3584,7 @@ function renderHud(game: Game): void {
   setText(r.gold, goldText);
   const heldBoss = game.held.filter((k) => k === "boss").length;
   const heldElite = game.held.length - heldBoss;
-  setText(r.chests, game.held.length > 0 ? `🎁×${heldElite > 0 ? heldElite : ""}${heldBoss > 0 ? `${heldElite > 0 ? " " : ""}★보스×${heldBoss}` : ""}  ` : "");
+  setText(r.chests, game.held.length > 0 ? `🎁${heldElite > 0 ? `×${heldElite}` : ""}${heldBoss > 0 ? ` ★보스×${heldBoss}` : ""}  ` : "");
   r.chests.classList.toggle("has-boss", heldBoss > 0);
   if (r.boss && boss) setBar(r.boss, boss.hp / boss.maxHp, "BOSS ", bossColor);
   setBar(r.lv, lvFrac, `Lv${p.level} `);
@@ -3935,6 +3972,8 @@ interface AutoState {
   endless?: boolean;
   /** 점검용: 봇이 상점에서 늘 도전 카드를 건다 (-tough, -spicy) */
   dare?: Dare;
+  /** 점검용: 체력을 계속 채워 쓰러지지 않는다 (-god, 긴 판의 메모리·프레임 점검) */
+  god?: boolean;
   /** 다음 UI 동작까지 남은 시간 (사람처럼 조금 기다렸다 누른다) */
   wait: number;
   runs: number;
@@ -4139,6 +4178,7 @@ function parseAuto(): AutoState | null {
     else if (t === "lock") st.lock = true;
     else if (t === "endless") st.endless = true;
     else if (t === "nonews") st.nonews = true;
+    else if (t === "god") st.god = true;
     else if (t === "tough" || t === "spicy") st.dare = t;
     else if (/^x\d+$/.test(t)) st.speed = Math.max(1, Math.min(8, Number(t.slice(1))));
     // 11/25 응집 시험안 화면 비교용: coh0 = 응집 없앰, flock = 짝이 무리로 함께 걷기
@@ -4157,6 +4197,7 @@ function overlayButton(pred: (b: HTMLButtonElement) => boolean): HTMLButtonEleme
 
 function autoTick(dt: number): void {
   const a = auto!;
+  if (a.god && g && !g.player.dead) g.player.hp = g.player.maxHp;
   fpsAcc += dt;
   fpsN++;
   if (fpsAcc >= 1) {

@@ -44,7 +44,7 @@ function mix(a: string, b: string, k: number): string {
 }
 
 export interface Fx {
-  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap" | "bolt" | "slurp" | "wave" | "rays" | "shard";
+  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap" | "bolt" | "slurp" | "wave" | "rays" | "shard" | "coin";
   x: number;
   y: number;
   t: number;
@@ -1519,25 +1519,45 @@ function drawWires(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number
   }
 }
 
-/** 저금통: 발밑의 반원 눈금이 차오른다 (다 차면 노랗게 빛난다) */
-function drawBankGauge(ctx: CanvasRenderingContext2D, g: Game, v: View): void {
+/** 저금통: 발밑의 반원 눈금이 금빛으로 차오르고 끝에 동전이 얹힌다. 다 차면 눈금 둘레가 숨 쉬듯 빛난다 */
+function drawBankGauge(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
   const w = g.weapons.find((x) => x.level.params.bankpop);
   if (!w || g.player.dead) return;
-  const full = (w.charge ?? 0) / (w.level.params.need ?? 1);
+  const full = Math.min(1, (w.charge ?? 0) / (w.level.params.need ?? 1));
+  const u = v.scale;
   const [x, y] = toScreen(v, g.player.x, g.player.y);
-  const r = (g.player.radius + 12) * v.scale;
+  const r = (g.player.radius + 13) * u;
+  const from = Math.PI * 0.86;
+  const span = Math.PI * 0.72;
+  const bow = (to: number, width: number, color: string): void => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width * u;
+    ctx.beginPath();
+    ctx.arc(x, y, r, from - span * to, from);
+    ctx.stroke();
+  };
   ctx.lineCap = "round";
+  if (full >= 1) {
+    ctx.globalAlpha = lowFx ? 0.4 : 0.35 + 0.2 * Math.sin(time * 7);
+    bow(1, 15, "#ffe14d");
+    ctx.globalAlpha = 1;
+  }
+  bow(1, 9, INK);
+  bow(1, 5, "#4b4386");
+  if (full > 0) bow(full, 5, full >= 1 ? "#ffe14d" : "#ffb92e");
+  // 네 칸 눈금: 얼마나 남았는지 색 없이도 보인다
   ctx.strokeStyle = INK;
-  ctx.lineWidth = 7 * v.scale;
-  ctx.beginPath();
-  ctx.arc(x, y, r, Math.PI * 0.15, Math.PI * 0.85);
-  ctx.stroke();
-  if (full <= 0) return;
-  ctx.strokeStyle = full >= 1 ? "#ffe14d" : "#c9a227";
-  ctx.lineWidth = 4 * v.scale;
-  ctx.beginPath();
-  ctx.arc(x, y, r, Math.PI * 0.85 - Math.PI * 0.7 * Math.min(1, full), Math.PI * 0.85);
-  ctx.stroke();
+  ctx.lineCap = "butt";
+  ctx.lineWidth = 1.6 * u;
+  for (let k = 1; k < 4; k++) {
+    const a = from - (span * k) / 4;
+    ctx.beginPath();
+    ctx.moveTo(x + Math.cos(a) * (r - 2.6 * u), y + Math.sin(a) * (r - 2.6 * u));
+    ctx.lineTo(x + Math.cos(a) * (r + 2.6 * u), y + Math.sin(a) * (r + 2.6 * u));
+    ctx.stroke();
+  }
+  const tip = from - span * full;
+  sprite(ctx, ART.coin, x + Math.cos(tip) * r, y + Math.sin(tip) * r, (full >= 1 ? 17 : 13) * u);
 }
 
 /** 요요: 손에서 알까지 곧게 당긴 줄, 알은 도는 원판 (바람개비 무늬) */
@@ -2255,7 +2275,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     ctx.stroke();
   }
   drawYoyos(ctx, g, v, time);
-  drawBankGauge(ctx, g, v);
+  drawBankGauge(ctx, g, v, time);
   drawChainHints(ctx, g, v, time);
 
   // 회오리 칼날: 지나간 자리에 바람 꼬리. 색 공 규칙에서 이번 바퀴 cap을 다 쓰면 무뎌져 흐려진다
@@ -2545,7 +2565,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     // t가 음수면 아직 나올 차례가 아니다 (늦게 터지는 효과)
     if (f.t < 0 || f.kind === "rays") continue;
     // 효과를 줄였으면 장식 입자는 그리지 않는다 (고리·선·글자는 무슨 일이 났는지 알려 주므로 남긴다)
-    if (lowFx && (f.kind === "flash" || f.kind === "spark" || f.kind === "star" || f.kind === "bubble" || f.kind === "shard")) continue;
+    if (lowFx && (f.kind === "flash" || f.kind === "spark" || f.kind === "star" || f.kind === "bubble" || f.kind === "shard" || f.kind === "coin")) continue;
     const k = f.t / f.life;
     if (f.kind === "flash") {
       // 번쩍: 색을 채운 원이 순식간에 커지며 사라진다 (팝이 터지는 순간)
@@ -2691,6 +2711,17 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.arc(sx, sy, r * 0.86, a - 0.45, a + 0.1);
       ctx.stroke();
       ctx.globalAlpha = 1;
+    } else if (f.kind === "coin") {
+      // 저금통에서 솟구친 동전: 빙글 돌며 포물선으로 떨어진다
+      const cx = x + (f.vx ?? 0) * f.t * v.scale;
+      const cy = y + ((f.vy ?? 0) * f.t + 420 * f.t * f.t) * v.scale;
+      const w = (f.radius ?? 11) * 2.2 * v.scale;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (1 - k) * 3);
+      ctx.translate(cx, cy);
+      ctx.scale(0.35 + 0.65 * Math.abs(Math.cos(f.t * 11 + (f.vx ?? 0))), 1);
+      sprite(ctx, ART.coin, 0, 0, w);
+      ctx.restore();
     } else if (f.kind === "slurp") {
       // 후루룩: 삼킨 자리에서 볼까지 굽은 길을 따라 방울 알갱이 셋이 줄지어 작아지며 빨려 든다
       const [x2, y2] = toScreen(v, f.x2 ?? f.x, f.y2 ?? f.y);
