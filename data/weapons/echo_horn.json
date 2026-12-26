@@ -1,0 +1,23 @@
+{
+  "id": "echo_horn",
+  "name": "메아리 나팔",
+  "behavior": "projectile",
+  "tags": ["ball", "echo"],
+  "evolvesWith": "guiding_star",
+  "chars": ["echo"],
+  "implemented": true,
+  "levels": [
+    {"lv": 1, "branch": null, "knock": 0, "support": 900, "targets": 3.12, "aim": 0.8, "cooldown": 4.5, "damage": 0, "params": {"echo": 1, "echoes": 1, "spread": 0, "steer": 0, "xpMul": 1}, "note": "기본: 색 공을 던지면 잠시 뒤 같은 색 메아리 공이 같은 쪽으로 한 번 더 나간다"},
+    {"lv": 2, "branch": null, "knock": 0, "support": 950, "targets": 3.08, "aim": 0.8, "cooldown": 3.6, "damage": 0, "params": {"echo": 1, "echoes": 1, "spread": 0, "steer": 0, "xpMul": 1}, "note": "자주 울린다"},
+    {"lv": 3, "branch": null, "knock": 0, "support": 1000, "targets": 3.6, "aim": 0.8, "cooldown": 3.6, "damage": 0, "params": {"echo": 1, "echoes": 1, "spread": 0, "steer": 0, "xpMul": 1.25}, "note": "메아리 팝 경험치 ↑"},
+    {"lv": 4, "branch": "A", "knock": 0, "support": 1100, "targets": 4.09, "aim": 0.8, "cooldown": 3.6, "damage": 0, "params": {"echo": 1, "echoes": 2, "spread": 12, "steer": 0, "xpMul": 1.25}, "note": "돌림노래: 메아리가 두 번, 조금 벌어져 나간다"},
+    {"lv": 4, "branch": "B", "knock": 0, "support": 1100, "targets": 4.09, "aim": 0.8, "cooldown": 3.6, "damage": 0, "params": {"echo": 1, "echoes": 1, "spread": 0, "steer": 90, "xpMul": 1.5}, "note": "큰 울림: 메아리 공이 같은 색 무리 쪽으로 휘고 경험치가 크다"},
+    {"lv": 5, "branch": "A", "knock": 0, "support": 1150, "targets": 3.78, "aim": 0.8, "cooldown": 2.9, "damage": 0, "params": {"echo": 1, "echoes": 2, "spread": 12, "steer": 0, "xpMul": 1.25}, "note": "쿨다운 ↓"},
+    {"lv": 5, "branch": "B", "knock": 0, "support": 1150, "targets": 3.78, "aim": 0.8, "cooldown": 2.9, "damage": 0, "params": {"echo": 1, "echoes": 1, "spread": 0, "steer": 120, "xpMul": 1.6}, "note": "더 잘 휜다, 쿨다운 ↓"},
+    {"lv": 6, "branch": "A", "knock": 0, "support": 1200, "targets": 4.38, "aim": 0.8, "cooldown": 2.9, "damage": 0, "params": {"echo": 1, "echoes": 3, "spread": 16, "steer": 0, "xpMul": 1.25}, "note": "메아리가 세 번"},
+    {"lv": 6, "branch": "B", "knock": 0, "support": 1200, "targets": 4.38, "aim": 0.8, "cooldown": 2.9, "damage": 0, "params": {"echo": 1, "echoes": 2, "spread": 6, "steer": 120, "xpMul": 1.6}, "note": "메아리가 두 번"},
+    {"lv": 7, "branch": "A", "knock": 0, "support": 1300, "targets": 3.92, "aim": 0.8, "cooldown": 2.4, "damage": 0, "params": {"echo": 1, "echoes": 4, "spread": 18, "steer": 0, "xpMul": 1.25}, "note": "완성: 메아리가 네 번"},
+    {"lv": 7, "branch": "B", "knock": 0, "support": 1300, "targets": 4.25, "aim": 0.8, "cooldown": 2.6, "damage": 0, "params": {"echo": 1, "echoes": 2, "spread": 6, "steer": 180, "xpMul": 2}, "note": "완성: 어디로 던져도 무리를 찾아간다"},
+    {"lv": "evo", "branch": null, "knock": 0, "support": 1500, "targets": 3.75, "aim": 0.8, "cooldown": 1.8, "damage": 0, "params": {"echo": 1, "echoes": 4, "spread": 18, "steer": 180, "xpMul": 2}, "note": "산울림 (Lv7 + 길잡이 별): 던질 때마다 메아리 네 개가 무리를 찾아간다"}
+  ]
+}

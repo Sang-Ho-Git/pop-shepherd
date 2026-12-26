@@ -375,5 +375,21 @@
       "reflect_wall",
       "shockwave"
     ]
+  },
+  "gulp": {
+    "id": "gulp",
+    "contactCut": 0.15,
+    "name": "후룩 (간식)",
+    "startWeapon": "cheek_pouch",
+    "stats": {"max_hp": 125, "move_speed": 0.95, "knock_power": 1, "cooldown": 0, "area": 1, "chain_radius": 1, "direct_dmg": 1, "pickup": 1.4, "armor": 1, "regen": 0, "luck": 0, "heal_find": 0.2, "gold_find": 0, "bounce": 0, "rainbow": 0, "aim_assist": 0},
+    "weaponPool": ["cheek_pouch", "kick", "lasso", "magnet_totem", "paint_gun", "shockwave"]
+  },
+  "echo": {
+    "id": "echo",
+    "contactCut": 0.25,
+    "name": "야호 (메아리)",
+    "startWeapon": "echo_horn",
+    "stats": {"max_hp": 95, "move_speed": 1.05, "knock_power": 1, "cooldown": 0, "area": 1, "chain_radius": 1, "direct_dmg": 1, "pickup": 1, "armor": 1, "regen": 0, "luck": 0, "heal_find": 0, "gold_find": 0, "bounce": 0, "rainbow": 0, "aim_assist": 0},
+    "weaponPool": ["echo_horn", "kick", "lasso", "magnet_totem", "reflect_wall", "shockwave"]
   }
 }

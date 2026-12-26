@@ -26,7 +26,7 @@ else {
   const v = args[0] ?? "base";
   const n = Number(args[1] ?? "36");
   const start = Number(args[2] ?? "11");
-  const chars = (args[3] ?? "shepherd,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo,twinkle,prank").split(",");
+  const chars = (args[3] ?? "shepherd,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo,twinkle,prank,gulp,echo").split(",");
   VARIANTS[v]!();
   const rows: Row[] = [];
   for (const ch of chars)

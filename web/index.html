@@ -55,16 +55,22 @@
   @media (min-width: 900px) {
     /* 영구 강화: 넓은 화면에서는 패널을 넓혀 설명 줄바꿈과 세로 스크롤을 줄인다 */
     .panel.meta { width: min(100%, 1340px); }
-    .panel.select { width: min(100%, 1248px); gap: 6px; padding-block: 8px; }
+    .panel.select { width: min(100%, 1248px); gap: 6px; padding-block: 8px; padding-inline: 20px; }
     .panel.select .chars { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 10px; }
-    .panel.select .char-slot { width: max(calc(100% / 6 - 9px), 186px); }
-    .panel.select .char { display: grid; grid-template-columns: 62px minmax(0, 1fr); grid-auto-rows: min-content; column-gap: 8px; row-gap: 3px; align-content: start; box-sizing: border-box; width: max(calc(100% / 6 - 9px), 186px); padding: 9px 10px; line-height: 1.32; }
+    .panel.select .char-slot { width: max(calc(100% / 7 - 9px), 150px); }
+    .panel.select .char { display: grid; grid-template-columns: 50px minmax(0, 1fr); grid-auto-rows: min-content; column-gap: 6px; row-gap: 3px; align-content: start; box-sizing: border-box; width: max(calc(100% / 7 - 9px), 150px); padding: 9px 10px; line-height: 1.32; }
     .panel.select .char > * { grid-column: 1 / -1; }
-    .panel.select .char .portrait { grid-column: 1; grid-row: 1 / span 2; width: 62px; aspect-ratio: 1; margin: 0; align-self: start; }
+    .panel.select .char .portrait { grid-column: 1; grid-row: 1 / span 2; width: 50px; aspect-ratio: 1; margin: 0; align-self: start; }
     .panel.select .char strong { grid-column: 2; grid-row: 1; align-self: end; }
     .panel.select .char .weapon { grid-column: 2; grid-row: 2; }
     .panel.select .char span { font-size: 12px; word-break: keep-all; }
     .panel.select h2 { font-size: 28px; }
+    /* 잠긴 카드는 열리는 조건이 있어 한 줄 소개를 뺀다 (카드 높이를 열린 카드에 맞춘다) */
+    .panel.select .char.locked .trait { display: none; }
+    .panel.select .char-detail:empty { min-height: 0; }
+    .panel.select .prank-list .prank { padding-block: 4px; line-height: 1.3; }
+    /* 장난 줄이 열리면 머리말 두 줄을 숨겨 1280×720에 들게 */
+    .panel.select:has(.prank-list) .eyebrow, .panel.select:has(.prank-list) .goal-line, .panel.select:has(.prank-list) .lock-note, .panel.select:has(.prank-list) .row:has(.locked-weapon) { display: none; }
     .panel.select .row .btn { font-size: 17px; padding-block: 6px; }
     /* 영어는 잠긴 조건 글이 길다: 열두 장이 1280×720에 들도록 줄 간격과 글자를 줄인다 */
     :lang(en) .panel.select .char { line-height: 1.2; row-gap: 2px; padding-block: 7px; }
@@ -178,10 +184,6 @@
   .btn.night::before { content: ""; display: inline-block; width: 0.85em; height: 0.85em; margin-right: 0.4em; vertical-align: -0.08em; border-radius: 50%; box-shadow: inset 0.26em -0.1em 0 0 #ffd43b; transform: rotate(-20deg); }
   .daily-pic { width: 160px; height: 120px; object-fit: cover; border-radius: 16px; border: 3px solid var(--ink); }
   .daily-past { margin: 0; }
-  .stamp-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 100%; }
-  .stamp { white-space: nowrap; padding: 4px 12px; font-size: 14px; border: 2px dashed #8a7fd0; border-radius: 999px; opacity: 0.85; }
-  .stamp.got::before { content: "✓ "; }
-  .stamp.got { border: 2px solid #ffd43b; color: #ffd43b; opacity: 1; }
   /* 오늘의 도전: 달력 아이콘(단추, 날짜 줄), 덤과 장난은 아이콘 달린 알약 */
   .btn.daily, .panel.daily .eyebrow { --cal: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cg stroke=%22%23170f3a%22 stroke-width=%222.6%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Crect x=%223%22 y=%226%22 width=%2226%22 height=%2223%22 rx=%225%22 fill=%22%23fff6e0%22/%3E%3Cpath d=%22M3 13V11a5 5 0 0 1 5-5h16a5 5 0 0 1 5 5v2z%22 fill=%22%23ff5470%22/%3E%3Cpath d=%22M10 3v5M22 3v5%22/%3E%3Ccircle cx=%2216%22 cy=%2221%22 r=%224.6%22 fill=%22%23ffd43b%22/%3E%3C/g%3E%3C/svg%3E"); }
   .btn.daily { background: linear-gradient(180deg, #3f8fe0 0%, #2a4fb0 100%); }
@@ -402,6 +404,33 @@
   .panel.daily .daily-top .daily-pic { width: 190px; max-width: 34%; flex: none; margin: 0; }
   .panel.daily .daily-rules .lede:first-child { border-color: #ffd43b; background: linear-gradient(180deg, #2f7a8c 0%, #1f4a78 100%); }
   @media (max-width: 560px) { .daily-top { flex-direction: column; } .panel.daily .daily-top .daily-pic { width: 160px; max-width: none; } }
+  /* 주간 도전: 보라 단추와 리본 도장, 받은 도장은 제 색 + 초록 딱지, 아직이면 흐린 그림 + 점선 */
+  .btn.weekly { background: linear-gradient(180deg, #9a62e8 0%, #5a34ae 100%); }
+  .btn.weekly::before, .btn.hardmode::before { content: ""; display: inline-block; width: 1.25em; height: 1.25em; margin: -0.2em 0.35em -0.3em -0.1em; background: var(--ui-weekly) center / contain no-repeat; }
+  .btn.hardmode::before { background-image: var(--ui-skull); }
+  .panel.daily.weekly .eyebrow { --cal: var(--ui-weekly); }
+  .title-modes:has(> :nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 252px)); gap: 13px 12px; width: 100%; }
+  .title-modes:has(> :nth-child(4)) .btn { min-width: 0; padding-inline: 8px; }
+  @media (max-width: 560px) { .title-modes:has(> :nth-child(4)) .btn { font-size: 16px; } }
+  .stamp-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; }
+  .stamp { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 9px; padding: 6px 10px; text-align: left; line-height: 1.25; word-break: keep-all; border: 2px dashed #6a67b4; border-radius: 15px; background: rgba(9,9,40,0.5); }
+  .stamp > .ui { --u: 58px; grid-row: 1 / span 3; filter: grayscale(1) brightness(0.62) opacity(0.7); }
+  .stamp strong { font-family: var(--display); font-weight: 400; font-size: 16px; color: var(--mute); }
+  .stamp span { font-size: 12.5px; color: var(--mute); }
+  .stamp .stamp-coin { font-family: var(--display); font-size: 14px; color: #ffe27a; }
+  .stamp .stamp-coin .ui { --u: 18px; margin-right: 4px; }
+  .stamp.got { border: 2px solid var(--gold); background: linear-gradient(180deg, #5b4299, #3a2a7c); }
+  .stamp.got > .ui { filter: drop-shadow(0 0 7px rgba(255,220,110,0.55)); transform: rotate(-8deg); }
+  .stamp.got strong { color: var(--cream); }
+  .stamp.got .stamp-coin { color: #9ff0c4; }
+  .stamp.got .stamp-coin::before { content: ""; display: inline-block; width: 17px; height: 17px; margin: -2px 4px -4px 0; background: var(--ui-check) center / contain no-repeat; }
+  @media (max-width: 560px) { .stamp { display: flex; flex-direction: column; gap: 1px; padding: 7px 4px; text-align: center; } .stamp > .ui { --u: 48px; } }
+  .stamp-gain { justify-content: flex-start; }
+  .stamp-new .ui { --u: 46px; margin-right: 8px; vertical-align: middle; }
+  .stamp-count { display: inline-flex; align-items: center; gap: 3px; }
+  .dex-card.stat .stamp-count { font-size: 20px; }
+  .dex-card.stat .stamp-count .ui { --u: 21px; grid-row: auto; }
+  .dex-card.stat .stamp-count .ui + .ui, .stamp-count .ui:not(:first-child) { margin-left: 6px; }
   .daily-log { display: flex; flex-direction: column; gap: 6px; width: 100%; }
   .daily-row { display: grid; grid-template-columns: auto minmax(74px, 1.1fr) repeat(3, minmax(0, 1fr)); align-items: center; gap: 10px; padding: 3px 14px 3px 7px; text-align: left; border: 2px solid var(--card-edge); border-radius: 14px; background: rgba(11,13,42,0.42); font-variant-numeric: tabular-nums; }
   .daily-row .cface { width: 34px; height: 34px; }

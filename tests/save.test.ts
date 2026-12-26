@@ -80,7 +80,7 @@ describe("5.5 세이브", () => {
     expect(treeProgress(s, "olly")).toBe(1);
     expect(treeProgress(s, "shepherd")).toBe(0);
     expect(s.coins).toBe(0);
-    expect(allTreesProgress(s)).toBeCloseTo(1 / 12);
+    expect(allTreesProgress(s)).toBeCloseTo(1 / 14);
     expect(s.meta.olly).toEqual(profileForCoins(totalTreeCost("olly"), "olly"));
   });
 
