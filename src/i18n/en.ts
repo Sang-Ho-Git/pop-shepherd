@@ -1065,4 +1065,6 @@ export const EN: Record<string, string> = {
   "보름달 방울을 쓰러뜨렸다": "beat the Full Moon Bubble",
   "가장 많이 맞힌 무기는 {0} ({1}번 맞힘)": "Busiest weapon: {0} ({1} hits)",
   "무기마다 맞힌 방울": "Hits by weapon",
+  "월식!": "Eclipse!",
+  "잠깐 피해를 받지 않는다. 공격을 피해라": "It takes no damage for a moment. Dodge!",
 };

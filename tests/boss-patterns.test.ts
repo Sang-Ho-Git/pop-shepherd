@@ -75,3 +75,24 @@ describe("보름달 방울 (10스테이지)", () => {
     expect([20, 25, 30].map((n) => endlessStage(n, 1).boss!.kind)).toEqual(["wool_giant", "moon_bubble", "rainbow_shepherd"]);
   });
 });
+
+describe("월식", () => {
+  it("큰 팝 한 방에도 2/3 선에서 멈추고, 월식 동안은 피해가 없고, 지나면 다시 깎인다", () => {
+    const g = emptyGame();
+    const e = spawnEnemy(g, "moon_bubble", "gray", 500, 300);
+    const hit = () => hitSpecials(g, 520, 300, 60, 200, "blue", 5);
+    hit();
+    expect(e.hp).toBeCloseTo(e.maxHp * 0.66);
+    tickBosses(g);
+    expect(e.boss!.eclipse).toBeGreaterThan(10);
+    hit();
+    expect(e.hp).toBeCloseTo(e.maxHp * 0.66);
+    for (let t = 0; t < 60 * 14; t++) tickBosses(g);
+    hit();
+    expect(e.hp).toBeCloseTo(e.maxHp * 0.33);
+    tickBosses(g);
+    for (let t = 0; t < 60 * 14; t++) tickBosses(g);
+    hit();
+    expect(e.dead).toBe(true);
+  });
+});
