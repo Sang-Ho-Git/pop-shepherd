@@ -1,7 +1,7 @@
 import { DT, RULES } from "../core/rules.ts";
 import { MATCH_COLORS } from "../core/types.ts";
 import type { Enemy, Game, Hazard, MatchColor } from "../core/types.ts";
-import { spawnEnemy, spawnPoint } from "./spawner.ts";
+import { spawnEnemy, spawnPoint, spawnSwarm } from "./spawner.ts";
 import { hurtPlayer } from "./hurt.ts";
 import { killSpecial } from "./pops.ts";
 
@@ -50,6 +50,12 @@ export function spawnScheduled(g: Game): void {
     e.maxHp = e.hp;
     g.stats.elitesSpawned++;
     g.events.push({ type: "elite-spawn", kind, id: e.id });
+  }
+  const events = st.events ?? [];
+  while (g.eventsDone < events.length && g.time >= events[g.eventsDone]!.at) {
+    const ev = events[g.eventsDone++]!;
+    spawnSwarm(g, st, ev.enemy, ev.pairs);
+    g.events.push({ type: "stage-event", name: ev.name, sub: ev.sub });
   }
   if (st.boss && g.stats.bossSpawned === 0 && g.time >= st.boss.at) {
     const at = spawnPoint(g);

@@ -90,10 +90,12 @@
   "eliteHpMul": 2.5,
   "mix": {
     "spiky": 0.18,
-    "runner": 0.15
+    "runner": 0.15,
+    "stone": 0.06
   },
   "wind": {
     "every": 12,
     "duration": 4
-  }
+  },
+  "note": "돌방울: 무겁지만 터지면 충격파가 크다"
 }
