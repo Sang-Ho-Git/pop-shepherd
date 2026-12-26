@@ -1,0 +1,23 @@
+{
+  "id": "cheek_pouch",
+  "name": "볼주머니",
+  "behavior": "pull",
+  "tags": ["control", "gulp"],
+  "evolvesWith": "shepherd_bell",
+  "chars": ["gulp"],
+  "implemented": true,
+  "levels": [
+    {"lv": 1, "branch": null, "knock": 800, "support": 0, "targets": 3.59, "aim": 0.8, "cooldown": 4.6, "damage": 1, "params": {"gulp": 1, "mouth": 2, "suck": 190, "range": 420}, "note": "기본: 가까운 같은 색 방울을 삼켜, 멀리 있는 같은 색 무리 쪽으로 쏟아 낸다"},
+    {"lv": 2, "branch": null, "knock": 830, "support": 0, "targets": 3.92, "aim": 0.8, "cooldown": 4.0, "damage": 1, "params": {"gulp": 1, "mouth": 2, "suck": 210, "range": 440}, "note": "더 넓게 삼키고 자주 쏟아 낸다"},
+    {"lv": 3, "branch": null, "knock": 860, "support": 0, "targets": 4.65, "aim": 0.8, "cooldown": 4.0, "damage": 2, "params": {"gulp": 1, "mouth": 3, "suck": 210, "range": 440}, "note": "한 번에 셋"},
+    {"lv": 4, "branch": "A", "knock": 900, "support": 0, "targets": 5.56, "aim": 0.8, "cooldown": 4.0, "damage": 2, "params": {"gulp": 1, "mouth": 4, "suck": 240, "range": 480}, "note": "큰 볼: 한 번에 네 마리"},
+    {"lv": 4, "branch": "B", "knock": 990, "support": 0, "targets": 5.05, "aim": 0.8, "cooldown": 4.0, "damage": 4, "params": {"gulp": 1, "mouth": 3, "suck": 210, "range": 440, "landingShockRadius": 70}, "note": "왕창: 쏟은 방울이 내려앉으며 충격파를 낸다"},
+    {"lv": 5, "branch": "A", "knock": 900, "support": 0, "targets": 5.67, "aim": 0.8, "cooldown": 3.4, "damage": 2, "params": {"gulp": 1, "mouth": 4, "suck": 250, "range": 500}, "note": "쿨다운 ↓"},
+    {"lv": 5, "branch": "B", "knock": 1060, "support": 0, "targets": 4.81, "aim": 0.8, "cooldown": 3.4, "damage": 5, "params": {"gulp": 1, "mouth": 3, "suck": 220, "range": 460, "landingShockRadius": 85}, "note": "피해 ↑, 쿨다운 ↓"},
+    {"lv": 6, "branch": "A", "knock": 930, "support": 0, "targets": 6.63, "aim": 0.8, "cooldown": 3.4, "damage": 3, "params": {"gulp": 1, "mouth": 5, "suck": 270, "range": 520}, "note": "삼키는 수 ↑"},
+    {"lv": 6, "branch": "B", "knock": 1120, "support": 0, "targets": 5.5, "aim": 0.8, "cooldown": 3.4, "damage": 6, "params": {"gulp": 1, "mouth": 4, "suck": 230, "range": 480, "landingShockRadius": 95}, "note": "삼키는 수 ↑"},
+    {"lv": 7, "branch": "A", "knock": 930, "support": 0, "targets": 6.85, "aim": 0.8, "cooldown": 3.0, "damage": 3, "params": {"gulp": 1, "mouth": 6, "suck": 300, "range": 560}, "note": "완성: 한 번에 여섯"},
+    {"lv": 7, "branch": "B", "knock": 1220, "support": 0, "targets": 5.92, "aim": 0.8, "cooldown": 3.4, "damage": 8, "params": {"gulp": 1, "mouth": 4, "suck": 250, "range": 500, "landingShockRadius": 125}, "note": "완성: 착지 충격파가 아주 크다"},
+    {"lv": "evo", "branch": null, "knock": 1220, "support": 0, "targets": 7.17, "aim": 0.8, "cooldown": 2.8, "damage": 8, "params": {"gulp": 1, "mouth": 8, "suck": 320, "range": 600, "landingShockRadius": 130}, "note": "간식 잔치 (Lv7 + 딸랑 방울): 둘레를 통째로 삼켜 쏟아 낸다"}
+  ]
+}

@@ -36,7 +36,7 @@ const legacyOnly = process.argv.includes("--legacy");
 const rotate = process.argv.includes("--rotate");
 mkdirSync(out, { recursive: true });
 
-const NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글", twinkle: "총총", prank: "까불" };
+const NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글", twinkle: "총총", prank: "까불", gulp: "후룩", echo: "야호" };
 const KEY = "pop-shepherd-save-v1";
 const html = readFileSync(new URL("../dist/pop-shepherd.html", import.meta.url), "utf8");
 const issues: string[] = [];

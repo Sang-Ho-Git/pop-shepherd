@@ -1,7 +1,7 @@
 import { DECOR } from "../src/progression/decor.ts";
 import { describe, expect, it } from "vitest";
 import { CHARACTERS, ENEMIES, WEAPONS } from "../src/data/index.ts";
-import { ACHIEVEMENTS } from "../src/progression/achievements.ts";
+import { ACHIEVEMENTS, BADGE_STAND_IN } from "../src/progression/achievements.ts";
 import { achievementProgress, collection, dexHasNews, emptyDex, knownDex, markDexViewed, obtainableEnemies, obtainableWeapons, percent, stageKinds } from "../src/progression/dex.ts";
 import { newSave, parseSave, recordRun, serializeSave } from "../src/progression/save.ts";
 import { newlyUnlockedExtras } from "../src/progression/unlocks.ts";
@@ -59,6 +59,7 @@ describe("도감 기록", () => {
       feats: { ...s.feats, evolved: Object.keys(WEAPONS), hardWinners: chars },
       achieved: ACHIEVEMENTS.map((a) => a.id),
       decor: { owned: DECOR.map((d) => d.id), off: [] },
+      weekly: { history: [], stamps: [1, 1, 1] },
       dex: { ...emptyDex(), used: weapons, branches: weapons.flatMap((w) => [`${w}:A`, `${w}:B`]), seen: obtainableEnemies() },
     };
     expect(percent(full)).toBe(100);
@@ -94,7 +95,7 @@ describe("도감 배지 시트", () => {
     const { BADGE_IDS } = await import("../web/badges.ts");
     const { existsSync } = await import("node:fs");
     for (const a of ACHIEVEMENTS)
-      if (existsSync(new URL(`../assets/store/achievements/${a.id}.png`, import.meta.url))) expect(BADGE_IDS).toContain(a.id);
+      if (existsSync(new URL(`../assets/store/achievements/${a.id}.png`, import.meta.url))) expect(BADGE_IDS).toContain(BADGE_STAND_IN[a.id] ?? a.id);
   });
 });
 

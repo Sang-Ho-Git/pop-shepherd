@@ -144,3 +144,16 @@ export function endlessCoins(reached: number, popped: number, gold: number): { t
   const fromExtra = Math.min(ENDLESS.extraCap, Math.max(0, reached - CAMPAIGN.length) * ENDLESS.coinPerExtra);
   return { total: fromStages + fromExtra, fromStages, fromExtra };
 }
+
+/** 끝없는 밤에서 축하하는 스테이지 */
+export const MILESTONES = [20, 30, 40, 50] as const;
+
+/** 지난 최고와 견준 말: 넘었으면 '+n', 못 넘었으면 남은 수 */
+export function bestGap(prev: number, reached: number): string {
+  if (prev <= 0) return "첫 기록";
+  if (reached > prev) return `지난 최고보다 +${reached - prev}`;
+  return reached === prev ? "지난 최고와 같다" : `지난 최고 ${prev}까지 ${prev - reached} 남음`;
+}
+
+/** 이번 판에 처음 넘은 축하 스테이지 가운데 가장 큰 것 */
+export const newMilestone = (prev: number, reached: number): number | null => [...MILESTONES].reverse().find((m) => prev < m && reached >= m) ?? null;

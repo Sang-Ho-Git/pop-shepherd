@@ -63,6 +63,9 @@ function core(s: string, depth: number): string {
   // 도감은 무기 설명 앞의 "기본: "을 떼고 보여 준다
   if (EN[`기본: ${s}`] !== undefined) return EN[`기본: ${s}`]!;
   if (depth > 6) return s;
+  // 카드 번호는 먼저 뗀다: "1 · 무기 강화"가 "{0} 강화"에 걸려 "Weapons upgrade"가 됐다
+  const numberedCard = /^\d+ · /.exec(s);
+  if (numberedCard) return numberedCard[0] + translate(s.slice(numberedCard[0].length), depth + 1);
   let partial: string | null = null;
   /** 다 못 옮겼으면 한글이 가장 적게 남는 쪽 */
   const keep = (out: string): void => {

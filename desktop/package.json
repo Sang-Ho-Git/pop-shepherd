@@ -32,6 +32,7 @@
       "main.cjs",
       "preload.cjs",
       "savefile.cjs",
+      "smoke-screens.cjs",
       "game.html",
       "steam_appid.txt",
       "build/icon.png"

@@ -114,6 +114,7 @@ export function tickBallThrow(g: Game, input: Input): void {
     bounces: 0,
     lastHit: -1,
   });
+  b.lastThrow = { t: g.time, ang, color: b.current };
   b.current = b.next;
   b.next = rollBallColor(g);
   b.cd = RULES.ball.cooldown * (1 - p.stats.cooldown) * (1 - (p.ballCooldownCut ?? 0));
