@@ -58,7 +58,11 @@ check("잘린 본 파일 대신 온전한 임시 파일을 읽는다", launch("�
 // 두 번째 실행과 창 크기·전체 화면
 const win = launch("두 번 실행", { SMOKE_USER_DATA: dir, SMOKE_SECOND: "1" });
 check("두 번째 실행은 화면 없이 바로 끝나고 먼저 창에 알려진다", win.second?.status === 0 && !win.second.ran && win.second.seen, JSON.stringify(win.second));
-check("창 크기·전체 화면을 바꿔도 화면이 창을 채운다", win.sizes?.length === 4 && win.sizes.every(([w, h, cw, ch, over]) => w >= 960 && h >= 540 && cw === w && ch === h && over === 0) && win.errors?.length === 0, JSON.stringify([win.sizes, win.errors]));
+// 최소 크기(960×540)는 바깥 크기로 지켜지고, 화면 안쪽은 캔버스가 꽉 채우며 가로로 넘치지 않는다
+const fills = (v) => v.canvas[0] === v.inner[0] && v.canvas[1] === v.inner[1] && v.over === 0 && v.outer[0] >= 960 && v.outer[1] >= 540;
+check("창 크기·전체 화면을 바꿔도 화면이 창을 채운다", win.sizes?.length === 5 && win.sizes.every(fills) && win.errors?.length === 0, [...(win.sizes ?? []).map((v) => JSON.stringify(v)), JSON.stringify(win.errors)].join("\n"));
+// 통과해도 잰 값을 남긴다 (운영체제마다 안쪽 크기가 달라 기록이 필요하다)
+for (const v of win.sizes ?? []) console.log(`  · ${JSON.stringify(v)}`);
 
 // 새 화면들이 오류 없이 열린다 (완주한 적 있는 세이브라야 끝없는 밤·오늘의 도전·꾸미기가 보인다)
 fs.rmSync(file("save.json.tmp"), { force: true });
