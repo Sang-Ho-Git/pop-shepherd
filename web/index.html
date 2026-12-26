@@ -62,12 +62,21 @@
     .panel.select .char > * { grid-column: 1 / -1; }
     .panel.select .char .portrait { grid-column: 1; grid-row: 1 / span 2; width: 50px; aspect-ratio: 1; margin: 0; align-self: start; }
     .panel.select .char strong { grid-column: 2; grid-row: 1; align-self: end; }
-    .panel.select .char .weapon { grid-column: 2; grid-row: 2; position: relative; min-height: 26px; padding-left: 29px; line-height: 1.25; }
-    .panel.select .char .weapon .ico { position: absolute; left: 0; top: 2px; margin: 0; }
+    /* 카드의 줄 구성은 열넷 모두 같다: 초상 옆에 이름과 별 / 무기 한 줄 / 소개 두 줄 자리 (긴 무기 이름만 꺾여 줄이 어긋나던 것) */
+    .panel.select .char strong { font-size: 18px; white-space: nowrap; line-height: 1.25; }
+    .panel.select .char.locked strong { font-size: 16px; }
+    .panel.select .char .stars { grid-column: 2; grid-row: 2; justify-self: start; align-self: start; font-size: 14px !important; line-height: 16px; }
+    .panel.select .char .weapon { grid-row: 3; display: flex; align-items: center; min-width: 0; height: 22px; white-space: nowrap; }
+    .panel.select .char .weapon .ico { --ico: 21px; margin-right: 5px; }
+    .panel.select .char .trait { grid-row: 4; min-height: 2.64em; }
     .panel.select .char span { font-size: 12px; word-break: keep-all; }
     .panel.select h2 { font-size: 28px; }
+    /* 잠긴 카드는 열리는 조건이 있어 한 줄 소개를 뺀다 (카드 높이를 열린 카드에 맞춘다) */
+    .panel.select .char.locked .trait { display: none; }
+    .panel.select .char-detail:empty { min-height: 0; }
+    .panel.select .prank-list .prank { padding-block: 4px; line-height: 1.3; }
     /* 장난 줄이 열리면 머리말 두 줄을 숨겨 1280×720에 들게 */
-    .panel.select:has(.prank-list) .eyebrow, .panel.select:has(.prank-list) .goal-line { display: none; }
+    .panel.select:has(.prank-list) .eyebrow, .panel.select:has(.prank-list) .goal-line, .panel.select:has(.prank-list) .lock-note, .panel.select:has(.prank-list) .row:has(.locked-weapon) { display: none; }
     .panel.select .row .btn { font-size: 17px; padding-block: 6px; }
     /* 영어는 잠긴 조건 글이 길다: 열두 장이 1280×720에 들도록 줄 간격과 글자를 줄인다 */
     :lang(en) .panel.select .char { line-height: 1.2; row-gap: 2px; padding-block: 7px; }
