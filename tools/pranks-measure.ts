@@ -34,7 +34,7 @@ function run(j: Job): Job & { won: boolean; reached: number } {
 if (process.argv.includes("--worker")) process.on("message", (j) => process.send!(run(j as Job)));
 else {
   const jobs: Job[] = [];
-  for (const meta of arg("meta", "0,2500").split(",") as ("0" | "2500")[])
+  for (const meta of ["0", "2500"] as const)
     for (const set of ["none", ...PRANK_IDS, "all"])
       for (const character of Object.keys(CHARACTERS)) for (let seed = 1; seed <= Number(arg("seeds", "4")); seed++) jobs.push({ meta, set, character, seed });
   const out: ReturnType<typeof run>[] = [];

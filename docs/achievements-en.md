@@ -34,3 +34,5 @@ API names match `docs/achievements.md`. Generated from `src/i18n/en.ts`; hidden 
 | ENDLESS_25 | Until Dawn | Pass stage 25 in Endless Night |
 | PRANK_3 | Little Rascal | Win with 3 or more mischief rules |
 | PRANK_ALL | Master of Mischief | Win with every mischief rule on |
+| DAILY_FIRST | Daily Pop | Finish one Daily Challenge |
+| DAILY_7 | Seven Todays | Finish the Daily Challenge on 7 different days |

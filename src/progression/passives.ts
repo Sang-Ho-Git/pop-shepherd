@@ -1,6 +1,7 @@
 import { RULES } from "../core/rules.ts";
 import type { CharacterStats, Game, SurgeStat } from "../core/types.ts";
 import { PASSIVES } from "../data/index.ts";
+import { activeCombos } from "./combos.ts";
 
 /** 쿨다운 감소 상한 (기획서 v2: -50%) */
 export const COOLDOWN_CAP = 0.5;
@@ -20,6 +21,7 @@ export function recomputeStats(g: Game): void {
   s.max_hp += p.bonusHp ?? 0;
   for (const [k, n] of Object.entries(p.surge ?? {}) as [SurgeStat, number][]) s[k] += RULES.cards.surge[k] * n;
   for (const [k, v] of Object.entries(p.stageBuff ?? {}) as [keyof CharacterStats, number][]) s[k] += v;
+  for (const c of activeCombos(g.weapons.map((w) => w.def.id))) for (const [k, v] of Object.entries(c.bonus) as [keyof CharacterStats, number][]) s[k] += v;
   s.cooldown = Math.min(COOLDOWN_CAP, s.cooldown);
   const gained = s.max_hp - p.maxHp;
   p.stats = s;

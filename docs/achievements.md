@@ -1,7 +1,7 @@
-# 스팀 업적 28개
+# 스팀 업적 32개
 
 판정은 `src/progression/achievements.ts`의 `earned(세이브)` 하나다. id는 스팀웍스에 같은 이름으로 등록한다. 숨김 업적은 없다.
-아이콘은 `assets/store/achievements/`에 256×256로 둔다. 28개 모두 달성·미달성 한 쌍이 있다. 12/26에 더한 `STAR_FIVE`·`STAR_ALL`은 `META_FULL`·`ALL_WIN` 아이콘의 복사본이다 (임시).
+아이콘은 `assets/store/achievements/`에 256×256로 둔다. 32개 모두 달성·미달성 한 쌍이 있다.
 
 ## 언제 달성되나
 - 판 중: 레벨업·보스/엘리트 처치·진화·큰 연쇄·스테이지 클리어·도전 성공·상자·상점 때 확인하고, 새 것은 한 줄로 알린다 (데스크톱판).
@@ -42,9 +42,11 @@
 | `META_FULL` | 끝까지 키웠다 | 한 캐릭터의 영구 강화를 100% 채운다 | save.ts `treeProgress` ≥ 1 | `META_FULL.png`, `META_FULL_locked.png` | 꽉 찬 별 트리 |
 | `ALL_WIN` | 열 친구의 밤 | 열 캐릭터 모두로 완주한다 | `characters[id].wins > 0` 열 모두 | `ALL_WIN.png`, `ALL_WIN_locked.png` | (있음) 열 친구가 나란히 선 모습 |
 | `ALL_HARD_WIN` | 열 친구의 매운 밤 | 열 캐릭터 모두로 하드를 완주한다 | `feats.hardWinners` 열 모두 (save.ts `recordRun`) | `ALL_HARD_WIN.png`, `ALL_HARD_WIN_locked.png` | (있음) 열 친구와 불꽃 왕관 |
-| `STAR_FIVE` | 별 다섯 친구 | 한 캐릭터의 솜씨 별 다섯을 모두 채운다 | mastery.ts `starCount` = 5인 캐릭터 | `STAR_FIVE.png`, `STAR_FIVE_locked.png` | (임시) 금색 별 다섯 |
-| `STAR_ALL` | 모두의 별 셋 | 모든 캐릭터의 솜씨 별을 셋 이상 채운다 | 모든 캐릭터의 `starCount` ≥ 3 | `STAR_ALL.png`, `STAR_ALL_locked.png` | (임시) 친구들 머리 위의 별 셋 |
+| `STAR_FIVE` | 별 다섯 친구 | 한 캐릭터의 솜씨 별 다섯을 모두 채운다 | mastery.ts `starCount` = 5인 캐릭터 | `STAR_FIVE.png`, `STAR_FIVE_locked.png` | (있음) 몽글 머리 위에 금색 별 다섯 |
+| `STAR_ALL` | 모두의 별 셋 | 모든 캐릭터의 솜씨 별을 셋 이상 채운다 | 모든 캐릭터의 `starCount` ≥ 3 | `STAR_ALL.png`, `STAR_ALL_locked.png` | (있음) 세 친구 머리 위의 별 셋 |
 | `ENDLESS_20` | 잠 못 드는 밤 | 끝없는 밤에서 20스테이지를 넘긴다 | `endlessBest ≥ 20` (save.ts `recordRun`, 판 중에는 `liveFeats`) | `ENDLESS_20.png`, `ENDLESS_20_locked.png` | 눈 뜬 초승달과 별 |
 | `ENDLESS_25` | 새벽이 올 때까지 | 끝없는 밤에서 25스테이지를 넘긴다 | `endlessBest ≥ 25` | `ENDLESS_25.png`, `ENDLESS_25_locked.png` | 언덕 위로 뜨는 웃는 해 |
-| `PRANK_3` | 장난꾸러기 | 오늘의 장난을 3개 이상 켜고 완주한다 | `characters[*].prankBest ≥ 3` | `PRANK_3.png`, `PRANK_3_locked.png` | 웃는 광대 가면 |
-| `PRANK_ALL` | 장난의 달인 | 오늘의 장난을 모두 켜고 완주한다 | `prankBest` = 장난 수(6) | `PRANK_ALL.png`, `PRANK_ALL_locked.png` | 방울 달린 광대 모자 |
+| `PRANK_3` | 장난꾸러기 | 오늘의 장난을 3개 이상 켜고 완주한다 | `characters[*].prankBest ≥ 3` | `PRANK_3.png`, `PRANK_3_locked.png` | (있음) 웃는 가면 |
+| `PRANK_ALL` | 장난의 달인 | 오늘의 장난을 모두 켜고 완주한다 | `prankBest` = 장난 수(6) | `PRANK_ALL.png`, `PRANK_ALL_locked.png` | (있음) 광대 모자를 쓴 방울 |
+| `DAILY_FIRST` | 오늘도 팡 | 오늘의 도전을 한 번 끝낸다 | `daily.days ≥ 1` (daily.ts `recordDaily`) | `DAILY_FIRST.png`, `DAILY_FIRST_locked.png` | (있음) 해 뜬 달력 한 장 |
+| `DAILY_7` | 일곱 번의 오늘 | 서로 다른 날 7번 오늘의 도전을 끝낸다 | `daily.days ≥ 7` | `DAILY_7.png`, `DAILY_7_locked.png` | (있음) 도장 일곱 개 |

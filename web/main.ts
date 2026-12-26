@@ -16,6 +16,9 @@ import type { FxMode } from "./quality.ts";
 import { runOutcome } from "../src/progression/outcome.ts";
 import { ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked } from "../src/progression/endless.ts";
 import { surgeMax } from "../src/progression/levelup.ts";
+import { BOONS, DAILY_BONUS, dailyChallenge, dailyKey, dailyMeta, isDailyUnlocked, recordDaily } from "../src/progression/daily.ts";
+import type { DailyChallenge, DailyRecord } from "../src/progression/daily.ts";
+import { activeCombos, combosWith } from "../src/progression/combos.ts";
 import { interruptedToast, restartNotices, tutorialMayShow } from "./notices.ts";
 import type { Notice, RunNews } from "./notices.ts";
 import { achievementName, grant, THRESHOLD } from "../src/progression/achievements.ts";
@@ -290,6 +293,19 @@ function lvText(lv: number | "evo"): string {
   return lv === "evo" ? "진화" : `Lv${lv}`;
 }
 
+/** 새 무기 카드를 고르면 짝이 완성될 때: 카드 테두리와 줄로 눈에 띄게 (상점·레벨업 공용) */
+function duoMark(g: Game, c: Card, b: HTMLElement): void {
+  if (c.kind !== "newWeapon") return;
+  for (const p of combosWith(g.weapons.map((w) => w.def.id), c.id)) {
+    b.classList.add("card-duo");
+    const partner = p.weapons.find((w) => w !== c.id)!;
+    const line = el("span", "duo", `짝 완성! ${p.name}: ${p.desc}`);
+    const ic = icon(partner);
+    if (ic) line.prepend(ic);
+    b.append(line);
+  }
+}
+
 function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string } {
   switch (c.kind) {
     case "weaponUp": {
@@ -368,6 +384,8 @@ interface Run {
   hard?: boolean;
   /** 끝없는 밤 */
   endless?: boolean;
+  /** 오늘의 도전 (일반 기록·해금에는 넣지 않는다) */
+  daily?: DailyChallenge;
   /** 켠 오늘의 장난 */
   pranks?: PrankId[];
   locked?: string[];
@@ -427,10 +445,11 @@ const stageDef = (i: number): StageDef => (run?.endless ? endlessStage(i + 1, ru
 /** 이 스테이지를 깨면 판이 끝나는가 (끝없는 밤은 끝이 없다) */
 const isLastStage = (): boolean => !!run && !run.endless && run.stageIndex >= CAMPAIGN.length - 1;
 
-function startRun(characterId: string, dev = false, force: { hard?: boolean; lock?: boolean; endless?: boolean; pranks?: PrankId[] } = {}): void {
-  // 영구 강화는 캐릭터별 트리: 이 캐릭터가 산 노드만 적용
-  const meta = applyMeta(CHARACTERS[characterId]!, profileOf(save, characterId));
+function startRun(characterId: string, dev = false, force: { hard?: boolean; lock?: boolean; endless?: boolean; pranks?: PrankId[]; daily?: DailyChallenge } = {}): void {
+  // 영구 강화는 캐릭터별 트리: 이 캐릭터가 산 노드만 적용. 오늘의 도전은 모두 같은 표준 강화
+  const meta = force.daily ? dailyMeta(force.daily) : applyMeta(CHARACTERS[characterId]!, profileOf(save, characterId));
   run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, elites: 0, missions: 0, noHit: false, boss: false, evolved: [], dex: emptyDex(), seed: Math.floor(Math.random() * 1_000_000), endless: force.endless === true, hard: !force.endless && (force.hard ?? (!dev && hardMode && isHardUnlocked(save))), locked: dev && !force.lock ? [] : lockedWeapons(save), pranks: force.endless ? [] : (force.pranks ?? (!dev && isPranksUnlocked(save) ? chosenPranks() : [])) };
+  if (force.daily) Object.assign(run, { daily: force.daily, seed: force.daily.seed, hard: false, locked: [], pranks: force.daily.pranks });
   weaponNameShown = {};
   praisedChain = false;
   resetQuality();
@@ -548,7 +567,7 @@ function beginStage(): void {
   stageNews = g.news ? (STAGE_NEWS[g.news] ?? null) : null;
   if (stageNews && auto) dbg.log.push(`소식 s${run.stageIndex + 1} ${stageNews.name}`);
   mission = run.stageIndex >= MISSION.from && run.stageIndex <= MISSION.to && st.clear !== "boss" ? (run.character === "cue" && ballMode ? { need: MISSION.cushionNeed[run.stageIndex - MISSION.from] ?? 30, got: 0, done: false, cushion: true } : { need: MISSION.need[run.stageIndex - MISSION.from] ?? 2, got: 0, done: false, cushion: false }) : null;
-  banner = { text: `${run.hard ? "HARD · " : ""}${run.endless ? "끝없는 밤 · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${st.note ? ` · ${st.note}` : ""}${stageNews ? ` · 소식: ${stageNews.name} (${stageNews.text})` : ""}${mission ? ` · 도전: ${missionGoal()} (골드 +${MISSION.gold})` : ""}${stageDare ? ` · 도전 카드: ${DARES[stageDare].name} (${DARES[stageDare].risk})` : ""}`, t: stageNews || mission || stageDare || st.note ? 4.5 : 3 };
+  banner = { text: `${run.daily ? "오늘의 도전 · " : ""}${run.hard ? "HARD · " : ""}${run.endless ? "끝없는 밤 · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${st.note ? ` · ${st.note}` : ""}${stageNews ? ` · 소식: ${stageNews.name} (${stageNews.text})` : ""}${mission ? ` · 도전: ${missionGoal()} (골드 +${MISSION.gold})` : ""}${stageDare ? ` · 도전 카드: ${DARES[stageDare].name} (${DARES[stageDare].risk})` : ""}`, t: stageNews || mission || stageDare || st.note ? 4.5 : 3 };
   // 클리어 순간에 뜬 업적 알림은 상점에 가려 다 못 봤을 수 있다: 다음 스테이지에서 다시
   const unread = interruptedToast(hint);
   if (unread) toasts.unshift(unread);
@@ -604,7 +623,7 @@ function liveFeats(counted: boolean): Live {
 }
 
 /** 기록에 남는 판인가: 시험 판과 자동 플레이는 업적이 없다 */
-const counts = (): boolean => !!run && !run.dev && !botOnly();
+const counts = (): boolean => !!run && !run.dev && !run.daily && !botOnly();
 
 /** 업적을 확인한다. 새로 달성하면 저장하고 스팀에 알리고, 판 안에서는 한 줄로 알린다 */
 function checkAchievements(): void {
@@ -757,8 +776,75 @@ function newlyFound(before: SaveData, after: SaveData): string[] {
   ];
 }
 
+/** 오늘의 도전 시작: 날짜가 바뀌었으면 새 날의 조건으로 */
+function startDaily(): void {
+  const c = dailyChallenge(dailyKey(new Date()));
+  startRun(c.character, false, { daily: c });
+}
+
+const clockText = (sec: number): string => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+const recordLine = (r: DailyRecord): string => `${r.date} · ${CHAR_NAME[r.character] ?? r.character} · ${r.won ? "완주" : `클리어 ${r.reached}`} · ${clockText(r.time)} · 터뜨린 방울 ${r.pops}`;
+
+function renderDaily(): void {
+  screen = "select";
+  const c = dailyChallenge(dailyKey(new Date()));
+  const face = portrait(c.character);
+  let pic: HTMLElement | null = null;
+  if (face) {
+    const img = document.createElement("img");
+    img.src = face.src;
+    img.alt = "";
+    img.className = "daily-pic";
+    if (face.filter) img.style.filter = face.filter;
+    pic = img;
+  }
+  const today = save.daily.history.find((r) => r.date === c.date);
+  const past = save.daily.history.filter((r) => r.date !== c.date);
+  show([
+    el("p", "eyebrow", `오늘의 도전 · ${c.date}`),
+    el("h2", "", `오늘은 ${CHAR_NAME[c.character] ?? c.character}`),
+    ...(pic ? [pic] : []),
+    el("p", "lede", `시작 덤 · ${BOONS[c.boon].name}: ${BOONS[c.boon].desc}`),
+    ...c.pranks.map((id) => el("p", "lede", `장난 · ${PRANK_TEXT[id].name}: ${PRANK_TEXT[id].desc}`)),
+    el("p", "small", "영구 강화는 모두 같은 표준 상태다. 내 기록과 해금에는 들어가지 않고, 하루 첫 완료에 코인 덤이 있다."),
+    el("p", today ? "unlock-new" : "small", today ? `오늘 최고 · ${recordLine(today)}` : "오늘은 아직 기록이 없다"),
+    ...(past.length > 0 ? [el("p", "small", "지난 기록"), ...past.map((r) => el("p", "small daily-past", recordLine(r)))] : []),
+    row([button("도전 시작", startDaily), button("처음으로", () => renderTitle(), "btn ghost")]),
+  ], "panel title daily");
+}
+
+/** 오늘의 도전이 끝난 뒤: 그날의 최고 기록과 코인 덤만 남긴다 */
+function finishDaily(won: boolean): null {
+  if (!run || !g || !run.daily) return null;
+  if (!stageClosed) {
+    run.popped += g.stats.poppedEnemies;
+    addRunStats();
+  }
+  const out = runOutcome(run.stageIndex, CAMPAIGN.length, won, g.phase === "cleared");
+  const rec: DailyRecord = { date: run.daily.date, reached: out.reached, won: out.won, time: Math.round(run.dex.playSeconds), pops: run.popped, character: run.character };
+  const res = botOnly() ? { save, bonus: 0, best: false } : recordDaily(save, rec);
+  save = res.save;
+  const got = botOnly() ? { save, fresh: [] } : grant(save);
+  save = got.save;
+  if (!botOnly()) writeSave(store, save);
+  if (desktop) for (const id of got.fresh) desktop.achieve(id);
+  screen = "result";
+  show([
+    el("p", "eyebrow", `오늘의 도전 · ${rec.date}`),
+    el("h1", "", rec.won ? "방울 나라를 지켰다!" : "GAME OVER"),
+    el("p", "lede", `${CHAR_NAME[rec.character] ?? rec.character} · Lv${g.player.level} · 클리어 ${rec.reached}/${CAMPAIGN.length} · ${clockText(rec.time)} · 터뜨린 방울 ${rec.pops}`),
+    ...(res.best && rec.reached > 0 ? [el("p", "unlock-new", "오늘의 최고 기록!")] : []),
+    ...(res.bonus > 0 ? [el("p", "coins", `코인 +${res.bonus}`), el("p", "small", `오늘 첫 완료 덤 ${DAILY_BONUS.base} + 스테이지당 ${DAILY_BONUS.perStage}`)] : []),
+    ...(desktop && got.fresh.length > 0 ? [el("p", "unlock-new", `업적 달성: ${got.fresh.map(achievementName).join(", ")}`)] : []),
+    row([button("다시 도전", startDaily), button("처음으로", () => renderTitle(), "btn ghost")]),
+  ], botOnly() ? "panel" : "panel result-in");
+  run = null;
+  return null;
+}
+
 function finishRun(won: boolean): RunNews | null {
   if (!run || !g) return null;
+  if (run.daily) return finishDaily(won);
   // 스테이지 기록은 한 번만 더한다 (클리어 뒤에는 endStage가 이미 더했을 수 있다)
   if (!stageClosed) {
     run.popped += g.stats.poppedEnemies;
@@ -960,48 +1046,78 @@ function openDex(): void {
 
 // 끝없는 밤의 캐릭터 선택 화면에서는 메뉴 배경을 밤 그림으로 바꾼다
 let nightMenu = false;
+/**
+ * 개발용 단추(스테이지 시험·테스트 설정)를 보일지: 주소에 ?dev, 또는 설정 맨 아래의 '개발자 도구'를 켠 경우.
+ * 데스크톱판은 --dev 인자나 POP_DEV 환경 변수로 켠다 (desktop/main.cjs가 ?dev로 넘긴다).
+ */
+const DEV_KEY = "pop-shepherd-dev";
+const devByUrl = typeof location !== "undefined" && new URLSearchParams(location.search).has("dev");
+let devTools = ((): boolean => {
+  try {
+    return devByUrl || localStorage.getItem(DEV_KEY) === "on";
+  } catch {
+    return devByUrl;
+  }
+})();
+function setDevTools(on: boolean): void {
+  devTools = on;
+  try {
+    localStorage.setItem(DEV_KEY, on ? "on" : "off");
+  } catch {
+    // 기억하지 못해도 지금은 적용된다
+  }
+}
+
+/**
+ * 제목 화면: 위에서부터 시작(가장 크게) → 다른 판 방식(끝없는 밤·하드) → 둘러보기(영구 강화·도감·설정).
+ * 글은 지금 알아야 하는 한두 줄만. 조작은 설정 화면과 첫 판 안내, 기록은 도감의 기록 탭에 있다.
+ */
 function renderTitle(): void {
   nightMenu = false;
   screen = "title";
   g = null;
+  const endlessOpen = isEndlessUnlocked(save);
+  const hardOpen = isHardUnlocked(save);
+  const locked = (label: string): HTMLButtonElement => {
+    const b = button(`🔒 ${label}`, () => {}, "btn ghost");
+    b.disabled = true;
+    return b;
+  };
+  const note = hardOpen && hardMode
+    ? `HARD MODE · 방울 체력 ×${RULES.hard.enemyHpMul}, 받는 피해 ×${RULES.hard.contactMul}, 방울 속도 ×${RULES.hard.speedMul}, 코인 ×${RULES.hard.coinMul}`
+    : !endlessOpen
+      ? "🔒 끝없는 밤·오늘의 도전 · 15스테이지를 한 번 완주하면 열린다"
+      : !hardOpen
+        ? `🔒 하드 모드 · ${UNLOCKS.hard?.text ?? ""}하면 열린다`
+        : isPranksUnlocked(save)
+          ? "오늘의 장난은 캐릭터를 고를 때 켠다"
+          : "";
   show(
     [
       el("p", "eyebrow", "색깔 방울 서바이벌"),
       logoEl(currentLang() === "en" ? translate(GAME_TITLE) : GAME_TITLE),
       el("p", "lede", "같은 색 방울 셋이 모이면 팡! 날리고, 모으고, 연쇄로 방울 나라의 밤을 버텨라."),
+      row([button("시작", () => renderSelect(), "btn start")]),
       row([
-        button("시작", () => renderSelect()),
-        button("영구 강화", () => renderMeta(), "btn ghost"),
-        button(`도감 ${percent(save)}%${dexHasNews(save) ? " · 새 항목" : ""}`, openDex, dexHasNews(save) ? "btn ghost has-news" : "btn ghost"),
-        // 끝없는 밤: 일반 모드를 완주하면 열린다 (전에는 아래에 조건을 적는다)
-        ...(isEndlessUnlocked(save) ? [button("끝없는 밤", () => renderSelect(true), "btn ghost night")] : []),
-      ]),
-      ...(isEndlessUnlocked(save) ? [] : [el("p", "small", "🔒 끝없는 밤 · 15스테이지를 한 번 완주하면 열린다")]),
-      row([
-        button("설정", () => renderSettings(() => renderTitle()), "btn ghost toggle"),
-        ...(desktop ? [button("종료", () => desktop.quit(), "btn ghost toggle")] : []),
-        // 하드 모드: 완주 전에는 버튼 대신 아래에 조건을 적는다
-        ...(isHardUnlocked(save)
-          ? [button(`하드 모드: ${hardMode ? "켜짐" : "꺼짐"}`, () => {
+        endlessOpen ? button("끝없는 밤", () => renderSelect(true), "btn ghost night") : locked("끝없는 밤"),
+        hardOpen
+          ? button(`하드 모드: ${hardMode ? "켜짐" : "꺼짐"}`, () => {
               setHardMode(!hardMode);
               renderTitle();
-            }, "btn ghost toggle")]
-          : []),
-        // 스테이지 시험·테스트 설정(세이브 조작)은 개발용이라 데스크톱판에서는 숨긴다
-        ...(desktop ? [] : [button("스테이지 시험", () => renderDevPick(), "btn ghost toggle"), button("테스트 설정", () => renderTestSave(), "btn ghost toggle")]),
+            }, "btn ghost")
+          : locked("하드 모드"),
+        isDailyUnlocked(save) ? button("오늘의 도전", renderDaily, "btn ghost daily") : locked("오늘의 도전"),
+      ], "row title-modes"),
+      ...(note ? [el("p", "small", note)] : []),
+      row([
+        button("영구 강화", () => renderMeta(), "btn ghost toggle"),
+        button(`도감 ${percent(save)}%${dexHasNews(save) ? " · 새 항목" : ""}`, openDex, dexHasNews(save) ? "btn ghost toggle has-news" : "btn ghost toggle"),
+        button("설정", () => renderSettings(() => renderTitle()), "btn ghost toggle"),
+        ...(desktop ? [button("종료", () => desktop.quit(), "btn ghost toggle")] : []),
       ]),
-      el("p", "small", isHardUnlocked(save)
-        ? hardMode ? `HARD MODE · 방울 체력 ×${RULES.hard.enemyHpMul}, 받는 피해 ×${RULES.hard.contactMul}, 방울 속도 ×${RULES.hard.speedMul}, 코인 ×${RULES.hard.coinMul}` : "하드 모드를 켜면 방울이 더 단단하고 빠르고 아프지만 코인을 더 받는다."
-        : `🔒 하드 모드 · ${UNLOCKS.hard?.text ?? ""}하면 열린다`),
-      el("p", "small", COARSE ? "톡 치면 그곳으로 색 공을 던진다. 같은 색 무리에 맞혀 3마리를 채우면 터진다." : "마우스로 조준하고 클릭으로 색 공을 던진다. 같은 색 무리에 맞혀 3마리를 채우면 터진다."),
+      ...(devTools ? [row([button("스테이지 시험", () => renderDevPick(), "btn ghost toggle"), button("테스트 설정", () => renderTestSave(), "btn ghost toggle")])] : []),
       ...refundNotice(),
       ...(saveBroken ? [el("p", "notice", "저장된 기록을 읽지 못해 새로 시작했거나 이전 저장을 썼다. 읽지 못한 원본은 따로 남겨 두었다.")] : []),
-      el("p", "small", `기록: ${save.runs}판 · 완주 ${save.wins} · 최고 ${save.bestStage}스테이지${save.endlessBest > 0 ? ` · 끝없는 밤 ${save.endlessBest}` : ""}${save.hardBest > 0 ? ` · 하드 완주 ${save.hardWins} · 하드 최고 ${save.hardBest}스테이지` : ""}`),
-      el("p", "small", `영구 강화 · ${CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id)).map((id) => `${CHAR_NAME[id] ?? id}\u00a0${Math.round(treeProgress(save, id) * 100)}%`).join(" · ")}`),
-      // 터치 화면이면 손가락 조작을 알려 준다 (폰에서 WASD·마우스 안내가 나오던 것)
-      el("p", "small keys", COARSE
-        ? "이동 누르고 끌기 · 던지기 톡 · 공 바꾸기 '바꾸기' 버튼 · 입바람 '후!' 버튼"
-        : `이동 ${keyLabel(binds.up)}${keyLabel(binds.left)}${keyLabel(binds.down)}${keyLabel(binds.right)}/방향키 · 조준 마우스 · 던지기 클릭/${keyLabel(binds.throw)} · 공 바꾸기 오른쪽 클릭/${keyLabel(binds.swap)} · 입바람 ${keyLabel(binds.whistle)} · 일시정지 Esc · 카드 1/2/3`),
     ],
     "panel title",
   );
@@ -1164,7 +1280,7 @@ function renderSelect(endless = false): void {
     cards,
     detail,
     ...(lockedW.length > 0 ? [row(lockedW)] : []),
-    ...(locked > 0 ? [el("p", "small", desktop ? "잠긴 캐릭터는 판 기록으로 열린다." : "잠긴 캐릭터는 판 기록으로 열린다. 스테이지 시험에서는 모든 캐릭터를 써 볼 수 있다 (기록에 남지 않음).")] : []),
+    ...(locked > 0 ? [el("p", "small", !devTools ? "잠긴 캐릭터는 판 기록으로 열린다." : "잠긴 캐릭터는 판 기록으로 열린다. 스테이지 시험에서는 모든 캐릭터를 써 볼 수 있다 (기록에 남지 않음).")] : []),
     row([button("뒤로", () => renderTitle(), "btn ghost")]),
   ], "panel select");
 }
@@ -1192,6 +1308,7 @@ function renderShop(): void {
       b.disabled = it.sold || g!.player.gold < it.price;
       b.dataset.key = String(i + 1); // 숫자 키로 산다
       b.append(cardHead(cardIcon(it.card), info.tag), el("strong", "", info.title), el("span", "", info.body), el("span", "price", it.sold ? "샀음" : `${it.price} 골드`));
+      if (!it.sold) duoMark(g!, it.card, b);
       return b;
     }),
     "cards",
@@ -1257,6 +1374,10 @@ function resultButtons(played: string, hard: boolean, dev: boolean, unlockedNew:
 /** 판을 접고(지금까지의 코인·기록은 남는다) 같은 캐릭터·같은 난이도로 처음부터 */
 function restartRun(): void {
   if (!run) return;
+  if (run.daily) {
+    finishRun(false);
+    return startDaily();
+  }
   const { character } = run;
   const hard = run.hard === true;
   const endless = run.endless === true;
@@ -1449,6 +1570,7 @@ function renderChoice(): void {
       const b = button("", () => pick(i), c.kind === "boon" ? "card card-boon" : c.kind === "surge" ? "card card-surge" : "card");
       b.dataset.key = String(i + 1);
       b.append(cardHead(cardIcon(c), `${i + 1} · ${info.tag}`), el("strong", "", info.title), el("span", "", info.body));
+      duoMark(g!, c, b);
       return b;
     }),
     "cards",
@@ -1526,6 +1648,7 @@ function renderPause(): void {
     ? [
         iconLine("무기 · ", g.weapons.map((w) => ({ id: w.def.id, text: `${ownedName(w)} ${lvText(w.level.lv)}`, evo: w.level.lv === "evo" }))),
         ...(Object.keys(g.player.passives).length > 0 ? [iconLine("패시브 · ", Object.entries(g.player.passives).map(([id, lv]) => ({ id, text: `${PASSIVES[id]?.name ?? id} Lv${lv}` })))] : []),
+        ...(activeCombos(g.weapons.map((w) => w.def.id)).length > 0 ? [el("p", "small", `짝 효과 · ${activeCombos(g.weapons.map((w) => w.def.id)).map((p) => `${p.name}: ${p.desc}`).join(" / ")}`)] : []),
         ...((g.player.boons ?? []).length > 0 ? [el("p", "small", `반짝 카드 (이번 스테이지) · ${g.player.boons!.map((id) => cardInfo(g!, { kind: "boon", id }).title).join(" / ")}`)] : []),
         ...(stageNews ? [el("p", "small", `방울 나라 소식 · ${stageNews.name}: ${stageNews.text}`)] : []),
         ...(Object.values(g.player.surge).some((n) => (n ?? 0) > 0)
@@ -1533,7 +1656,7 @@ function renderPause(): void {
           : []),
       ]
     : [];
-  show([el("p", "eyebrow", run ? `일시정지 · ${run.hard ? "HARD · " : ""}${run.endless ? "끝없는 밤 · " : ""}${run.pranks?.length ? `장난 ${run.pranks.length}개 · ` : ""}STAGE ${run.stageIndex + 1}` : "일시정지"), el("h2", "", "PAUSE"), ...build, row([button("계속", () => resume()), button("설정", () => renderSettings(() => renderPause()), "btn ghost"), ...(run && !run.dev ? [button("접고 다시 하기", () => restartRun(), "btn ghost")] : []), button("포기하고 결과로", () => finishRun(false), "btn ghost")])]);
+  show([el("p", "eyebrow", run ? `일시정지 · ${run.daily ? "오늘의 도전 · " : ""}${run.hard ? "HARD · " : ""}${run.endless ? "끝없는 밤 · " : ""}${run.pranks?.length ? `장난 ${run.pranks.length}개 · ` : ""}STAGE ${run.stageIndex + 1}` : "일시정지"), el("h2", "", "PAUSE"), ...build, row([button("계속", () => resume()), button("설정", () => renderSettings(() => renderPause()), "btn ghost"), ...(run && !run.dev ? [button("접고 다시 하기", () => restartRun(), "btn ghost")] : []), button("포기하고 결과로", () => finishRun(false), "btn ghost")])]);
 }
 
 /* ───────── 설정: 볼륨·UI 크기·전체 화면 ───────── */
@@ -1703,8 +1826,16 @@ function renderSettings(back: () => void): void {
       }, "btn ghost toggle"),
     ], "row set-row"),
     row([el("span", "set-label", "키보드"), button("키 설정", () => renderKeys(again), "btn ghost toggle")], "row set-row"),
+    el("p", "small keys", COARSE
+      ? "이동 누르고 끌기 · 던지기 톡 · 공 바꾸기 '바꾸기' 버튼 · 입바람 '후!' 버튼"
+      : `이동 ${keyLabel(binds.up)}${keyLabel(binds.left)}${keyLabel(binds.down)}${keyLabel(binds.right)}/방향키 · 조준 마우스 · 던지기 클릭/${keyLabel(binds.throw)} · 공 바꾸기 오른쪽 클릭/${keyLabel(binds.swap)} · 입바람 ${keyLabel(binds.whistle)} · 일시정지 Esc · 카드 1/2/3`),
     el("p", "small", "게임패드: 왼쪽 스틱 이동 · 오른쪽 스틱 조준 · RT/A 던지기 · LB/X 공 바꾸기 · RB/B 입바람 · Start 일시정지 · 메뉴는 방향 패드와 A"),
     row([button("뒤로", back)]),
+    // 개발용 (세이브를 바꾸는 화면이 있다): 웹판에서만, 맨 아래 작게
+    ...(desktop ? [] : [row([button(`개발자 도구: ${devTools ? "켜짐" : "꺼짐"}`, () => {
+      setDevTools(!devTools);
+      again();
+    }, "btn ghost mini dev-toggle")])]),
   ]);
 }
 
@@ -2548,7 +2679,7 @@ function renderHud(game: Game): void {
     right.append(chestsEl, goldEl);
     // 지금 몇 스테이지인지 (하드 모드면 HARD도) 목표 위에 작게 보여 준다
     const mid = el("div", "mid");
-    const tag = el("div", run?.hard ? "stage-tag hard" : "stage-tag", `${run?.hard ? "HARD · " : ""}${run?.endless ? "끝없는 밤 · " : ""}STAGE ${(run?.stageIndex ?? 0) + 1}`);
+    const tag = el("div", run?.hard ? "stage-tag hard" : "stage-tag", `${run?.daily ? "오늘의 도전 · " : ""}${run?.hard ? "HARD · " : ""}${run?.endless ? "끝없는 밤 · " : ""}STAGE ${(run?.stageIndex ?? 0) + 1}`);
     if (stageNews) tag.append(el("span", "news", ` · ${stageNews.name}`));
     if (stageDare) tag.append(el("span", "dare", ` · ${DARES[stageDare].name}`));
     missionEl = el("span", "news", missionText());
