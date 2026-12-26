@@ -139,8 +139,9 @@ const cell = (k: number): string => `${((k % 8) / 7) * 100}% ${(Math.floor(k / 8
 /** 시트 주소는 한 번만 넣는다 (아이콘마다 넣으면 긴 데이터 주소가 되풀이된다) */
 if (typeof document !== "undefined") {
   const st = document.createElement("style");
-  st.textContent = `.ico, .prank strong::before, .pranks > button::before { background-image: url("${icons}"); }
-.pranks > button::before { background-position: ${cell(ICONS.indexOf("prank"))}; }
+  st.textContent = `.ico, .prank strong::before, .pranks > button::before, .daily .lede::before { background-image: url("${icons}"); }
+.pranks > button::before, .daily .lede::before { background-position: ${cell(ICONS.indexOf("prank"))}; }
+.daily .daily-pic + .lede::before { background-position: ${cell(ICONS.indexOf("boon"))}; }
 ${Object.entries(PRANK_ICON).map(([id, ic]) => `.prank[data-prank="${id}"] strong::before { background-position: ${cell(ICONS.indexOf(ic))}; }`).join("\n")}`;
   document.head.append(st);
 }
