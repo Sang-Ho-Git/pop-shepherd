@@ -387,6 +387,15 @@
   .toggle { font-size: 16px !important; }
   .waiting { outline: 3px solid #ffe14d; }
   .set-row { align-items: center; justify-content: center; gap: 12px; }
+  /* 설정: 소리·조작·세이브 | 화면 두 열. 좁으면 한 열 */
+  /* 720 높이에 다 들어오게 설정의 단추는 작게, 음량 줄은 접지 않는다 */
+  .set-cols .set-row { flex-wrap: nowrap; gap: 8px; margin: 3px 0; }
+  .set-cols .set-row .btn { padding: 5px 14px; min-height: 0; min-width: 0; font-size: 15px; }
+  .set-cols .set-value { font-size: 12px; white-space: nowrap; }
+  .set-cols .set-label { min-width: 120px; font-size: 16px; }
+  .set-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; align-items: start; }
+  .set-group h3 { margin: 10px 0 4px; text-align: center; font-family: var(--display); font-size: 15px; color: var(--sky, #7ee8ff); letter-spacing: 1px; }
+  @media (max-width: 860px) { .set-cols { grid-template-columns: 1fr; } }
   .set-label { min-width: 130px; text-align: right; font-family: var(--display); color: var(--cream); font-size: 18px; }
   .set-value { font-size: 14px; letter-spacing: 2px; color: var(--sky); min-width: 150px; text-align: center; }
   #game { cursor: crosshair; }

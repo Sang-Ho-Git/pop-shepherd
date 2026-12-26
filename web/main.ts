@@ -1900,6 +1900,14 @@ let uiPref = (() => {
   }
 })();
 const UI_STEPS = [0, 1, 1.25, 1.5, 1.75, 2];
+const SHAKE_KEY = "pop-shepherd-shake";
+let shakeOn = (() => {
+  try {
+    return localStorage.getItem(SHAKE_KEY) !== "off";
+  } catch {
+    return true;
+  }
+})();
 const CVD_KEY = "pop-shepherd-color-assist";
 let colorAssist = (() => {
   try {
@@ -2024,11 +2032,17 @@ function renderSaveData(back: () => void, note = "", text = serializeSave(save),
         again("복사했다 (안 되면 글 상자를 길게 눌러 복사)");
       }, "btn ghost"),
       button("파일로 저장", () => {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([serializeSave(save)], { type: "application/json" }));
-        a.download = "pangclub-save.json";
-        a.click();
-        URL.revokeObjectURL(a.href);
+        // 막힌 곳(웹 미리보기 등)에서는 아무 일도 안 일어날 수 있어 복사 길을 함께 알린다
+        try {
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob([serializeSave(save)], { type: "application/json" }));
+          a.download = "pangclub-save.json";
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          again("파일 저장을 시작했다. 안 되면 '복사'로 글을 남기자");
+        } catch {
+          again("여기서는 파일로 저장할 수 없다. '복사'로 글을 남기자");
+        }
       }, "btn ghost"),
       button("파일 불러오기", () => file.click(), "btn ghost"),
       button("붙여넣은 글 읽기", read, "btn ghost"),
@@ -2080,9 +2094,12 @@ function renderSettings(back: () => void): void {
     plus.disabled = v >= 10;
     return row([el("span", "set-label", label), minus, el("span", "set-value", `${"●".repeat(v)}${"○".repeat(10 - v)}`), plus], "row set-row");
   };
-  show([
-    el("p", "eyebrow", "SETTINGS"),
-    el("h2", "", "설정"),
+  const group = (title: string, items: HTMLElement[]): HTMLElement => {
+    const box = el("div", "set-group");
+    box.append(el("h3", "", title), ...items);
+    return box;
+  };
+  const screenRows = [
     row([
       languageLabel(),
       button(LANG_LABEL[currentLang()], () => {
@@ -2090,15 +2107,6 @@ function renderSettings(back: () => void): void {
         save = { ...save, lang: next };
         writeSave(store, save);
         setLang(next);
-        again();
-      }, "btn ghost toggle"),
-    ], "row set-row"),
-    volRow("효과음", "sfx"),
-    volRow("음악", "music"),
-    row([
-      el("span", "set-label", "소리"),
-      button(`${isMuted() ? "꺼짐" : "켜짐"} (${keyLabel(binds.mute)})`, () => {
-        setMuted(!isMuted());
         again();
       }, "btn ghost toggle"),
     ], "row set-row"),
@@ -2116,6 +2124,14 @@ function renderSettings(back: () => void): void {
       }, "btn ghost toggle"),
     ], "row set-row"),
     row([
+      el("span", "set-label fullscreen-label", "전체 화면"),
+      button(fullscreenOn() ? "켜짐 (Alt+Enter)" : "꺼짐 (Alt+Enter)", () => {
+        toggleFullscreen();
+        // 데스크톱판은 창이 바뀐 뒤 onFullscreen이 다시 그린다
+        if (!desktop) setTimeout(again, 150);
+      }, "btn ghost toggle"),
+    ], "row set-row"),
+    row([
       el("span", "set-label", "색약 보조 색"),
       button(colorAssist ? "켜짐" : "꺼짐", () => {
         colorAssist = !colorAssist;
@@ -2129,20 +2145,38 @@ function renderSettings(back: () => void): void {
       }, "btn ghost toggle"),
     ], "row set-row"),
     row([
-      el("span", "set-label fullscreen-label", "전체 화면"),
-      button(fullscreenOn() ? "켜짐 (Alt+Enter)" : "꺼짐 (Alt+Enter)", () => {
-        toggleFullscreen();
-        // 데스크톱판은 창이 바뀐 뒤 onFullscreen이 다시 그린다
-        if (!desktop) setTimeout(again, 150);
-      }, "btn ghost toggle"),
-    ], "row set-row"),
-    row([
       el("span", "set-label", "효과 줄이기"),
       button(`${FX_LABEL[fxMode]}${fxMode === "auto" && quality.autoLow ? " (지금 줄임)" : ""}`, () => {
         setFxMode(FX_MODES[(FX_MODES.indexOf(fxMode) + 1) % FX_MODES.length]!);
         again();
       }, "btn ghost toggle"),
     ], "row set-row"),
+    row([
+      el("span", "set-label", "화면 흔들림"),
+      button(shakeOn ? "켜짐" : "꺼짐", () => {
+        shakeOn = !shakeOn;
+        try {
+          localStorage.setItem(SHAKE_KEY, shakeOn ? "on" : "off");
+        } catch {
+          // 기억하지 못해도 지금은 적용된다
+        }
+        again();
+      }, "btn ghost toggle"),
+    ], "row set-row"),
+  ];
+  const left = [
+    group("소리", [
+    volRow("효과음", "sfx"),
+    volRow("음악", "music"),
+    row([
+      el("span", "set-label", "소리"),
+      button(`${isMuted() ? "꺼짐" : "켜짐"} (${keyLabel(binds.mute)})`, () => {
+        setMuted(!isMuted());
+        again();
+      }, "btn ghost toggle"),
+    ], "row set-row"),
+    ]),
+    group("조작", [
     row([
       el("span", "set-label", "조작 안내"),
       button(hintsLeft() >= 3 && save.guides?.length === 0 ? "다음 판에 나온다" : "다시 보기", () => {
@@ -2158,8 +2192,18 @@ function renderSettings(back: () => void): void {
       }, "btn ghost toggle"),
     ], "row set-row"),
     row([el("span", "set-label", "키보드"), button("키 설정", () => renderKeys(again), "btn ghost toggle")], "row set-row"),
+    ]),
     // 판 중(일시정지)에는 세이브를 바꾸지 않는다
-    ...(paused ? [] : [row([el("span", "set-label", "세이브"), button("내보내기 · 가져오기", () => renderSaveData(again), "btn ghost toggle")], "row set-row")]),
+    ...(paused ? [] : [group("세이브", [row([el("span", "set-label", "세이브"), button("내보내기 · 가져오기", () => renderSaveData(again), "btn ghost toggle")], "row set-row")])]),
+  ];
+  const leftCol = el("div", "set-col");
+  leftCol.append(...left);
+  const cols = el("div", "set-cols");
+  cols.append(leftCol, group("화면", screenRows));
+  show([
+    el("p", "eyebrow", "SETTINGS"),
+    el("h2", "", "설정"),
+    cols,
     el("p", "small keys", keyHint()),
     el("p", "small", PAD_HINT),
     row([button("뒤로", back)]),
@@ -3302,7 +3346,7 @@ function frame(now: number): void {
     g.view = { w: Math.max(RULES.view.w * 0.5, canvas.width / v.scale), h: Math.max(RULES.view.h * 0.5, canvas.height / v.scale) };
     // 화면 흔들림: 팝·피격 때 잠깐 (줄인 움직임 설정이면 끈다)
     const calm = (REDUCED_MOTION?.matches ?? false) || lowEffects(quality, fxMode);
-    const sv = calm || shake <= 0 ? v : { ...v, ox: v.ox + (Math.random() - 0.5) * shake * v.scale, oy: v.oy + (Math.random() - 0.5) * shake * v.scale };
+    const sv = calm || !shakeOn || shake <= 0 ? v : { ...v, ox: v.ox + (Math.random() - 0.5) * shake * v.scale, oy: v.oy + (Math.random() - 0.5) * shake * v.scale };
     if (g.ball && screen === "play") {
       aimTick++;
       if (!aimCache || aimTick % 6 === 0) {

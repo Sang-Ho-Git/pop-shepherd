@@ -92,18 +92,6 @@ app.whenReady().then(() => {
   if (SMOKE) smoke(win);
 });
 
-/** 점검할 화면: [이름, 차례로 누를 단추 글(@esc는 Esc 키), 열린 뒤 있어야 할 글(@play는 판이 도는지)] */
-const SCREENS = [
-  ["오늘의 도전", ["오늘의 도전"], "도전 시작"],
-  ["오늘의 도전 판", ["오늘의 도전", "도전 시작"], "@play"],
-  ["끝없는 밤 판", ["끝없는 밤", "몽글"], "@play"],
-  ["일시정지", ["시작", "몽글", "@esc"], "PAUSE"],
-  ["꾸미기", ["꾸미기"], "방울 나라 꾸미기"],
-  ["도감", ["도감"], "수집률"],
-  ["도감 업적", ["도감", "업적"], "밤을 지켰다"],
-  ["세이브 내보내기", ["설정", "내보내기"], "파일로 저장"],
-];
-
 /** 점검: 결과를 한 줄로 찍고, 게임의 종료 버튼을 눌러 끝낸다 */
 function smoke(win) {
   const errors = [];
@@ -127,7 +115,7 @@ function smoke(win) {
       // 새 화면들: 화면마다 다시 불러 눌러 가며 열고, 보여야 할 글이 있는지 본다
       const screens = {};
       if (process.env.SMOKE_SCREENS) {
-        for (const [name, steps, want] of SCREENS) {
+        for (const [name, steps, want] of require("./smoke-screens.cjs")) {
           await new Promise((done) => {
             win.webContents.once("did-finish-load", done);
             win.webContents.reload();
