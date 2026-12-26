@@ -16,6 +16,7 @@ import type { FxMode } from "./quality.ts";
 import { runOutcome } from "../src/progression/outcome.ts";
 import { ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked } from "../src/progression/endless.ts";
 import { surgeMax } from "../src/progression/levelup.ts";
+import { activeCombos, combosWith } from "../src/progression/combos.ts";
 import { interruptedToast, restartNotices, tutorialMayShow } from "./notices.ts";
 import type { Notice, RunNews } from "./notices.ts";
 import { achievementName, grant, THRESHOLD } from "../src/progression/achievements.ts";
@@ -305,7 +306,8 @@ function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string 
     }
     case "newWeapon": {
       const def = WEAPONS[c.id]!;
-      return { title: def.name, body: def.levels[0]!.note, tag: def.chars ? "새 무기 · 전용" : "새 무기" };
+      const pairs = combosWith(g.weapons.map((w) => w.def.id), c.id).map((p) => `\n짝 효과 · ${p.name}: ${p.desc}`).join("");
+      return { title: def.name, body: def.levels[0]!.note + pairs, tag: def.chars ? "새 무기 · 전용" : "새 무기" };
     }
     case "passiveUp": {
       const def = PASSIVES[c.id]!;
@@ -1526,6 +1528,7 @@ function renderPause(): void {
     ? [
         iconLine("무기 · ", g.weapons.map((w) => ({ id: w.def.id, text: `${ownedName(w)} ${lvText(w.level.lv)}`, evo: w.level.lv === "evo" }))),
         ...(Object.keys(g.player.passives).length > 0 ? [iconLine("패시브 · ", Object.entries(g.player.passives).map(([id, lv]) => ({ id, text: `${PASSIVES[id]?.name ?? id} Lv${lv}` })))] : []),
+        ...activeCombos(g.weapons.map((w) => w.def.id)).map((p) => el("p", "small", `짝 효과 · ${p.name}: ${p.desc}`)),
         ...((g.player.boons ?? []).length > 0 ? [el("p", "small", `반짝 카드 (이번 스테이지) · ${g.player.boons!.map((id) => cardInfo(g!, { kind: "boon", id }).title).join(" / ")}`)] : []),
         ...(stageNews ? [el("p", "small", `방울 나라 소식 · ${stageNews.name}: ${stageNews.text}`)] : []),
         ...(Object.values(g.player.surge).some((n) => (n ?? 0) > 0)

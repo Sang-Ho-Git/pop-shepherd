@@ -1,6 +1,7 @@
 // 도감 화면: 모은 것과 남은 것. 목록은 데이터에서 읽는다 (캐릭터·무기·적·업적이 늘면 저절로 늘어난다).
 // main.ts의 화면 도구를 넘겨받는다 (main.ts와 덜 얽히게).
 import { CHARACTERS, ENEMIES, WEAPONS } from "../src/data/index.ts";
+import { combosOf } from "../src/progression/combos.ts";
 import { FULL_STARS, starsOf } from "../src/progression/mastery.ts";
 import { ACHIEVEMENTS, earned } from "../src/progression/achievements.ts";
 import { achievementProgress, branchesOf, canEvolve, collection, knownDex, obtainableEnemies, obtainableWeapons, percent } from "../src/progression/dex.ts";
@@ -136,6 +137,7 @@ function weaponCards(ui: DexUi, save: SaveData): HTMLElement[] {
       ui.el("strong", "", used ? def.name : "?"),
       ui.el("span", "", used ? (def.levels[0]?.note ?? "").replace(/^기본: /, "") : "아직 들어 본 적 없다"),
       ui.el("span", "marks", [...branchesOf(id).map((b) => mark(d.branches.includes(`${id}:${b}`), `갈래 ${b}`)), ...(canEvolve(id) ? [mark(evolved, "진화")] : [])].join("  ")),
+      ...(used ? combosOf(id).map((c) => ui.el("span", "marks", `짝 · ${WEAPONS[c.weapons.find((w) => w !== id)!]!.name}: ${c.desc}`)) : []),
     ]);
   });
 }
