@@ -378,7 +378,7 @@ export const EN: Record<string, string> = {
   엘리트: "Elite",
   "{0} 진화!": "{0} evolved!",
   "{0} 상자: {1}": "{0} chest: {1}",
-  "모은 상자 {0}개": "{0} chests collected",
+  "모은 상자 {0}개": "Chests collected: {0}",
   "받은 보상": "Rewards",
   "진화!": "Evolved!",
   "상자 열기 (남은 {0})": "Open chest ({0} left)",
