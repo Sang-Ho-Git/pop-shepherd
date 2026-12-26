@@ -22,6 +22,7 @@ import { achievementName, grant, THRESHOLD } from "../src/progression/achievemen
 import type { Live } from "../src/progression/achievements.ts";
 import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
+import { FULL_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
 import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, nextUnlock, statValue, UNLOCKS } from "../src/progression/unlocks.ts";
 import { dexHasNews, emptyDex, knownDex, markDexViewed, mergeDex, percent } from "../src/progression/dex.ts";
 import type { Dex } from "../src/progression/dex.ts";
@@ -39,7 +40,7 @@ import { currentLang, koText, setLang } from "./i18n.ts";
 import { defaultLang, LANG_LABEL, LANGS, translate } from "../src/i18n/translate.ts";
 import type { CharacterDef, StageDef } from "../src/core/types.ts";
 import { icon, portrait } from "./art.ts";
-import { computeView, drawBubble, drawMenuBackdrop, drawWorld, PALETTE, setColorAssist, setLowEffects } from "./render.ts";
+import { computeView, drawBubble, drawMenuBackdrop, drawWorld, PALETTE, setColorAssist, setHeroStars, setLowEffects } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, unlock } from "./audio.ts";
@@ -511,6 +512,7 @@ let stageDare: Dare | null = null;
 
 function beginStage(): void {
   if (!run) return;
+  setHeroStars(starCount(save, run.character));
   const id = stageId(run.stageIndex);
   g = startStage(run.seed + run.stageIndex * 7919, run.character, id, run.carry, run.meta, true, ballMode, { lockedWeapons: run.locked, hard: run.hard, news: !auto?.nonews, endless: run.endless ? { seed: run.seed } : undefined, dare: darePick ? RULES.dare[darePick] : undefined });
   stageDare = darePick;
@@ -592,6 +594,7 @@ function liveFeats(counted: boolean): Live {
     noHit: run.noHit,
     boss: run.boss,
     evolved: run.evolved,
+    evoBranches: g.weapons.filter((w) => w.level.lv === "evo" && w.level.branch).map((w) => `${w.def.id}:${w.level.branch}`),
     endlessReached: run.endless ? run.stageIndex + (stageClosed || g.phase === "cleared" ? 1 : 0) : 0,
   };
 }
@@ -802,7 +805,7 @@ function finishRun(won: boolean): RunNews | null {
       endless,
       firstGift: !botOnly(),
       ...(botOnly() ? {} : { dex: run.dex }),
-      ...(botOnly() ? {} : (({ elites, level, missions, noHit, boss, evolved }) => ({ elites, level, missions, noHit, boss, evolved }))(liveFeats(true))),
+      ...(botOnly() ? {} : (({ elites, level, missions, noHit, boss, evolved, evoBranches }) => ({ elites, level, missions, noHit, boss, evolved, evoBranches }))(liveFeats(true))),
     });
     const got = botOnly() ? { save, fresh: [] } : grant(save);
     save = got.save;
@@ -929,6 +932,7 @@ const dexUi: DexUi = {
   row,
   show,
   charName: (id) => CHAR_NAME[id] ?? CHARACTERS[id]?.name ?? id,
+  starRow,
   lockText: (id) => {
     const rule = UNLOCKS.characters[id];
     if (!rule) return "";
@@ -1008,10 +1012,27 @@ const STAT_LABEL: Record<string, string> = {
   evolved: "진화해 본 무기",
   winChars: "완주한 캐릭터",
   hardWins: "하드 완주",
+  elites: "쓰러뜨린 엘리트",
+  evolutions: "진화 횟수",
 };
 function conditionText(c: UnlockCondition): string {
   const v = Math.min(c.n, statValue(save, c.kind, c.stat, c.char));
   return `${c.char ? `${CHAR_NAME[c.char] ?? c.char} ` : ""}${c.kind === "best" && c.stat !== "runs" ? "최고 " : ""}${STAT_LABEL[c.stat] ?? c.stat} ${v}/${c.n}`;
+}
+
+/** 솜씨 별 다섯 (채운 것은 밝게). 글꼴에 빈 별이 없어 같은 별을 흐리게 그린다 */
+function starRow(n: number): HTMLElement {
+  const e = el("span", "stars");
+  e.setAttribute("aria-label", `솜씨 별 ${n}/${FULL_STARS}`);
+  for (let k = 0; k < FULL_STARS; k++) e.append(el("i", k < n ? "on" : "", "★"));
+  return e;
+}
+
+/** 별마다 할 일 한 줄: 채운 것은 ✔, 여러 번 해야 하는 것은 진행도 */
+function starLines(id: string): HTMLElement {
+  const box = el("div", "star-list");
+  for (const s of starsOf(save, id)) box.append(el("span", s.done ? "done" : "", `${s.done ? "✔" : "★"} ${s.text}${!s.done && s.goal !== undefined ? ` ${s.value}/${s.goal}` : ""}`));
+  return box;
 }
 
 function renderSelect(endless = false): void {
@@ -1033,13 +1054,15 @@ function renderSelect(endless = false): void {
       el("p", "stats", [`체력 ${s.max_hp} · 방어 ${s.armor} · 속도 ${Math.round(s.move_speed * 100)}%`, ...(extra ? [extra] : [])].join(" · ")),
       ...(record ? [el("p", "rec", record)] : []),
       ...(endless ? [el("p", "rec", `끝없는 밤 최고 ${rec?.endlessBest ?? 0}스테이지`)] : []),
+      starLines(id),
     );
   };
   const cards = row(
     CHAR_ORDER.filter((id) => CHARACTERS[id]).map((id) => {
       const ch = CHARACTERS[id]!;
       const open = isCharacterUnlocked(save, id);
-      const b = button("", () => startRun(id, false, { endless }), open ? "char" : "char locked");
+      const stars = open ? starCount(save, id) : 0;
+      const b = button("", () => startRun(id, false, { endless }), open ? (stars >= FULL_STARS ? "char mastered" : "char") : "char locked");
       const face = portrait(id);
       if (face) {
         const pic = document.createElement("img");
@@ -1054,6 +1077,7 @@ function renderSelect(endless = false): void {
       if (ownIcon) own.prepend(ownIcon);
       // 한 줄 성격 = 소개 글의 첫 문장
       b.append(el("strong", "", `${open ? "" : "🔒 "}${CHAR_NAME[id] ?? id}`), own, el("span", "trait", `${(CHAR_BLURB[id] ?? "").split(". ")[0]}.`));
+      if (open) b.append(starRow(stars));
       if (open) {
         b.addEventListener("focus", () => showDetail(id));
         b.addEventListener("mouseenter", () => showDetail(id));

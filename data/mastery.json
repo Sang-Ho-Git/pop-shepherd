@@ -1,0 +1,22 @@
+{
+  "_note": "캐릭터 솜씨 별 (src/progression/mastery.ts). 캐릭터마다 stars 다섯 개를 판정한다. kind: wins = 완주, hard = 하드 완주, endless = 끝없는 밤 n스테이지, branches = 시작 무기를 A·B 두 갈래 모두 진화, own = 캐릭터별 과제(own 표: 한 판 최고 기록). 별 하나를 다른 과제(예: 규칙 카드)로 바꾸려면 stars에서 그 줄만 바꾸고 kind를 더한다.",
+  "stars": [
+    { "id": "clear", "kind": "wins" },
+    { "id": "hard", "kind": "hard" },
+    { "id": "endless", "kind": "endless", "n": 20 },
+    { "id": "branches", "kind": "branches" },
+    { "id": "own", "kind": "own" }
+  ],
+  "own": {
+    "olly": { "stat": "poppedEnemies", "n": 10000, "text": "한 판에 방울 10000마리 터뜨리기" },
+    "shepherd": { "stat": "cushionPops", "n": 70, "text": "한 판에 쿠션 팝 70번" },
+    "cue": { "stat": "threeCushions", "n": 40, "text": "한 판에 3쿠션 팝 40번" },
+    "pale": { "stat": "maxChain", "n": 15, "text": "한 판에서 15연쇄" },
+    "frost": { "stat": "maxChain", "n": 14, "text": "한 판에서 14연쇄" },
+    "boomer": { "stat": "cushionPops", "n": 80, "text": "한 판에 쿠션 팝 80번" },
+    "breeze": { "stat": "poppedEnemies", "n": 10000, "text": "한 판에 방울 10000마리 터뜨리기" },
+    "spark": { "stat": "poppedEnemies", "n": 10000, "text": "한 판에 방울 10000마리 터뜨리기" },
+    "sprout": { "stat": "poppedEnemies", "n": 7000, "text": "한 판에 방울 7000마리 터뜨리기" },
+    "yoyo": { "stat": "maxChain", "n": 12, "text": "한 판에서 12연쇄" }
+  }
+}

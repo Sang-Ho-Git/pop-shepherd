@@ -1,6 +1,7 @@
 // 도감 화면: 모은 것과 남은 것. 목록은 데이터에서 읽는다 (캐릭터·무기·적·업적이 늘면 저절로 늘어난다).
 // main.ts의 화면 도구를 넘겨받는다 (main.ts와 덜 얽히게).
 import { CHARACTERS, ENEMIES, WEAPONS } from "../src/data/index.ts";
+import { FULL_STARS, starsOf } from "../src/progression/mastery.ts";
 import { ACHIEVEMENTS, earned } from "../src/progression/achievements.ts";
 import { achievementProgress, branchesOf, canEvolve, collection, knownDex, obtainableEnemies, obtainableWeapons, percent } from "../src/progression/dex.ts";
 import type { SaveData } from "../src/progression/save.ts";
@@ -17,6 +18,8 @@ export interface DexUi {
   charName: (id: string) => string;
   /** 잠긴 캐릭터의 조건과 진행 글 */
   lockText: (id: string) => string;
+  /** 솜씨 별 줄 */
+  starRow: (n: number) => HTMLElement;
   back: () => void;
 }
 
@@ -100,7 +103,10 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
       if (face.filter) img.style.filter = face.filter;
       pic = img;
     }
-    return card(ui, open ? "" : "locked", [
+    const stars = starsOf(save, id);
+    const got = stars.filter((s) => s.done).length;
+    const next = stars.find((s) => !s.done);
+    return card(ui, open ? (got >= FULL_STARS ? "mastered" : "") : "locked", [
       pic,
       ui.el("strong", "", `${open ? "" : "🔒 "}${ui.charName(id)}`),
       ...(open
@@ -108,6 +114,8 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
             ui.el("span", "", `${r?.runs ?? 0}판 · 최고 ${r?.bestStage ?? 0}스테이지`),
             ...(r?.endlessBest ? [ui.el("span", "", `끝없는 밤 ${r.endlessBest}스테이지`)] : []),
             ui.el("span", "", `${mark((r?.wins ?? 0) > 0, `완주 ${r?.wins ?? 0}`)}  ${mark(save.feats.hardWinners.includes(id), "하드 완주")}`),
+            ui.starRow(got),
+            ...(next ? [ui.el("span", "marks", `다음 별 · ${next.text}${next.goal !== undefined ? ` ${next.value}/${next.goal}` : ""}`)] : []),
           ]
         : [ui.el("span", "", ui.lockText(id))]),
     ]);

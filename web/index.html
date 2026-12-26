@@ -173,6 +173,15 @@
   .dex-card strong { font-family: var(--display); font-weight: 400; font-size: 17px; color: var(--cream); }
   .dex-card.locked { border-style: dashed; opacity: 0.75; }
   .dex-card.done { border-color: #ffe14d; }
+  /* 솜씨 별 */
+  .stars { display: inline-flex; gap: 2px; letter-spacing: 0; }
+  .stars i { font-style: normal; color: rgba(255,255,255,0.22); }
+  .stars i.on { color: #ffe14d; }
+  .char .stars { font-size: 14px !important; justify-self: center; }
+  .char.mastered, .dex-card.mastered { border-color: #ffd43b !important; box-shadow: 0 0 0 3px #a86a00, 0 0 14px rgba(255,212,59,0.55); }
+  .char.mastered .portrait { box-shadow: 0 0 0 3px #ffd43b; }
+  .star-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; font-size: 12px; color: var(--mute); word-break: keep-all; }
+  .star-list .done { color: #ffe14d; }
   .dex-card .marks { color: var(--sky); font-size: 12px; }
   .dex-card .tbar { display: block; align-self: stretch; height: 6px; margin-top: auto; border-radius: 3px; background: linear-gradient(to right, var(--gold) var(--p), rgba(8,8,40,0.6) var(--p)); }
   .dex-card .ico { --ico: 52px; }
