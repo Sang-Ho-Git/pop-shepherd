@@ -44,6 +44,7 @@ const SCREENS = [
   ["오늘의 도전", [click(/오늘의 도전/)]],
   ...["characters", "weapons", "enemies", "achievements", "records"].map((t) => [`도감 ${t}`, dex(t)]),
   ["설정", [click(/^설정$/)]],
+  ["세이브", [click(/^설정$/), click(/내보내기/)]],
   ["키 설정", [click(/^설정$/), click(/키 설정/)]],
   ["영구 강화", [click(/^영구 강화$/)]],
   ["꾸미기", [click(/^꾸미기$/)]],

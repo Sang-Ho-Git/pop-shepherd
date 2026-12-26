@@ -38,6 +38,9 @@ const SCENES = [
   // 새 방울: 우산·쌍둥이(14), 물총(12)
   ["umbrella", "auto-olly-x2-s14", 16, 4, 4, "play"],
   ["squirt", "auto-shepherd-x2-s12", 30, 4, 5, "play"],
+  // 새 모드로 여는 둘: 총총(별가루), 까불(바꿔치기)
+  ["twinkle", "auto-twinkle-x1-s9", 14, 6, 2.5, "play"],
+  ["prank", "auto-prank-x1-s9", 14, 6, 2.5, "swap"],
 ];
 
 const browser = await chromium.launch();
@@ -49,6 +52,8 @@ await Promise.all(
     await p.waitForTimeout(start * 1000);
     let n = 0;
     for (let i = 0; i < (cond === "card" ? 3000 : 400) && n < count; i++) {
+      // 바꿔치기 효과는 0.6초라, 횟수가 늘어난 바로 뒤에 찍는다
+      if (cond === "swap") await p.waitForFunction((k) => (window.__pop?.swaps ?? 0) > k, await p.evaluate(() => window.__pop?.swaps ?? 0), { timeout: 30000, polling: 30 }).catch(() => {});
       const ok = await p.evaluate((c) => {
         const o = document.querySelector("#overlay");
         if (c === "card") return !!o && !o.hidden && !!o.querySelector("button.card[data-key]");
@@ -68,7 +73,10 @@ await Promise.all(
 if (wanted("select")) {
   // 메뉴 화면 둘: 캐릭터 선택, 영구 강화
   const m = await browser.newPage({ locale, viewport: { width: 1920, height: 1080 } });
-  await m.addInitScript((s) => localStorage.setItem("pop-shepherd-save-v1", s), save);
+  // 캐릭터가 모두 열린 세이브로 찍는다 (잠긴 카드는 어둡게 나온다)
+  const all = JSON.parse(save);
+  all.unlocked = Object.keys(JSON.parse(readFileSync(new URL("../data/characters.json", import.meta.url), "utf8")));
+  await m.addInitScript((s) => localStorage.setItem("pop-shepherd-save-v1", s), JSON.stringify(all));
   await m.goto(`file://${page}`);
   await m.waitForTimeout(1200);
   await m.locator("#overlay button").first().click(); // 첫 단추가 시작 (언어와 무관)
