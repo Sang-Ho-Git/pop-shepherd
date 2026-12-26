@@ -128,6 +128,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   unlock("prank", "까불"),
   unlock("gulp", "후룩"),
   unlock("echo", "야호"),
+  unlock("stack", "차곡"),
   { id: "CHAIN_6", name: "팡팡 연쇄", desc: `연쇄 ×${THRESHOLD.chainEasy}을 만든다`, met: (s) => s.bests.maxChain >= THRESHOLD.chainEasy },
   { id: "CHAIN_12", name: "연쇄 장인", desc: `연쇄 ×${THRESHOLD.chainHard}를 만든다`, met: (s) => s.bests.maxChain >= THRESHOLD.chainHard },
   { id: "LEVEL_40", name: "레벨 부자", desc: `한 판에서 레벨 ${THRESHOLD.level}이 된다`, met: (s) => s.feats.level >= THRESHOLD.level },
@@ -139,8 +140,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "ELITE_100", name: "엘리트 해결사", desc: `엘리트를 모두 합쳐 ${THRESHOLD.elites}마리 쓰러뜨린다`, met: (s) => s.feats.elites >= THRESHOLD.elites },
   { id: "ALL_EVOLVE", name: "진화 도감", desc: `무기 ${Object.keys(WEAPONS).length}종을 모두 한 번씩 진화시킨다`, met: (s) => Object.keys(WEAPONS).every((id) => s.feats.evolved.includes(id)) },
   { id: "META_FULL", name: "끝까지 키웠다", desc: "한 캐릭터의 영구 강화를 100% 채운다", met: (s) => chars().some((c) => treeProgress(s, c) >= 1) },
-  { id: "ALL_WIN", name: "열네 친구의 밤", desc: "열네 캐릭터 모두로 완주한다", met: (s) => chars().every((c) => (s.characters[c]?.wins ?? 0) > 0) },
-  { id: "ALL_HARD_WIN", name: "열네 친구의 매운 밤", desc: "열네 캐릭터 모두로 하드를 완주한다", met: (s) => chars().every((c) => s.feats.hardWinners.includes(c)) },
+  { id: "ALL_WIN", name: "열다섯 친구의 밤", desc: "열다섯 캐릭터 모두로 완주한다", met: (s) => chars().every((c) => (s.characters[c]?.wins ?? 0) > 0) },
+  { id: "ALL_HARD_WIN", name: "열다섯 친구의 매운 밤", desc: "열다섯 캐릭터 모두로 하드를 완주한다", met: (s) => chars().every((c) => s.feats.hardWinners.includes(c)) },
   { id: "STAR_FIVE", name: "별 다섯 친구", desc: "한 캐릭터의 솜씨 별 다섯을 모두 채운다", met: (s) => chars().some((c) => starCount(s, c) >= FULL_STARS) },
   { id: "STAR_ALL", name: "모두의 별 셋", desc: "모든 캐릭터의 솜씨 별을 셋 이상 채운다", met: (s) => chars().every((c) => starCount(s, c) >= SHINE_STARS) },
 ];
@@ -169,7 +170,7 @@ ACHIEVEMENTS.push(
 );
 
 /** 전용 그림을 그리기 전까지 그림을 빌려 쓰는 업적 (그림을 넣고 build-badges를 다시 돌리면 지운다) */
-export const BADGE_STAND_IN: Record<string, string> = {};
+export const BADGE_STAND_IN: Record<string, string> = { UNLOCK_STACK: "UNLOCK_GULP" };
 
 /** 이 세이브의 기록이 채우는 업적 id */
 export function earned(save: SaveData): string[] {
