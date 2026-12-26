@@ -53,3 +53,44 @@ describe("저장 폴더 옮기기 (한글 폴더 → PopClub)", () => {
     fs.rmSync(root, { recursive: true, force: true });
   });
 });
+
+describe("데스크톱 세이브 읽기", () => {
+  const { readSave } = createRequire(import.meta.url)("../desktop/savefile.cjs") as { readSave: (f: typeof fs, file: string) => string | null };
+
+  it("덮어쓰다 잘린 본 파일이 더 새것이어도 온전한 임시 파일을 읽는다. 임시 파일이 깨졌으면 본 파일", () => {
+    const dir = fs.mkdtempSync(path.join(tmpdir(), "pangclub-read-"));
+    const file = path.join(dir, "save.json");
+    fs.writeFileSync(file + ".tmp", '{"runs":5}');
+    fs.utimesSync(file + ".tmp", new Date(Date.now() - 60000), new Date(Date.now() - 60000));
+    fs.writeFileSync(file, '{"runs":');
+    expect(readSave(fs, file)).toBe('{"runs":5}');
+    fs.writeFileSync(file, '{"runs":6}');
+    fs.writeFileSync(file + ".tmp", '{"ru');
+    expect(readSave(fs, file)).toBe('{"runs":6}');
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+});
+
+describe("데스크톱 창 자리", () => {
+  type Rect = { x: number; y: number; width: number; height: number };
+  const { centered, restore } = createRequire(import.meta.url)("../desktop/window.cjs") as {
+    centered: (s: { width: number; height: number }, a: Rect) => Rect;
+    restore: (text: string, areas: Rect[]) => { bounds: Rect | null; maximized: boolean; fullScreen: boolean };
+  };
+  const big = { x: 0, y: 0, width: 1920, height: 1040 };
+
+  it("기본 창은 가운데에, 작은 화면에서는 작업 영역 안으로 줄인다", () => {
+    expect(centered({ width: 1296, height: 759 }, big)).toEqual({ x: 312, y: 141, width: 1296, height: 759 });
+    expect(centered({ width: 1296, height: 759 }, { x: 0, y: 0, width: 1366, height: 728 })).toEqual({ x: 35, y: 0, width: 1296, height: 728 });
+  });
+
+  it("저장한 자리를 되살리되, 화면 밖이거나 못 읽으면 기본", () => {
+    const bounds = { x: 100, y: 80, width: 1000, height: 600 };
+    expect(restore(JSON.stringify({ bounds, fullScreen: true }), [big])).toEqual({ bounds, maximized: false, fullScreen: true });
+    // 걸쳐 있으면 안으로 민다
+    expect(restore(JSON.stringify({ bounds: { ...bounds, x: 1500 } }), [big]).bounds).toEqual({ ...bounds, x: 920 });
+    // 없어진 둘째 모니터
+    expect(restore(JSON.stringify({ bounds: { ...bounds, x: 2400 } }), [big]).bounds).toBeNull();
+    expect(restore("{깨짐", [big])).toEqual({ bounds: null, maximized: false, fullScreen: false });
+  });
+});

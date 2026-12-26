@@ -3,7 +3,7 @@ import type { PrankId } from "../progression/pranks.ts";
 import { createGame, step } from "../core/game.ts";
 import { Rng } from "../core/rng.ts";
 import { RULES } from "../core/rules.ts";
-import type { CharacterDef, Game, SurgeStat } from "../core/types.ts";
+import type { CharacterDef, Game, SurgeStat, Input } from "../core/types.ts";
 import { applyMeta, runCoins } from "../progression/meta.ts";
 import type { MetaProfile, MetaSpecials } from "../progression/meta.ts";
 import { botShop } from "../progression/shop.ts";
@@ -138,6 +138,8 @@ export interface CampaignOptions {
   maxStage?: number;
   /** 스테이지 사이마다 다음 스테이지로 넘길 상태를 알려 준다 (시험 진입로용 빌드 만들기) */
   onCarry?: (nextIndex: number, carry: Carry) => void;
+  /** 입력을 바꿔 돌려 보기 (측정용, 기본은 봇) */
+  input?: (g: Game) => Input;
 }
 
 /** 캐릭터의 시작 무기. 동작이 아직 없는 무기(올가미·물감총)는 킥으로 대신한다. */
@@ -164,7 +166,7 @@ export function startStage(
   const n = Number(/\d+$/.exec(stageId)?.[0] ?? 0);
   const index = extra.endless ? n - 1 : CAMPAIGN.indexOf(stageId);
   const def = extra.endless ? endlessStage(n, extra.endless.seed) : stage(stageId);
-  const base = extra.hard && !extra.endless ? hardStage(def, index) : def;
+  const base = extra.hard && !extra.endless ? hardStage(def, index, characterId) : def;
   const dared = extra.dare ? { ...base, enemyHpMul: base.enemyHpMul * (extra.dare.hpMul ?? 1), contactMul: (base.contactMul ?? 1) * (extra.dare.contactMul ?? 1) } : base;
   const pranks = extra.endless ? [] : (extra.pranks ?? []);
   const st0 = prankStage(dared, pranks, extra.prankScale);
@@ -255,7 +257,7 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
     const limit = survive ? g.stage!.duration + RULES.stage.wrapUpSeconds : RULES.boss.hardLimit;
     const ticks = Math.round(limit * RULES.tickHz) + 2;
     for (let t = 0; t < ticks && (g.phase === "play" || g.phase === "wrapup"); t++) {
-      step(g, botInput(g));
+      step(g, (opts.input ?? botInput)(g));
       hpMin = Math.min(hpMin, g.player.hp / g.player.maxHp);
     }
     // 모아 둔 상자는 스테이지가 끝난 뒤 정비 상점 앞에서 연다 (+ 정비 상점의 진화 상자). 죽거나 시간 초과면 미개봉 상자는 사라진다.

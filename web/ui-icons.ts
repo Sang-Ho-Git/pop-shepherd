@@ -8,6 +8,20 @@ const G = (d: string): string => `<path d="${d}" fill="none" stroke="#fff" strok
 /** 색 선 (남색 테를 두른 선) */
 const L = (d: string, c: string, w = 3): string => `<path d="${d}" fill="none" stroke-width="${w + 4}"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
 
+/** 물결 테두리 (도장·리본) */
+function seal(x: number, y: number, r: number, n: number): string {
+  let d = "";
+  for (let i = 0; i <= n; i++) {
+    const at = (k: number, q: number): string => `${(x + Math.cos((k / n) * Math.PI * 2) * q).toFixed(1)} ${(y + Math.sin((k / n) * Math.PI * 2) * q).toFixed(1)}`;
+    d += i === 0 ? `M${at(0, r * 0.9)}` : `Q${at(i - 0.5, r * 1.2)} ${at(i, r * 0.9)}`;
+  }
+  return `${d}z`;
+}
+const star = (x: number, y: number, r: number): string =>
+  `<path d="M${Array.from({ length: 10 }, (_, i) => `${(x + Math.sin((i * Math.PI) / 5) * (i % 2 ? r * 0.5 : r)).toFixed(1)} ${(y - Math.cos((i * Math.PI) / 5) * (i % 2 ? r * 0.5 : r)).toFixed(1)}`).join("L")}z" fill="#fff8e7" stroke-width="1.6"/>`;
+/** 주간 도장 하나: 물결 테두리 안의 짙은 동그라미와 무늬 */
+const stampArt = (rim: string, core: string, mark: string): string => P(seal(16, 16, 12.6, 12), rim) + `<circle cx="16" cy="16" r="9.6" fill="${core}" stroke-width="1.6"/>${mark}` + G("M7 12.5a10 10 0 0 1 3-4");
+
 const DRAW = {
   coin: C(16, 16, 12.5, "#ffc62e") + `<circle cx="16" cy="16" r="8.4" fill="#ffe27a" stroke="#d98a10" stroke-width="1.6"/>` + `<path d="M16 9.6l1.9 4 4.4.5-3.3 3 .9 4.3-3.9-2.2-3.9 2.2.9-4.3-3.3-3 4.4-.5z" fill="#ff9f1a" stroke="none"/>` + G("M7.4 13.5a9 9 0 0 1 4-5"),
   lock: L("M10.5 15v-4a5.5 5.5 0 0 1 11 0v4", "#c9c6f2") + R(6, 14, 20, 14, 4, "#8f8bd0") + C(16, 20, 2.2, "#170f3a") + P("M16 21v3", "none"),
@@ -20,6 +34,8 @@ const DRAW = {
   color: P("M16 4a12 12 0 1 0 0 24c3 0 2.5-2.6 1.6-4-1-1.7.2-3.5 2.4-3.5h3.5c3 0 4.5-2.2 4.5-5C28 9 22.5 4 16 4z", "#fff1d6") + `<g stroke-width="1.6">${C(11, 11.5, 2.6, "#ff5a6e")}${P("M18 6.5l2.9 5h-5.8z", "#ffd43b")}${R(7.5, 16.5, 5, 5, .5, "#4aa3ff")}${P("M23 10.5l2.6 2.8-2.6 2.8-2.6-2.8z", "#3ddc84")}</g>`,
   full: R(3.5, 6, 25, 17, 3.5, "#4aa3ff") + P("M12 27.5h8M16 23v4", "none") + `<path d="M8.5 13v-2.8h3M23.5 16v2.8h-3" fill="none" stroke="#fff" stroke-width="2.6"/>`,
   fx: P("M14 3.5l2.8 8.7 8.7 2.8-8.7 2.8L14 26.5l-2.8-8.7L2.5 15l8.7-2.8z", "#ffe14d") + P("M25 20l1.3 3.7L30 25l-3.7 1.3L25 30l-1.3-3.7L20 25l3.7-1.3z", "#ff86c8"),
+  aim: C(16, 16, 11, "#fff8e7") + C(16, 16, 6.6, "#ff5a6e") + C(16, 16, 2.4, "#fff8e7") + L("M16 2.5v5M16 24.5v5M2.5 16h5M24.5 16h5", "#ffd43b", 2.4),
+  shake: `<g transform="rotate(-8 16 16)">${R(6.5, 9, 19, 13, 3, "#4aa3ff")}<path d="M10 14.5v-1.8h2.5" fill="none" stroke="#fff" stroke-width="2.2"/></g>` + L("M4.5 6.5l-2 3 2 3M27.5 19.5l2 3-2 3", "#ffd43b", 2.2) + L("M25 4.5l3 1.5M4 26l3 1.5", "#ff86c8", 2.2),
   guide: P("M16 3.5a9.5 9.5 0 0 1 5.5 17.2c-1 .8-1.5 1.7-1.5 2.8h-8c0-1.1-.5-2-1.5-2.8A9.5 9.5 0 0 1 16 3.5z", "#ffe27a") + R(12, 23.5, 8, 5, 2, "#b9b6ea") + G("M10.5 12.5a5.5 5.5 0 0 1 3.6-4.6"),
   key: R(2.5, 8, 27, 17, 4, "#8a86e0") + `<g stroke-width="1.5">${[6.5, 12.2, 17.9].map((x) => R(x, 11.5, 4, 4, 1, "#fff8e7")).join("")}${R(23.3, 11.5, 3, 4, 1, "#ffd43b")}${R(9, 18, 14, 3.8, 1, "#fff8e7")}</g>`,
   pad: P("M10 8.5h12c5 0 7.5 6 7.5 12 0 5.5-4.5 5.5-7 1.5h-13c-2.5 4-7 4-7-1.5 0-6 2.5-12 7.5-12z", "#ff86c8") + `<path d="M10.5 12.5v5.6M7.7 15.3h5.6" fill="none" stroke-width="2.6"/>` + `<g stroke-width="1.5">${C(21, 17, 1.9, "#7ee8ff")}${C(24.2, 13.8, 1.9, "#ffd43b")}</g>`,
@@ -36,6 +52,12 @@ const DRAW = {
   cal: R(4, 6, 24, 22, 4.5, "#fff8e7") + P("M4 14v-3.5A4.5 4.5 0 0 1 8.5 6h15a4.5 4.5 0 0 1 4.5 4.5V14z", "#ff5a9e") + P("M10.5 3.5v5M21.5 3.5v5", "none") + `<path d="M10.5 21l4 3.5 7-7" fill="none" stroke="#2fb67c" stroke-width="3.4"/>`,
   skull: P("M16 4.5c7 0 11 4.5 11 10 0 3.8-2 6-4 7v3.5a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 9 25v-3.5c-2-1-4-3.2-4-7 0-5.5 4-10 11-10z", "#ff7a6e") + `<path d="M9.5 13l5 2.5M22.5 13l-5 2.5" fill="none"/>` + C(12, 17.5, 1.8, "#170f3a") + C(20, 17.5, 1.8, "#170f3a") + P("M13 23h6", "none"),
   deco: R(4, 11, 24, 17, 3, "#b9a4ff") + P("M14 11h4v17h-4z", "#ffd43b") + P("M4 11h24v5H4z", "#d6c8ff") + P("M16 11C10 11 7 8.5 8.5 6S14 5 16 11c2-6 6-7.5 7.5-5S22 11 16 11z", "#ff86c8"),
+  // 주간 도전: 리본 달린 도장 (오늘의 도전은 달력)
+  weekly: P("M9 17l-4 12 5.5-1.5 3 3.5 3-11zM23 17l4 12-5.5-1.5-3 3.5-3-11z", "#ff5a9e") + P(seal(16, 13, 11.5, 10), "#8a6cff") + C(16, 13, 7, "#fff8e7") + `<path d="M12.5 13.2l2.6 2.6 4.6-5" fill="none" stroke="#2fb67c" stroke-width="3"/>`,
+  // 주간 도장: 색만이 아니라 별의 수(하나·둘)와 왕관으로도 갈린다
+  bronze: stampArt("#f0a870", "#b8622e", star(16, 16.4, 5.6)),
+  silver: stampArt("#eef2ff", "#97a2cc", star(11.8, 16.2, 4) + star(20.2, 16.2, 4)),
+  gold: stampArt("#ffe27a", "#f0a01e", `<path d="M9.5 21l-1.2-8.5 4.5 3L16 10l3.2 5.5 4.5-3L22.5 21z" fill="#fff8e7" stroke-width="1.8"/>`),
 };
 export type UiIcon = keyof typeof DRAW;
 

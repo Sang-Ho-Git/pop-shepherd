@@ -40,3 +40,9 @@ API names match `docs/achievements.md`. Generated from `src/i18n/en.ts`; hidden 
 | PRANK_ALL | Master Prankster | Win with every prank on |
 | DAILY_FIRST | Daily Pop | Finish one Daily Challenge |
 | DAILY_7 | A Week of Dailies | Finish the Daily Challenge on 7 different days |
+| WEEKLY_FIRST | First Stamp of the Week | Earn your first Weekly Challenge stamp |
+| WEEKLY_GOLD | A Golden Week | Earn a gold stamp in the Weekly Challenge |
+| WEEKLY_GOLD_4 | Four Golden Weeks | Earn gold stamps in 4 different weeks |
+| WEEKLY_STAMPS_10 | Stamp Collector | Collect 10 Weekly Challenge stamps in total |
+| ENDLESS_30 | Violet Midnight | Pass stage 30 in Endless Night |
+| DECOR_ALL | Decorator of Bubble Land | Buy all 10 menu decorations |
