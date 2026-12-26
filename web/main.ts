@@ -291,6 +291,19 @@ function lvText(lv: number | "evo"): string {
   return lv === "evo" ? "진화" : `Lv${lv}`;
 }
 
+/** 새 무기 카드를 고르면 짝이 완성될 때: 카드 테두리와 줄로 눈에 띄게 (상점·레벨업 공용) */
+function duoMark(g: Game, c: Card, b: HTMLElement): void {
+  if (c.kind !== "newWeapon") return;
+  for (const p of combosWith(g.weapons.map((w) => w.def.id), c.id)) {
+    b.classList.add("card-duo");
+    const partner = p.weapons.find((w) => w !== c.id)!;
+    const line = el("span", "duo", `짝 완성! ${p.name}: ${p.desc}`);
+    const ic = icon(partner);
+    if (ic) line.prepend(ic);
+    b.append(line);
+  }
+}
+
 function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string } {
   switch (c.kind) {
     case "weaponUp": {
@@ -306,8 +319,7 @@ function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string 
     }
     case "newWeapon": {
       const def = WEAPONS[c.id]!;
-      const pairs = combosWith(g.weapons.map((w) => w.def.id), c.id).map((p) => `\n짝 효과 · ${p.name}: ${p.desc}`).join("");
-      return { title: def.name, body: def.levels[0]!.note + pairs, tag: def.chars ? "새 무기 · 전용" : "새 무기" };
+      return { title: def.name, body: def.levels[0]!.note, tag: def.chars ? "새 무기 · 전용" : "새 무기" };
     }
     case "passiveUp": {
       const def = PASSIVES[c.id]!;
@@ -1194,6 +1206,7 @@ function renderShop(): void {
       b.disabled = it.sold || g!.player.gold < it.price;
       b.dataset.key = String(i + 1); // 숫자 키로 산다
       b.append(cardHead(cardIcon(it.card), info.tag), el("strong", "", info.title), el("span", "", info.body), el("span", "price", it.sold ? "샀음" : `${it.price} 골드`));
+      if (!it.sold) duoMark(g!, it.card, b);
       return b;
     }),
     "cards",
@@ -1451,6 +1464,7 @@ function renderChoice(): void {
       const b = button("", () => pick(i), c.kind === "boon" ? "card card-boon" : c.kind === "surge" ? "card card-surge" : "card");
       b.dataset.key = String(i + 1);
       b.append(cardHead(cardIcon(c), `${i + 1} · ${info.tag}`), el("strong", "", info.title), el("span", "", info.body));
+      duoMark(g!, c, b);
       return b;
     }),
     "cards",
@@ -1528,7 +1542,7 @@ function renderPause(): void {
     ? [
         iconLine("무기 · ", g.weapons.map((w) => ({ id: w.def.id, text: `${ownedName(w)} ${lvText(w.level.lv)}`, evo: w.level.lv === "evo" }))),
         ...(Object.keys(g.player.passives).length > 0 ? [iconLine("패시브 · ", Object.entries(g.player.passives).map(([id, lv]) => ({ id, text: `${PASSIVES[id]?.name ?? id} Lv${lv}` })))] : []),
-        ...activeCombos(g.weapons.map((w) => w.def.id)).map((p) => el("p", "small", `짝 효과 · ${p.name}: ${p.desc}`)),
+        ...(activeCombos(g.weapons.map((w) => w.def.id)).length > 0 ? [el("p", "small", `짝 효과 · ${activeCombos(g.weapons.map((w) => w.def.id)).map((p) => `${p.name}: ${p.desc}`).join(" / ")}`)] : []),
         ...((g.player.boons ?? []).length > 0 ? [el("p", "small", `반짝 카드 (이번 스테이지) · ${g.player.boons!.map((id) => cardInfo(g!, { kind: "boon", id }).title).join(" / ")}`)] : []),
         ...(stageNews ? [el("p", "small", `방울 나라 소식 · ${stageNews.name}: ${stageNews.text}`)] : []),
         ...(Object.values(g.player.surge).some((n) => (n ?? 0) > 0)
