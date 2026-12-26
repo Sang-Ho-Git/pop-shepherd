@@ -40,7 +40,7 @@ function mix(a: string, b: string, k: number): string {
 }
 
 export interface Fx {
-  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap" | "bolt";
+  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap" | "bolt" | "slurp" | "wave";
   x: number;
   y: number;
   t: number;
@@ -2047,8 +2047,25 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.stroke();
       glyph(ctx, b.color, x, y, RULES.ball.radius * v.scale);
     }
-    // 브레이크 샷이 쏜 보조 공: 금빛 테두리
-    if (b.by) {
+    if (b.by === "echo_horn") {
+      // 메아리 공: 소리 물결 두 겹이 뒤를 따라온다 (내가 던진 공과 모양으로 구별)
+      const a = Math.atan2(b.vy, b.vx);
+      const beat = (time * 2.2) % 1;
+      ctx.lineCap = "round";
+      for (let q = 0; q < 2; q++) {
+        const d = RULES.ball.radius * (1.55 + (q + beat) * 0.6) * v.scale;
+        for (const [col, w] of [[INK, 5], ["#bff3ff", 2.6]] as const) {
+          ctx.globalAlpha = (1 - (q + beat) / 2) * (col === INK ? 0.55 : 1);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = w * v.scale;
+          ctx.beginPath();
+          ctx.arc(x, y, d, a + Math.PI - 0.8, a + Math.PI + 0.8);
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
+    } else if (b.by) {
+      // 브레이크 샷이 쏜 보조 공: 금빛 테두리
       ctx.strokeStyle = "#ffd166";
       ctx.lineWidth = 3 * v.scale;
       ctx.beginPath();
@@ -2315,6 +2332,58 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.rotate((k - 0.4) * 2.4);
       sprite(ctx, ART.glove, 0, 0, 46 * u * Math.min(1, k * 6));
       ctx.restore();
+      ctx.globalAlpha = 1;
+    } else if (f.kind === "slurp") {
+      // 후루룩: 삼킨 자리에서 볼까지 굽은 길을 따라 방울 알갱이 셋이 줄지어 작아지며 빨려 든다
+      const [x2, y2] = toScreen(v, f.x2 ?? f.x, f.y2 ?? f.y);
+      const cx = (x + x2) / 2 - (y2 - y) * 0.22;
+      const cy = (y + y2) / 2 + (x2 - x) * 0.22;
+      const at = (q: number): [number, number] => [(1 - q) ** 2 * x + 2 * (1 - q) * q * cx + q * q * x2, (1 - q) ** 2 * y + 2 * (1 - q) * q * cy + q * q * y2];
+      const head = Math.min(1, k * 1.25);
+      ctx.lineCap = "round";
+      ctx.globalAlpha = 0.4 * (1 - k);
+      ctx.strokeStyle = f.color;
+      ctx.lineWidth = (f.radius ?? 12) * 0.9 * v.scale;
+      ctx.beginPath();
+      for (let q = 0; q <= 10; q++) ctx.lineTo(...at(Math.max(0, head - 0.5) + ((head - Math.max(0, head - 0.5)) * q) / 10));
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      for (let q = lowFx ? 0 : 2; q >= 0; q--) {
+        const go = head - q * 0.17;
+        if (go <= 0 || go >= 1) continue;
+        const [sx, sy] = at(go);
+        const r = (f.radius ?? 12) * (1 - q * 0.26) * (1 - go * 0.55) * v.scale;
+        ctx.fillStyle = f.color;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = Math.max(1.5, 2.4 * v.scale);
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.beginPath();
+        ctx.arc(sx - r * 0.32, sy - r * 0.36, r * 0.24, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (f.kind === "wave") {
+      // 소리 물결: 남색 테를 두른 활꼴 셋이 앞으로 퍼지며 가늘어진다
+      const reach = (f.radius ?? 110) * v.scale;
+      const half = f.half ?? 0.6;
+      const a = f.ang ?? 0;
+      ctx.lineCap = "round";
+      for (let q = 0; q < 3; q++) {
+        const go = k * 1.35 - q * 0.17;
+        if (go <= 0 || go >= 1) continue;
+        const rr = reach * (0.26 + 0.74 * go);
+        for (const [col, w] of [[INK, 9], [q === 1 ? "#ffffff" : f.color, 5]] as const) {
+          ctx.globalAlpha = (1 - go) * (col === INK ? 0.7 : 1);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = w * (1 - go * 0.55) * v.scale;
+          ctx.beginPath();
+          ctx.arc(x, y, rr, a - half, a + half);
+          ctx.stroke();
+        }
+      }
       ctx.globalAlpha = 1;
     } else if (f.kind === "gust") {
       // 부채 바람: 옅은 부채꼴 위로 초승달 물결 셋이 잇따라 밀려 나간다 (끊긴 줄이 바람결로 보인다)

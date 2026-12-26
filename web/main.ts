@@ -1554,7 +1554,8 @@ function renderSelect(endless = false): void {
         pic.className = "portrait";
         b.append(pic);
       }
-      const own = el("span", "weapon", `시작 무기 · ${weaponName(ch.startWeapon)}`);
+      const own = el("span", "weapon", weaponName(ch.startWeapon));
+      own.title = "시작 무기";
       const ownIcon = icon(ch.startWeapon);
       if (ownIcon) own.prepend(ownIcon);
       const name = el("strong", "", `${open ? "" : "🔒 "}${CHAR_NAME[id] ?? id}`);
@@ -2913,19 +2914,27 @@ function handleEvents(game: Game): void {
         // 볼주머니: 삼킨 자리에서 입으로, 입에서 겨눈 무리로
         sfx.gulp();
         const p = game.player;
-        for (const f of e.from) {
-          fx.push({ kind: "line", x: f.x, y: f.y, x2: p.x, y2: p.y, t: 0, life: 0.3, color: "#ffb08a", radius: 5 });
-          fx.push({ kind: "ring", x: f.x, y: f.y, t: 0, life: 0.3, color: "#ffb08a", radius: 24 });
+        // 삼킨 방울의 색: 겨눈 무리와 같은 색이다
+        let near: (typeof game.enemies)[number] | null = null;
+        for (const o of game.enemies) if (!near || Math.hypot(o.x - e.x, o.y - e.y) < Math.hypot(near.x - e.x, near.y - e.y)) near = o;
+        const col = near ? PALETTE[near.color] : "#ffb08a";
+        for (const f of e.from) fx.push({ kind: "slurp", x: f.x, y: f.y, x2: p.x, y2: p.y, t: 0, life: 0.38, color: col, radius: 13 });
+        fx.push({ kind: "wave", x: p.x, y: p.y, t: -0.1, life: 0.34, color: "#ffcfa8", radius: 92, half: 0.42, ang: Math.atan2(e.y - p.y, e.x - p.x) });
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: -0.16, life: 0.42, color: col, radius: 46 });
+        // 대장은 한 입 문다: 물린 자리에서 부스러기가 볼로 빨려 든다
+        if (e.boss) {
+          fx.push({ kind: "slurp", x: e.boss.x, y: e.boss.y, x2: p.x, y2: p.y, t: 0, life: 0.4, color: "#ffd43b", radius: 9 });
+          fx.push({ kind: "ring", x: e.boss.x, y: e.boss.y, t: 0, life: 0.3, color: "#ffd43b", radius: 40 });
         }
-        fx.push({ kind: "line", x: p.x, y: p.y, x2: e.x, y2: e.y, t: 0, life: 0.35, color: "#ff8060", radius: 4 });
-        fx.push({ kind: "ring", x: p.x, y: p.y, t: 0, life: 0.35, color: "#ffb08a", radius: 46 });
-        if (e.boss) fx.push({ kind: "line", x: p.x, y: p.y, x2: e.boss.x, y2: e.boss.y, t: 0, life: 0.35, color: "#ffb08a", radius: 7 });
         if ((weaponNameShown["gulp"] = (weaponNameShown["gulp"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: p.x, y: p.y - 44, t: 0, life: 1, color: "#ffb08a", text: "후룩!" });
         break;
       }
       case "echo": {
         sfx.echo();
-        for (let k = 0; k < 3; k++) fx.push({ kind: "ring", x: e.x, y: e.y, t: -k * 0.08, life: 0.4, color: "#6ef0dc", radius: 36 + k * 20 });
+        // 나팔 소리: 메아리 공이 나간 쪽으로 퍼지는 물결
+        const b = game.balls.filter((o) => o.by === "echo_horn").at(-1);
+        if (b) fx.push({ kind: "wave", x: e.x, y: e.y, t: 0, life: 0.5, color: "#8fe8ff", radius: 130, half: 0.62, ang: Math.atan2(b.vy, b.vx) });
+        else fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.4, color: "#8fe8ff", radius: 50 });
         if ((weaponNameShown["echo"] = (weaponNameShown["echo"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y - 44, t: 0, life: 0.9, color: "#6ef0dc", text: "야호!" });
         break;
       }
