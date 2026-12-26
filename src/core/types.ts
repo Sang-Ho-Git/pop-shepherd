@@ -516,7 +516,9 @@ export type DelayedEffect =
   /** 부채 바람의 다음 부채질 */
   | { kind: "fan"; t: number; weapon: WeaponInstance }
   /** 별가루: t초 뒤 적 id에게 별이 떨어진다 (x, y는 화면용으로 따라간다) */
-  | { kind: "star"; t: number; total: number; weapon: WeaponInstance; id: number; x: number; y: number };
+  | { kind: "star"; t: number; total: number; weapon: WeaponInstance; id: number; x: number; y: number }
+  /** 메아리 나팔: t초 뒤 플레이어 자리에서 ang 쪽으로 메아리 공 */
+  | { kind: "echo"; t: number; weapon: WeaponInstance; ang: number; color: MatchColor };
 
 export interface Totem {
   x: number;
@@ -593,6 +595,9 @@ export type GameEvent =
   /** 번개 줄을 타고 따라 터짐 (pts: 터진 자리들) */
   /** 바꿔치기: 두 방울이 자리를 바꿨다 */
   | { type: "swap"; ax: number; ay: number; bx: number; by: number }
+  /** 볼주머니: from 자리의 방울들을 삼켜 (x, y) 쪽으로 뿜었다 */
+  | { type: "gulp"; from: { x: number; y: number }[]; x: number; y: number; boss?: { x: number; y: number } }
+  | { type: "echo"; x: number; y: number }
   /** 별가루가 떨어진 자리 */
   | { type: "star-land"; x: number; y: number }
   | { type: "zap"; color: MatchColor; pts: { x: number; y: number }[] }
@@ -737,7 +742,7 @@ export interface Game {
   ballMode: boolean;
   /** 아직 해금하지 않은 무기 id: 카드·상자·상점에 새 무기로 나오지 않는다 (시뮬 기본은 빈 목록) */
   lockedWeapons: string[];
-  ball: { current: MatchColor; next: MatchColor; cd: number } | null;
+  ball: { current: MatchColor; next: MatchColor; cd: number; /** 마지막으로 던진 때·쪽·색 (메아리 나팔) */ lastThrow?: { t: number; ang: number; color: MatchColor } } | null;
   /** 날아가는 색 공 */
   /** 굴러가는 색 공. bounces = 거친 쿠션 수, lastHit = 마지막으로 맞고 튕긴 적 (바로 또 맞지 않게) */
   balls: {

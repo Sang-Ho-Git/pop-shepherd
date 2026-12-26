@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createGame } from "../src/core/game.ts";
 import { character, CHARACTERS, ENEMIES, weapon, weaponAllowed, WEAPONS } from "../src/data/index.ts";
 import { dailyChallenge, recordDaily } from "../src/progression/daily.ts";
+import { recordWeekly } from "../src/progression/weekly.ts";
 import { nodesFor } from "../src/progression/meta.ts";
 import { newSave, parseSave, recordRun, serializeSave } from "../src/progression/save.ts";
 import { statValue, UNLOCKS } from "../src/progression/unlocks.ts";
@@ -79,19 +80,23 @@ describe("새 모드로 여는 해금", () => {
     expect(s.unlocked).toContain("twinkle");
   });
 
-  it("까불: 서로 다른 장난 4가지로 완주. 진 판은 안 치고, 오늘의 도전 완료는 하나로 친다", () => {
-    let s = recordRun(newSave(), r("olly", { prankIds: ["swift", "dry", "bare"] }));
+  it("까불: 서로 다른 장난 3가지로 완주. 진 판은 안 치고, 오늘의 도전 완료는 하나로 친다", () => {
+    let s = recordRun(newSave(), r("olly", { prankIds: ["swift", "dry"] }));
     s = recordRun(s, r("olly", { prankIds: ["swift"] }));
     s = recordRun(s, r("olly", { won: false, reached: 3, prankIds: ["echo"] }));
-    expect(statValue(s, "total", "prankKinds")).toBe(3);
+    expect(statValue(s, "total", "prankKinds")).toBe(2);
     expect(s.unlocked).not.toContain("prank");
     // 끝냈지만 완주하지 못한 도전: 장난은 안 남고 '도전 완료' 하나만 친다
     const c = dailyChallenge("2026-12-26");
     s = recordDaily(s, { date: c.date, reached: 2, won: false, time: 60, pops: 100, character: c.character }).save;
-    expect(statValue(s, "total", "prankKinds")).toBe(4);
+    expect(statValue(s, "total", "prankKinds")).toBe(3);
     expect(s.unlocked).toContain("prank");
+    // 도전은 이겨도 그 장난이 해 본 장난에 더해지지 않고, '완료' 하나로만 친다
+    const w = recordDaily(newSave(), { date: c.date, reached: 15, won: true, time: 60, pops: 100, character: c.character }).save;
+    expect(statValue(w, "total", "prankKinds")).toBe(1);
+    expect(recordWeekly(newSave(), { date: "2026-12-21", reached: 15, won: true, time: 60, pops: 100, character: c.character }).save.feats.prankKinds).toEqual([]);
     const p = parseSave(serializeSave({ ...s, skins: ["olly"] }));
     expect(p.ok && p.save.skins).toEqual(["olly"]);
-    expect(p.ok && p.save.feats.prankKinds).toEqual(["bare", "dry", "swift"]);
+    expect(p.ok && p.save.feats.prankKinds).toEqual(["dry", "swift"]);
   });
 });

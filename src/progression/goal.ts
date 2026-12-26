@@ -6,11 +6,12 @@ import type { UnlockCondition } from "./unlocks.ts";
 
 /**
  * 다음 목표 한 가지: 잠긴 캐릭터가 있으면 가장 가까운 해금,
- * 다 열렸으면 열린 캐릭터의 솜씨 별 중 가장 많이 채운 것. 첫 판 전과 다 채운 뒤에는 없다.
+ * 다 열렸으면 열린 캐릭터의 솜씨 별 중 가장 많이 채운 것. 첫 판 전에는 없고, 다 채운 뒤에는 주간 도전.
  */
 export type Goal =
   | { kind: "unlock"; char: string; cond: UnlockCondition }
-  | { kind: "star"; char: string; text: string; value?: number; goal?: number };
+  | { kind: "star"; char: string; text: string; value?: number; goal?: number }
+  | { kind: "weekly" };
 
 export function nextGoal(save: SaveData): Goal | null {
   if (save.runs === 0) return null;
@@ -26,5 +27,6 @@ export function nextGoal(save: SaveData): Goal | null {
       if (!best || p > best.p) best = { g: { kind: "star", char: id, text: s.text, ...(s.goal !== undefined ? { value: s.value, goal: s.goal } : {}) }, p };
     }
   }
-  return best?.g ?? null;
+  // 별까지 다 채운 사람에게는 주마다 새로 받는 도장
+  return best?.g ?? (save.wins > 0 ? { kind: "weekly" } : null);
 }

@@ -59,6 +59,7 @@ describe("도감 기록", () => {
       feats: { ...s.feats, evolved: Object.keys(WEAPONS), hardWinners: chars },
       achieved: ACHIEVEMENTS.map((a) => a.id),
       decor: { owned: DECOR.map((d) => d.id), off: [] },
+      weekly: { history: [], stamps: [1, 1, 1] },
       dex: { ...emptyDex(), used: weapons, branches: weapons.flatMap((w) => [`${w}:A`, `${w}:B`]), seen: obtainableEnemies() },
     };
     expect(percent(full)).toBe(100);

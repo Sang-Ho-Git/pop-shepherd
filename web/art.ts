@@ -42,6 +42,10 @@ import portraitSprout from "./art/portrait-sprout.webp";
 import portraitYoyo from "./art/portrait-yoyo.webp";
 import heroTwinkle from "./art/hero-twinkle.webp";
 import heroPrank from "./art/hero-prank.webp";
+import heroGulp from "./art/hero-gulp.webp";
+import heroEcho from "./art/hero-echo.webp";
+import portraitGulp from "./art/portrait-gulp.webp";
+import portraitEcho from "./art/portrait-echo.webp";
 import portraitTwinkle from "./art/portrait-twinkle.webp";
 import portraitPrank from "./art/portrait-prank.webp";
 import glove from "./art/glove.webp";
@@ -78,7 +82,7 @@ export const ART = {
   chestBoss: load(chestBoss),
   post: load(post),
   /** 판 안 주인공 (얼굴은 비어 있다: render.ts가 바라보는 쪽으로 그린다) */
-  heroes: { shepherd: load(heroShepherd), cue: load(heroCue), olly: load(heroOlly), pale: load(heroPale), frost: load(heroFrost), boomer: load(heroBoomer), breeze: load(heroBreeze), spark: load(heroSpark), sprout: load(heroSprout), yoyo: load(heroYoyo), twinkle: load(heroTwinkle), prank: load(heroPrank) } as Record<string, HTMLImageElement | null>,
+  heroes: { shepherd: load(heroShepherd), cue: load(heroCue), olly: load(heroOlly), pale: load(heroPale), frost: load(heroFrost), boomer: load(heroBoomer), breeze: load(heroBreeze), spark: load(heroSpark), sprout: load(heroSprout), yoyo: load(heroYoyo), twinkle: load(heroTwinkle), prank: load(heroPrank), gulp: load(heroGulp), echo: load(heroEcho) } as Record<string, HTMLImageElement | null>,
   shadow: load(shadow),
   /** 무기 효과: 폭죽 통, 언 방울의 얼음 껍질 */
   keg: load(keg),
@@ -97,7 +101,7 @@ export const ART = {
 };
 
 /** 캐릭터 선택 화면 초상 (주소: <img>에 바로 쓴다) */
-export const PORTRAITS: Record<string, string> = { shepherd: portraitShepherd, cue: portraitCue, olly: portraitOlly, pale: portraitPale, frost: portraitFrost, boomer: portraitBoomer, breeze: portraitBreeze, spark: portraitSpark, sprout: portraitSprout, yoyo: portraitYoyo, twinkle: portraitTwinkle, prank: portraitPrank };
+export const PORTRAITS: Record<string, string> = { shepherd: portraitShepherd, cue: portraitCue, olly: portraitOlly, pale: portraitPale, frost: portraitFrost, boomer: portraitBoomer, breeze: portraitBreeze, spark: portraitSpark, sprout: portraitSprout, yoyo: portraitYoyo, twinkle: portraitTwinkle, prank: portraitPrank, gulp: portraitGulp, echo: portraitEcho };
 
 /**
  * 아직 그림이 없는 주인공의 임시 표시: 다른 주인공 그림에 색만 돌려 쓴다.
@@ -119,16 +123,18 @@ export const PLACEHOLDER: Record<string, { base: string; filter: string }> = {
  * 통째로 돌리면 크림색 얼굴까지 푸르뎅뎅해지므로, 색이 진한 곳(옷·모자·소품)만 돌리는 SVG 필터를 쓴다:
  * 채널 차이(R-B, B-R, G-R, R-G)가 큰 곳을 가림막으로 삼아 돌린 그림을 원래 그림 위에 얹는다.
  */
-const SKIN_TURN: Record<string, number> = { olly: 135, shepherd: 135, cue: 135, pale: 220, frost: 135, boomer: 220, breeze: 230, spark: 290, sprout: 200, yoyo: 135, twinkle: 75, prank: 250 };
+const SKIN_TURN: Record<string, number> = { olly: 135, shepherd: 135, cue: 135, pale: 220, frost: 135, boomer: 220, breeze: 230, spark: 290, sprout: 200, yoyo: 135, twinkle: 75, prank: 250, gulp: 100, echo: 290 };
 export const skinFilter = (id: string): string => `url(#skin-${SKIN_TURN[id] ?? 135})`;
 if (typeof document !== "undefined") {
   // 채널 차이 → 불투명도: 크림색 몸(차이 0.37 이하)은 0, 진한 색은 1
   const mask = (k: number, r: number, g: number, b: number, from: number): string => `<feColorMatrix in="SourceGraphic" result="m${k}" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 ${r * 7} ${g * 7} ${b * 7} 0 ${-from * 7}"/>`;
+  /** 갈색 옷(후룩의 푸딩)은 어두워서 위의 차이에 안 걸린다: 이 각도에서만 R - 1.8B로 갈색도 가린다 (크림색 몸과 볼은 0 아래) */
+  const BROWN = SKIN_TURN.gulp;
   const box = document.createElement("div");
   box.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
   box.innerHTML = `<svg width="0" height="0" aria-hidden="true">${[...new Set(Object.values(SKIN_TURN))].map((deg) => `<filter id="skin-${deg}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-    ${mask(1, 1, 0, -1, 0.42)}${mask(2, -1, 0, 1, 0.14)}${mask(3, -1, 1, 0, 0.1)}${mask(4, 1, -1, 0, 0.34)}${mask(5, 0, 1, -1, 0.36)}
-    <feMerge result="m">${[1, 2, 3, 4, 5].map((k) => `<feMergeNode in="m${k}"/>`).join("")}</feMerge>
+    ${mask(1, 1, 0, -1, 0.42)}${mask(2, -1, 0, 1, 0.14)}${mask(3, -1, 1, 0, 0.1)}${mask(4, 1, -1, 0, 0.34)}${mask(5, 0, 1, -1, 0.36)}${deg === BROWN ? mask(6, 1, 0, -1.8, 0.1) : ""}
+    <feMerge result="m">${(deg === BROWN ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5]).map((k) => `<feMergeNode in="m${k}"/>`).join("")}</feMerge>
     <feColorMatrix in="SourceGraphic" type="hueRotate" values="${deg}" result="h"/><feComposite in="h" in2="m" operator="in" result="c"/><feComposite in="c" in2="SourceAlpha" operator="in" result="d"/>
     <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="d"/></feMerge></filter>`).join("")}</svg>`;
   document.documentElement.append(box);
