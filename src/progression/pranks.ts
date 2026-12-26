@@ -14,7 +14,7 @@ export const PRANK_TEXT: Record<PrankId, { name: string; desc: string }> = {
   swift: { name: "날쌘 방울", desc: "방울이 빨라진다" },
   prickly: { name: "따끔따끔", desc: "방울에 닿으면 훨씬 아프다" },
   bare: { name: "맨몸의 밤", desc: "방어가 없고, 맞은 뒤 바로 또 맞는다" },
-  dry: { name: "우유 없는 밤", desc: "우유도 회복도 없고 체력이 준다" },
+  dry: { name: "체리 없는 밤", desc: "체리도 회복도 없고 체력이 준다" },
   pockets: { name: "작은 주머니", desc: "들 수 있는 무기가 줄어든다" },
   bigshot: { name: "배부른 대장", desc: "엘리트와 보스가 질기고 훨씬 아프게 때린다" },
 };

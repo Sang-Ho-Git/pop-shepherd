@@ -1,6 +1,6 @@
 # Pop Club: descriptions (English)
 
-Store and game text in English. Matches `docs/game-description.md` (12/26 build). Characters added after this date still need a line here.
+Store and game text in English. Matches `docs/game-description.md` (12/26 build).
 
 ## Title (for the owner to decide)
 The Korean title is 팡클럽 (Pang Club: "pang" is the Korean popping sound). The game currently shows **Pop Club** in English as a temporary name. Check trademarks and existing Steam titles before choosing; none of these were checked.
@@ -25,8 +25,8 @@ Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three
 - In a pinch, puff the crowd away.
 
 **A run**
-- 15 stages. Most ask you to survive; stage 10 is all elites, stages 5 and 15 are bosses.
-- Level up and pick one of three cards. 14 weapons and 11 passives; matching pairs evolve.
+- 15 stages. Most ask you to survive; stages 5, 10 and 15 are bosses (Cotton Candy Giant, Full Moon Bubble, Rainbow King).
+- Level up and pick one of three cards. 17 weapons and 11 passives; matching pairs evolve, and some weapon duos add a perk.
 - Between stages, spend gold at the Pit Stop Shop, or take a dare for a bigger reward.
 - Stages change the floor: soda streams, fog, flower bumpers, blocks, gusts.
 - After your first win, Endless Night opens: how far can you go?
@@ -46,8 +46,9 @@ Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three
 **Between runs**
 - Spend coins on upgrades; meet goals to unlock heroes and weapons.
 - Even a short first run buys one upgrade, and "Play again" starts the next one at once.
-- A collection screen tracks heroes, weapons, bubbles and awards.
-- Steam achievements. After a win: Hard mode (tougher bubbles, double coins) and mischief rules for extra coins.
+- After your first win, a Daily Challenge: the same hero and rules for everyone, each day.
+- A collection screen tracks heroes, weapons, bubbles and achievements.
+- Steam achievements. After a win: Hard mode (tougher bubbles, double coins) and Tonight's pranks for extra coins.
 
 **On PC**
 - Keyboard and mouse or gamepad, rebindable keys, colorblind colors, UI size, fullscreen, reduced effects. English and Korean.

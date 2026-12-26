@@ -1,3 +1,4 @@
+import { DECOR } from "../src/progression/decor.ts";
 import { describe, expect, it } from "vitest";
 import { CHARACTERS, ENEMIES, WEAPONS } from "../src/data/index.ts";
 import { ACHIEVEMENTS } from "../src/progression/achievements.ts";
@@ -57,6 +58,7 @@ describe("도감 기록", () => {
       characters: Object.fromEntries(chars.map((c) => [c, { runs: 1, wins: 1, bestStage: 15 }])),
       feats: { ...s.feats, evolved: Object.keys(WEAPONS), hardWinners: chars },
       achieved: ACHIEVEMENTS.map((a) => a.id),
+      decor: { owned: DECOR.map((d) => d.id), off: [] },
       dex: { ...emptyDex(), used: weapons, branches: weapons.flatMap((w) => [`${w}:A`, `${w}:B`]), seen: obtainableEnemies() },
     };
     expect(percent(full)).toBe(100);

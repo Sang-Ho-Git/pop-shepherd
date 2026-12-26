@@ -28,6 +28,9 @@ export interface BossState {
   groggy: number;
   /** 보호막: 남은 쿠션 수 (0이면 없음). 공이 거친 쿠션 수만큼 깎인다 */
   shield: number;
+  /** 월식 (보름달 방울): 남은 시간 동안 피해를 받지 않는다, 지금까지 지난 월식 수 */
+  eclipse?: number;
+  eclipses?: number;
   /** 다음 공격 패턴까지 남은 시간, 지금까지 쓴 패턴 수 (순서대로 돌린다) */
   atkCd: number;
   atkN: number;
@@ -89,7 +92,7 @@ export interface EnemyDef {
   rank?: EnemyRank;
   /** 일반 적의 기믹: spiky(무기로 밀리지 않음), runner(가까이 오면 도망) */
   trait?: string;
-  /** 엘리트·보스의 행동 (summoner, chameleon, armored, wool_giant, rainbow) */
+  /** 엘리트·보스의 행동 (summoner, chameleon, armored, wool_giant, waltz, rainbow) */
   ai?: string;
   params?: Record<string, number>;
 }
@@ -269,6 +272,8 @@ export interface CharacterDef {
   /** 고유 특성 id (예: three_cushion) */
   trait?: string;
   stats: CharacterStats;
+  /** 캐릭터가 처음부터 가진 접촉 피해 감소 (0~1). 영구 강화의 감소와는 겹치지 않고 큰 쪽만 쓴다 */
+  contactCut?: number;
 }
 
 export interface Player {
@@ -407,6 +412,10 @@ export interface StageDef {
   boss?: { at: number; kind: string; /** 끝없는 밤: 다른 보스에게서 빌려 와 섞는 공격 */ extra?: string[] };
   /** 정해진 시각의 짧은 사건: 화면 밖 사방에서 같은 종류의 방울이 pairs쌍 몰려온다 (시각 순) */
   events?: { at: number; enemy: string; pairs: number; name: string; sub: string }[];
+  /** 끝없는 밤의 깊은 밤 (1: 30부터, 2: 40부터, 3: 50부터). 바닥 색이 달라진다 */
+  night?: number;
+  /** 함께 오는 두 번째 보스. 둘 다 터뜨려야 클리어 */
+  twin?: string;
   /** 스테이지 시작 알림에 덧붙이는 글 (새 방울 소개) */
   note?: string;
   spawn: SpawnPhase[];
@@ -559,6 +568,8 @@ export type GameEvent =
   | { type: "weak-hit"; id: number; damage: number; cushions: number; x: number; y: number }
   | { type: "groggy"; id: number; why: "crash" | "shield" }
   | { type: "shield-up"; id: number; need: number }
+  | { type: "eclipse"; id: number }
+  | { type: "eclipse-end"; id: number }
   | { type: "shield-chip"; id: number; left: number }
   | { type: "telegraph"; act: string; id: number }
   | { type: "hazard-hit"; act: string; damage: number }
@@ -617,6 +628,9 @@ export interface Stats {
   rootPops: number;
   /** 색 폭탄으로 일어난 팝 (매치가 아니며 rootPops에도 들어 있다) */
   bombPops: number;
+  /** 큰 팝(RULES.record.bigPop마리 이상) 수, 연쇄가 RULES.record.longChain단계에 닿은 횟수 */
+  bigPops: number;
+  longChains: number;
   /** 이번 스테이지에 떨어진 색 폭탄 수 (스테이지당 상한) */
   bombDrops: number;
   /** 마무리 시간에 터뜨린 적 수 */

@@ -1,6 +1,6 @@
 # 팡클럽 설명문
 
-쓰임새별로 세 가지. 내용은 12/25 빌드 기준.
+쓰임새별로 세 가지. 내용은 12/26 빌드 기준.
 
 ## 1. 한 줄
 같은 색 방울 셋을 모아 팡! 튕기고, 모으고, 연쇄로 방울 나라의 밤을 버티는 서바이벌 아케이드.
@@ -18,7 +18,7 @@
 - 급하면 입바람으로 방울 떼를 밀어낸다.
 
 **한 판의 흐름**
-- 스테이지 15개. 대부분은 정해진 시간을 버티면 되고, 10스테이지는 엘리트 전부, 5와 15스테이지는 보스를 잡아야 한다. 한 번 완주하면 15 뒤에도 이어지는 "끝없는 밤"이 열린다.
+- 스테이지 15개. 대부분은 정해진 시간을 버티면 되고, 5·10·15스테이지는 보스(솜사탕 거인·보름달 방울·무지개 대왕)를 잡아야 한다. 한 번 완주하면 15 뒤에도 이어지는 "끝없는 밤"이 열린다.
 - 레벨이 오르면 카드 셋 중 하나를 고른다. 무기 17종과 패시브 11종을 모으고, 짝이 맞으면 무기가 진화한다.
 - 스테이지 사이 정비 상점에서 골드로 회복과 강화를 사고, 다음 스테이지에 위험을 거는 도전 카드로 보상을 더 노릴 수 있다.
 - 스테이지마다 무대가 다르다: 소다 개울, 안개, 꽃 범퍼, 블록, 돌풍.
@@ -39,7 +39,9 @@
 - 판이 끝나면 받은 코인으로 영구 강화를 찍고, 조건을 채워 캐릭터와 무기를 연다.
 - 첫 판이 일찍 끝나도 영구 강화 하나는 바로 살 수 있고, "바로 다시"로 곧장 다음 판을 시작한다.
 - 한 번 완주하면 "오늘의 장난" 규칙을 골라 더 어렵게, 코인은 더 많이.
-- 스팀 업적 30개.
+- 날마다 조건이 바뀌는 "오늘의 도전" (한 번 완주하면 열림).
+- 두 무기를 함께 들면 붙는 짝 효과, 결과 화면의 "이번 판 한마디".
+- 도감과 스팀 업적 32개.
 - 다 깨면 하드 모드: 방울이 더 단단하고 아프지만 코인을 두 배로 받는다.
 
 **PC판**
@@ -47,7 +49,7 @@
 
 ## 4. 그림 요청용 설명 (영문, 이미지 생성기에 맨 처음 붙여 넣기)
 ```
-"Pang Club" is a casual arcade survival game seen from directly above. It takes place at night in the Bubble Kingdom, a candy-like playground under a starry sky. Swarms of cute colored bubbles with simple faces (red, blue, yellow, green, plus rainbow and gray ones) roll toward the player like billiard balls. The player throws colored balls: when three bubbles of the same color touch, they pop with sparkles, and the blast knocks other bubbles into more matches, creating chain reactions. Bubbles bounce off candy walls, pink flower bumpers and angular jelly blocks. There are seven round, cute heroes: Ppogeul (shield), Tongtong (billiards), Monggeul (gathering), Allok (paint), Kkongkkong (ice: pale sky-blue body, snowflake hat, frosty breath), Pungpung (fireworks: coral red body, party cone hat, holding a small firework keg) and Sallang (wind: mint body, leaf or pinwheel hat, holding a paper fan). Bosses are a giant cotton-candy bubble and a rainbow king bubble.
+"Pang Club" is a casual arcade survival game seen from directly above. It takes place at night in the Bubble Kingdom, a candy-like playground under a starry sky. Swarms of cute colored bubbles with simple faces (red, blue, yellow, green, plus rainbow and gray ones) roll toward the player like billiard balls. The player throws colored balls: when three bubbles of the same color touch, they pop with sparkles, and the blast knocks other bubbles into more matches, creating chain reactions. Bubbles bounce off candy walls, pink flower bumpers and angular jelly blocks. There are ten round, cute heroes: Ppogeul (shield), Tongtong (billiards), Monggeul (gathering), Allok (paint), Kkongkkong (ice: pale sky-blue body, snowflake hat, frosty breath), Pungpung (fireworks: coral red body, party cone hat, holding a small firework keg), Sallang (wind: mint body, leaf or pinwheel hat, holding a paper fan), and three more for lightning, sprouts and yo-yo. Bosses are a giant cotton-candy bubble, a full-moon bubble with a crescent crown and a rainbow king bubble.
 Mood: cheerful, cute, night-time arcade, neon candy. Palette: deep navy and purple backgrounds with pink (#ff6fb5), cyan (#7ee8ff) and yellow (#ffd43b) accents; bubble colors red #ff5470, blue #42a5ff, yellow #ffd43b, green #3ddc84.
 Style: polished 2D casual game art, glossy candy shapes, thick dark navy outlines (#170f3a), soft gradients and highlights. Backgrounds stay dark and calm so the bright bubbles stand out. Never add text or watermarks.
 ```

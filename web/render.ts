@@ -414,6 +414,20 @@ function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: numbe
     }
   }
   drawTrait(ctx, v, e, x, y, r, time);
+  // 월식: 달 그림자 테 (그동안 피해를 받지 않는다)
+  if ((e.boss?.eclipse ?? 0) > 0) {
+    ctx.fillStyle = "rgba(10,8,40,0.45)";
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#ffe9a6";
+    ctx.lineWidth = Math.max(2, 5 * v.scale);
+    ctx.setLineDash([10 * v.scale, 8 * v.scale]);
+    ctx.beginPath();
+    ctx.arc(x, y, r + 14 * v.scale, time * 1.5, time * 1.5 + Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
   if (e.wetT > 0) {
     ctx.strokeStyle = "rgba(255,143,216,0.8)";
     ctx.setLineDash([3 * v.scale, 3 * v.scale]);
@@ -508,7 +522,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: numbe
 }
 
 /** 도감에서 보여 줄 색 (종류가 섞여 보이게 고른다) */
-const DEX_COLOR: Record<string, Color> = { gray: "gray", stone: "blue", twin: "yellow", baby: "yellow", umbrella: "blue", squirt: "green", spiky: "red", runner: "yellow", chief_jelly: "blue", armored: "green", chameleon: "green", wool_giant: "red", rainbow_shepherd: "yellow" };
+const DEX_COLOR: Record<string, Color> = { gray: "gray", stone: "blue", twin: "yellow", baby: "yellow", umbrella: "blue", squirt: "green", spiky: "red", runner: "yellow", chief_jelly: "blue", armored: "green", chameleon: "green", wool_giant: "red", rainbow_shepherd: "yellow", moon_bubble: "blue" };
 /** 도감용 방울 한 마리: 판 안과 같은 그리기 함수로 그린다 (그림이 덜 읽혔으면 읽힌 뒤 다시 그린다) */
 export function enemyPortrait(kind: string, rank: Enemy["rank"], trait: Enemy["trait"], size: number): HTMLCanvasElement {
   const c = document.createElement("canvas");
@@ -704,6 +718,22 @@ function drawHazards(ctx: CanvasRenderingContext2D, g: Game, v: View, time: numb
     ctx.beginPath();
     ctx.arc(x, y, r + 3 * v.scale, 0, Math.PI * 2);
     ctx.stroke();
+  }
+}
+
+const NIGHT_TINT = ["rgba(150,70,230,0.24)", "rgba(255,96,150,0.22)", "rgba(16,30,110,0.42)"];
+
+/** 끝없는 밤의 깊은 밤: 바닥에 색을 덧입히고, 별바다에는 별을 뿌린다 (방울과 예고 표시보다 아래) */
+function drawNight(ctx: CanvasRenderingContext2D, g: Game, x: number, y: number, w: number, h: number, scale: number): void {
+  const night = g.stage?.night ?? 0;
+  if (!night) return;
+  ctx.fillStyle = NIGHT_TINT[night - 1]!;
+  ctx.fillRect(x, y, w, h);
+  if (night < 3) return;
+  ctx.fillStyle = "rgba(255,248,215,0.55)";
+  for (let i = 0; i < 46; i++) {
+    const r = (i % 3 === 0 ? 3.5 : 2) * scale;
+    ctx.fillRect(x + ((i * 0.6180339) % 1) * (w - r), y + ((i * 0.7548776) % 1) * (h - r), r, r);
   }
 }
 
@@ -1023,6 +1053,7 @@ function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: numbe
  * 메뉴 배경: 방울 나라의 밤 그림(web/art/menu.webp)을 화면에 꽉 차게 깔고, 반짝이는 별만 매 프레임 그린다.
  */
 export function drawMenuBackdrop(ctx: CanvasRenderingContext2D, time: number, night = false): void {
+  // 꾸미기 장식은 부른 쪽이 이 뒤에 덧그린다 (web/decor.ts)
   const cw = ctx.canvas.width;
   const ch = ctx.canvas.height;
   const img = ART.menu;
@@ -1113,6 +1144,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     ctx.fillStyle = GRASS_A;
     ctx.fillRect(ax, ay, bx - ax, by - ay);
   }
+  drawNight(ctx, g, ax, ay, bx - ax, by - ay, v.scale);
   // 울타리
   // 사탕 벽돌 테두리: 남색 외곽 + 분홍 벽돌 + 벽돌 이음매 + 바깥쪽 밝은 줄
   ctx.lineJoin = "round";
@@ -1228,6 +1260,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
         ctx.arc(x + Math.cos(a) * t.radius * 0.35 * v.scale, y + Math.sin(a) * t.radius * 0.35 * v.scale, t.radius * 0.14 * v.scale, 0, Math.PI * 2);
         ctx.stroke();
       }
+      // 어느 색으로 물드는지: 가운데 모양 표식
+      glyph(ctx, t.color, x, y, Math.max(10, t.radius * 0.3) * v.scale);
       continue;
     }
     // 자석 막대사탕: 크림색 막대 위에 색 사탕 (남색 외곽선)
@@ -1342,6 +1376,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     ctx.beginPath();
     ctx.arc(x, y, 7.5 * u, 0, Math.PI * 2);
     ctx.stroke();
+    // 색 띠만으로는 어느 색인지 알기 어려워 모양 표식도 얹는다
+    glyph(ctx, b.color, x, y, 13 * u);
     ctx.fillStyle = Math.floor(time * 10) % 2 ? "#ffe14d" : "#ff9f43";
     ctx.beginPath();
     ctx.arc(x + 14 * u, y - 15 * u, (2.8 + Math.sin(time * 20)) * u, 0, Math.PI * 2);

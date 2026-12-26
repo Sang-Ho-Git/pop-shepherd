@@ -60,6 +60,7 @@ export function createGame(cfg: GameConfig): Game {
       level: 1,
       passives: {},
       trait: cfg.character.trait ?? null,
+      contactCut: cfg.character.contactCut ?? 0,
       charId: cfg.character.id,
       gold: 0,
       purchases: 0,
@@ -108,6 +109,8 @@ export function createGame(cfg: GameConfig): Game {
       pops: 0,
       rootPops: 0,
       bombPops: 0,
+      bigPops: 0,
+      longChains: 0,
       bombDrops: 0,
       wrapUpPopped: 0,
       vanished: 0,
@@ -487,7 +490,7 @@ export function goalMet(g: Game): boolean {
     case "survive":
       return g.time >= st.duration;
     case "boss":
-      return g.stats.bossKilled > 0;
+      return g.stats.bossKilled >= (st.twin ? 2 : 1);
     case "elites":
       return g.stats.elitesKilled >= (st.elites?.length ?? 0);
   }

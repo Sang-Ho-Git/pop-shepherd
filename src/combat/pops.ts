@@ -2,7 +2,7 @@ import { RULES } from "../core/rules.ts";
 import type { Color, Enemy, Game, MatchColor } from "../core/types.ts";
 import { launch, MAX_ENEMY_RADIUS } from "../world/physics.ts";
 import { SHOP } from "../data/index.ts";
-import { specialDamageMul } from "./bosses.ts";
+import { eclipseCap, specialDamageMul } from "./bosses.ts";
 import { milkDropMul } from "../core/stageNo.ts";
 import { breakGuard, guarded, splitOnDeath } from "./traits.ts";
 
@@ -39,6 +39,7 @@ function recordPop(g: Game, size: number, depth: number): void {
   if (depth === 0) s.rootPops++;
   s.poppedEnemies += size;
   s.maxChain = Math.max(s.maxChain, depth + 1);
+  if (depth + 1 === RULES.record.longChain) s.longChains++;
   s.stallTimer = 0;
 }
 
@@ -104,6 +105,7 @@ export function popCluster(g: Game, indices: number[], trigger: Enemy, color: Ma
   g.stats.xp += xp;
   dropGold(g, cx, cy, n * SHOP.goldPerPop * (1 + g.player.stats.gold_find) * bonus * mul * stageXpMul(g), n);
   recordPop(g, n, depth);
+  if (n >= RULES.record.bigPop) g.stats.bigPops++;
   g.stats.popsBy[by] = (g.stats.popsBy[by] ?? 0) + n;
   g.events.push({ type: "pop", ids, size: n, color, chainDepth: depth, xp, cushion, cushions, x: cx, y: cy, by });
 
@@ -202,6 +204,9 @@ export function hitSpecials(g: Game, cx: number, cy: number, radius: number, n: 
     // popMul: 보스별 팝 피해 배율 (그로기 없이도 곁의 팝으로 꾸준히 깎이게)
     let dmg = n * RULES.boss.popDamagePerEnemy * chainMultiplier(depth) * (e.boss?.params.popMul ?? 1);
     if (color === e.color) dmg *= RULES.boss.weakMul;
+    // 보름달 방울: 연쇄로 터진 팝은 크게, 첫 팝은 작게 (연쇄를 시험하는 보스)
+    const chain = depth >= 1 ? e.boss?.params.chainMul : e.boss?.params.plainMul;
+    if (chain !== undefined) dmg *= chain;
     const prm = e.boss?.params;
     if (prm?.frontHalfDeg !== undefined && d > 1e-9 && !(e.boss!.groggy > 0)) {
       const px = g.player.x - e.x;
@@ -211,7 +216,7 @@ export function hitSpecials(g: Game, cx: number, cy: number, radius: number, n: 
       if (cos >= Math.cos((prm.frontHalfDeg * Math.PI) / 180)) dmg *= prm.frontMul ?? 1;
     }
     const groggyNow = (e.boss?.groggy ?? 0) > 0;
-    dmg *= specialDamageMul(e);
+    dmg = eclipseCap(e, dmg * specialDamageMul(e));
     if (dmg <= 0) continue;
     e.hp -= dmg;
     g.stats.specialDamage += dmg;
@@ -317,7 +322,8 @@ export function detonateBomb(g: Game, color: MatchColor, x = g.player.x, y = g.p
  */
 export function damage(g: Game, e: Enemy, amount: number): void {
   if (e.dead || amount <= 0) return;
-  e.hp -= amount * g.player.stats.direct_dmg * (e.rank !== "normal" ? specialDamageMul(e) : 1);
+  const hit = amount * g.player.stats.direct_dmg;
+  e.hp -= e.rank !== "normal" ? eclipseCap(e, hit * specialDamageMul(e)) : hit;
   g.stats.directHits++;
   if (e.hp > 0) return;
   if (e.rank !== "normal") return killSpecial(g, e);
