@@ -33,6 +33,7 @@
   "cue": {
     "id": "cue",
     "name": "통통 (당구)",
+    "contactCut": 0.3,
     "startWeapon": "break_shot",
     "stats": {
       "max_hp": 125,
@@ -189,6 +190,7 @@
   "breeze": {
     "id": "breeze",
     "name": "살랑 (바람)",
+    "contactCut": 0.25,
     "startWeapon": "fan_wind",
     "stats": {
       "max_hp": 130,
@@ -220,6 +222,7 @@
   "spark": {
     "id": "spark",
     "name": "파직 (번개)",
+    "contactCut": 0.2,
     "startWeapon": "spark_wire",
     "stats": {
       "max_hp": 80,
@@ -282,6 +285,7 @@
   "yoyo": {
     "id": "yoyo",
     "name": "빙글 (요요)",
+    "contactCut": 0.2,
     "startWeapon": "yoyo",
     "stats": {
       "max_hp": 80,
