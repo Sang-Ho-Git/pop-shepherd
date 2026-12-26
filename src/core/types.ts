@@ -28,6 +28,9 @@ export interface BossState {
   groggy: number;
   /** 보호막: 남은 쿠션 수 (0이면 없음). 공이 거친 쿠션 수만큼 깎인다 */
   shield: number;
+  /** 월식 (보름달 방울): 남은 시간 동안 피해를 받지 않는다, 지금까지 지난 월식 수 */
+  eclipse?: number;
+  eclipses?: number;
   /** 다음 공격 패턴까지 남은 시간, 지금까지 쓴 패턴 수 (순서대로 돌린다) */
   atkCd: number;
   atkN: number;
@@ -89,7 +92,7 @@ export interface EnemyDef {
   rank?: EnemyRank;
   /** 일반 적의 기믹: spiky(무기로 밀리지 않음), runner(가까이 오면 도망) */
   trait?: string;
-  /** 엘리트·보스의 행동 (summoner, chameleon, armored, wool_giant, rainbow) */
+  /** 엘리트·보스의 행동 (summoner, chameleon, armored, wool_giant, waltz, rainbow) */
   ai?: string;
   params?: Record<string, number>;
 }
@@ -561,6 +564,7 @@ export type GameEvent =
   | { type: "weak-hit"; id: number; damage: number; cushions: number; x: number; y: number }
   | { type: "groggy"; id: number; why: "crash" | "shield" }
   | { type: "shield-up"; id: number; need: number }
+  | { type: "eclipse"; id: number }
   | { type: "shield-chip"; id: number; left: number }
   | { type: "telegraph"; act: string; id: number }
   | { type: "hazard-hit"; act: string; damage: number }

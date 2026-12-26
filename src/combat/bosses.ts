@@ -89,6 +89,7 @@ const PATTERNS: Record<string, string[]> = {
   armored: ["dash"],
   wool_giant: ["slam", "fan", "dash", "rain"],
   rainbow: ["splash", "fan", "splash", "dash", "ring"],
+  waltz: ["waltz", "spotlight"],
 };
 
 /** 보스의 공격 순서. 끝없는 밤에서는 스테이지가 다른 보스의 패턴(extra)을 섞는다 */
@@ -120,6 +121,7 @@ function busy(g: Game, e: Enemy): boolean {
  * - summoner (대장 젤리): summonEvery초마다 자기 색 summonCount마리. 공격: 내려찍기
  * - chameleon: shiftEvery초마다 몸 색(약점)이 바뀐다. 공격: 혀 (직선)
  * - armored (돌갑옷): 앞쪽 팝 피해 절반 (hitSpecials). 공격: 돌진 (바위·울타리에 박으면 그로기)
+ * - waltz (보름달 방울): 왈츠(틈 하나 있는 원 고리) → 달빛 줄. 연쇄 팝에 약하다
  * - wool_giant (양털 거인): 내려찍기 → 털뭉치 부채꼴 → 돌진. 내려찍은 자리에 약점 색 졸개 3마리 (약점 팝 재료)
  * - rainbow (무지개 양치기): 약점 색이 바뀐다. 물감 웅덩이 → 부채꼴 → 웅덩이 → 돌진.
  *   체력 2/3, 1/3에서 보호막: 쿠션 shieldNeed개를 모아야 깨진다 (공이 거친 쿠션 수만큼 깎인다) → 그로기
@@ -148,6 +150,15 @@ export function tickBosses(g: Game): void {
       b.shieldT -= DT;
       // 못 깨면 저절로 풀린다 (그로기 없이)
       if (b.shieldT <= 0) b.shield = 0;
+    }
+    // 월식: 체력 선(2/3, 1/3)에 닿으면 eclipseTime 동안 피해를 받지 않는다. 공격은 계속한다
+    if ((b.eclipse ?? 0) > 0) b.eclipse = Math.max(0, b.eclipse! - DT);
+    const line = ECLIPSE_AT[b.eclipses ?? 0];
+    if (p.eclipseTime && line !== undefined && e.hp <= e.maxHp * line + 1e-6) {
+      b.eclipses = (b.eclipses ?? 0) + 1;
+      b.eclipse = p.eclipseTime;
+      b.groggy = 0;
+      g.events.push({ type: "eclipse", id: e.id });
     }
     if (b.groggy > 0) {
       b.groggy -= DT;
@@ -245,6 +256,30 @@ function startAttack(g: Game, e: Enemy, act: string): void {
       hazard(g, e, { kind: "cone", act, x: e.x, y: e.y, ang: open + Math.PI, len: p.ringLen ?? 420, spread: Math.PI - gap, r: two ? (p.ringN2 ?? 22) : (p.ringN ?? 17), t: windup * 1.3 });
       break;
     }
+    case "waltz": {
+      // 왈츠: 플레이어가 선 자리를 둘러싼 원 고리. 한 칸이 비어 있다 (2단계는 가운데에도 하나 더)
+      const n = p.waltzN ?? 8;
+      const ring = p.waltzRing ?? 150;
+      const gap = g.rng.int(0, n - 1);
+      for (let i = 0; i < n; i++) {
+        if (i === gap) continue;
+        const a = (i / n) * Math.PI * 2;
+        hazard(g, e, { kind: "circle", act, x: pl.x + Math.cos(a) * ring, y: pl.y + Math.sin(a) * ring, r: p.waltzR ?? 58, t: windup });
+      }
+      if (two) hazard(g, e, { kind: "circle", act, x: pl.x, y: pl.y, r: p.waltzR ?? 58, t: windup * 1.6 });
+      break;
+    }
+    case "spotlight": {
+      // 달빛 줄: 플레이어 자리에서 엇갈리는 긴 줄 (2단계는 셋). 줄 사이로 비켜선다
+      const n = two ? 3 : 2;
+      const len = p.beamLen ?? 900;
+      const base = g.rng.range(0, Math.PI);
+      for (let i = 0; i < n; i++) {
+        const a = base + (i / n) * Math.PI;
+        hazard(g, e, { kind: "line", act, x: pl.x - (Math.cos(a) * len) / 2, y: pl.y - (Math.sin(a) * len) / 2, ang: a, len, r: p.beamR ?? 30, t: windup });
+      }
+      break;
+    }
     case "tongue":
       hazard(g, e, { kind: "line", act, x: e.x, y: e.y, ang, len: p.tongueLen ?? 340, r: p.tongueW ?? 20, t: windup * 0.85 });
       break;
@@ -314,6 +349,8 @@ export function tickHazards(g: Game): void {
           b.stunT = 0.8;
         }
         break;
+      case "waltz":
+      case "spotlight":
       case "slam":
       case "splash":
       case "tongue":
@@ -395,11 +432,19 @@ function dashStep(g: Game, e: Enemy): void {
   }
 }
 
+/** 월식이 남아 있는 보스는 다음 월식 선 아래로 한 번에 깎이지 않는다 (큰 연쇄 한 방에 건너뛰지 않게) */
+export function eclipseCap(e: Enemy, dmg: number): number {
+  const at = e.boss ? ECLIPSE_AT[e.boss.eclipses ?? 0] : undefined;
+  if (!e.boss?.params.eclipseTime || at === undefined) return dmg;
+  return Math.max(0, Math.min(dmg, e.hp - e.maxHp * at));
+}
+const ECLIPSE_AT = [0.66, 0.33];
+
 /** 그로기·보호막을 반영한 피해 배율 (보호막이면 0) */
 export function specialDamageMul(e: Enemy): number {
   const b = e.boss;
   if (!b) return 1;
-  if (b.shield > 0) return 0;
+  if (b.shield > 0 || (b.eclipse ?? 0) > 0) return 0;
   return b.groggy > 0 ? RULES.boss.groggyMul : 1;
 }
 
@@ -426,7 +471,7 @@ export function weakBallHit(g: Game, e: Enemy, color: MatchColor, cushions: numb
   const groggy = b.groggy > 0;
   if (!groggy && (b.weak === null || color !== b.weak)) return false;
   const frac = b.params.weakFrac ?? 0.05;
-  const dmg = e.maxHp * frac * (1 + Math.min(3, cushions) * RULES.boss.weakCushionBonus) * (groggy ? RULES.boss.groggyMul : 1);
+  const dmg = (b.eclipse ?? 0) > 0 ? 0 : eclipseCap(e, e.maxHp * frac * (1 + Math.min(3, cushions) * RULES.boss.weakCushionBonus) * (groggy ? RULES.boss.groggyMul : 1));
   e.hp -= dmg;
   g.stats.specialDamage += dmg;
   if (e.rank === "boss") {

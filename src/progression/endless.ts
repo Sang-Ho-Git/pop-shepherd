@@ -80,7 +80,8 @@ export function endlessStage(n: number, seed: number): StageDef {
         { at: 8, kind: eliteKinds[e0]! },
         { at: 32, kind: eliteKinds[(e0 + 1) % 3]! },
       ];
-  const kindOfBoss = (n / ENDLESS.bossEvery) % 2 === 0 ? "wool_giant" : "rainbow_shepherd";
+  // 보스는 셋이 돌아가며 온다 (20: 거인, 25: 보름달, 30: 대왕 …)
+  const kindOfBoss = ["rainbow_shepherd", "wool_giant", "moon_bubble"][(n / ENDLESS.bossEvery) % 3]!;
   return {
     id,
     name: `끝없는 밤 · ${picked.map((x) => GIMMICK_NAME[x]).join("와 ")}`,
@@ -97,7 +98,7 @@ export function endlessStage(n: number, seed: number): StageDef {
     mix,
     spawn: phases,
     clear: boss ? "boss" : "survive",
-    boss: boss ? { at: 10, kind: kindOfBoss, ...(k >= ENDLESS.bossEvery ? { extra: kindOfBoss === "wool_giant" ? ["ring", "splash"] : ["rain", "slam"] } : {}) } : undefined,
+    boss: boss ? { at: 10, kind: kindOfBoss, ...(k >= ENDLESS.bossEvery ? { extra: { rainbow_shepherd: ["rain", "slam"], wool_giant: ["ring", "splash"], moon_bubble: ["rain", "ring"] }[kindOfBoss] } : {}) } : undefined,
     elites,
     fog: has("fog") || undefined,
     streams: has("stream") ? [{ y: rng.int(0, 1) === 0 ? 270 : 660, h: 150 }] : undefined,

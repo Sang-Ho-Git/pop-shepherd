@@ -32,6 +32,7 @@ const SCENES = [
   ["boomer", "auto-boomer-x2-s7", 16, 4, 4, "play"],
   ["breeze", "auto-breeze-x2-s12", 16, 4, 4, "play"],
   ["boss5", "auto-shepherd-x2-s5", 20, 4, 5, "boss"],
+  ["boss10", "auto-olly-x2-s10", 24, 4, 5, "boss"],
   ["boss15", "auto-olly-x2-s15", 20, 4, 5, "boss"],
   ["card", "auto-cue-x2-s7", 14, 6, 0.2, "card"],
   // 새 방울: 우산·쌍둥이(14), 물총(12)
@@ -77,5 +78,24 @@ if (wanted("select")) {
   await m.locator(".char").nth(4).focus();
   await m.waitForTimeout(300);
   await m.screenshot({ path: `${out}/select-1.jpg`, type: "jpeg", quality: 92 });
+}
+// 도감(방울 탭)·오늘의 도전: 완주 기록이 있어야 도전 단추가 열린다. 적·캐릭터를 모두 본 세이브로 만든다
+for (const [name, open] of [
+  ["dex", async (m) => { await m.locator("#overlay button", { hasText: /도감|Collection/ }).first().click(); await m.locator('[data-dex-tab="enemies"]').click(); }],
+  ["daily", async (m) => { await m.locator("#overlay button", { hasText: /오늘의 도전|Daily Challenge/ }).first().click(); }],
+]) {
+  if (!wanted(name)) continue;
+  const m = await browser.newPage({ locale, viewport: { width: 1920, height: 1080 } });
+  const full = JSON.parse(save);
+  full.wins = Math.max(1, full.wins ?? 0);
+  full.bestStage = 15;
+  await m.addInitScript((s) => localStorage.setItem("pop-shepherd-save-v1", s), JSON.stringify(full));
+  await m.goto(`file://${page}`);
+  await m.waitForTimeout(1200);
+  await open(m);
+  await m.mouse.move(2, 2);
+  await m.waitForTimeout(900);
+  await m.screenshot({ path: `${out}/${name}-1.jpg`, type: "jpeg", quality: 92 });
+  await m.close();
 }
 await browser.close();
