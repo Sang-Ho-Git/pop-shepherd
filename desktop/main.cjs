@@ -77,7 +77,9 @@ app.whenReady().then(() => {
   win.on("focus", tell("app-focus", true));
   win.on("enter-full-screen", tell("app-fullscreen", true));
   win.on("leave-full-screen", tell("app-fullscreen", false));
-  void win.loadFile(path.join(__dirname, "game.html"));
+  // --dev 또는 POP_DEV: 개발용 단추(스테이지 시험·테스트 설정)를 보인다
+  const dev = process.argv.includes("--dev") || !!process.env.POP_DEV;
+  void win.loadFile(path.join(__dirname, "game.html"), dev ? { query: { dev: "1" } } : undefined);
   if (SMOKE) smoke(win);
 });
 
