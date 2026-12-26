@@ -1,6 +1,6 @@
 import { DT, RULES } from "./rules.ts";
 import { Rng } from "./rng.ts";
-import type { CharacterDef, Color, EnemyDef, Game, Input, StageDef, WeaponInstance } from "./types.ts";
+import type { CharacterDef, Color, EnemyDef, Game, Input, MatchColor, StageDef, WeaponInstance } from "./types.ts";
 import { SpatialHash } from "../world/spatialHash.ts";
 import { collideRocks, integrate, MAX_ENEMY_RADIUS, separate } from "../world/physics.ts";
 import { resolveImpacts } from "../combat/impacts.ts";
@@ -403,6 +403,46 @@ function pickupBombs(g: Game): void {
   g.bombs = keep;
 }
 
+/** '바로 팡' 카드의 효과 (RULES.cards.burst) */
+function useBurst(g: Game): void {
+  const p = g.player;
+  const id = p.burst!;
+  p.burst = undefined;
+  const R = RULES.cards.burst;
+  const near = (radius: number) =>
+    g.enemies
+      .filter((e) => !e.dead && e.rank === "normal" && e.color !== "rainbow" && Math.hypot(e.x - p.x, e.y - p.y) <= radius)
+      .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y) || a.id - b.id);
+  /** 둘레에 많은 색부터 (회색 빼고). 없으면 빨강 */
+  const common = (): MatchColor[] => {
+    const n = new Map<MatchColor, number>();
+    for (const e of near(R.paint.radius * 2)) if (e.color !== "gray") n.set(e.color as MatchColor, (n.get(e.color as MatchColor) ?? 0) + 1);
+    const out = [...n].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
+    return out.length > 0 ? out : ["red"];
+  };
+  let radius = R.paint.radius as number;
+  if (id === "paint") {
+    const color = g.ball?.current ?? common()[0]!;
+    for (const e of near(R.paint.radius).slice(0, R.paint.count)) e.color = color;
+  } else if (id === "bombs") {
+    radius = R.bombs.dist;
+    const colors = common();
+    for (let i = 0; i < R.bombs.count; i++) {
+      const a = (i / R.bombs.count) * Math.PI * 2 - Math.PI / 2;
+      const x = Math.min(g.arena.w - 30, Math.max(30, p.x + Math.cos(a) * R.bombs.dist));
+      const y = Math.min(g.arena.h - 30, Math.max(30, p.y + Math.sin(a) * R.bombs.dist));
+      const color = colors[i % colors.length]!;
+      g.stats.bombDrops++;
+      g.bombs.push({ x, y, color });
+      g.events.push({ type: "bomb-drop", color, x, y });
+    }
+  } else {
+    radius = R.push.radius;
+    shockwave(g, p.x, p.y, R.push.radius, RULES.whistle.knock * p.stats.knock_power * R.push.knockMul, { by: "whistle", chainDepth: 0, chainT: 0 });
+  }
+  g.events.push({ type: "burst", id, x: p.x, y: p.y, radius });
+}
+
 /** 우유병: 가까이 가면 최대 체력의 일부를 회복. 오래 두면 사라진다. */
 function pickupMilks(g: Game): void {
   const p = g.player;
@@ -584,6 +624,7 @@ export function step(g: Game, input: Input): void {
   fireWeapons(g);
   tickEffects(g);
   if (input.whistle) useWhistle(g);
+  if (g.player.burst) useBurst(g);
   resolveImpacts(g);
   separate(g, []);
   // 큰 무리(100마리 이상)는 한 번으로 겹침이 다 풀리지 않는다 (야간 점검: 160마리에서 깊은 겹침). 한 번 더 돈다.

@@ -258,6 +258,7 @@ function weaponName(id: string): string {
 /** 카드에 붙는 아이콘 */
 function cardIcon(c: Card): HTMLElement | null {
   if (c.kind === "surge" || c.kind === "boon" || c.kind === "heal" || c.kind === "gold" || c.kind === "vigor") return icon(c.kind);
+  if (c.kind === "burst") return icon({ paint: "paint_gun", bombs: "boon", push: "shockwave" }[c.id]);
   return icon(c.id, c.kind === "evolve");
 }
 /** 카드 윗줄: 아이콘 + 종류 글 */
@@ -347,6 +348,15 @@ function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string 
       const inc = Math.round(RULES.cards.surge[c.stat] * 100);
       const names = { knock_power: ["더 세게", "미는 힘"], area: ["더 넓게", "무기 범위"], chain_radius: ["더 멀리 번지게", "연쇄 범위"], move_speed: ["더 빠르게", "이동 속도"] } as const;
       return { title: names[c.stat][0], body: `${names[c.stat][1]} +${inc}% (지금까지 ${n}번, ${surgeMax(g)}번까지)`, tag: "한계 돌파" };
+    }
+    case "burst": {
+      const R = RULES.cards.burst;
+      const T = {
+        paint: ["물감 벼락", `가까운 방울 ${R.paint.count}마리가 지금 공 색이 된다`],
+        bombs: ["폭탄 선물", `둘레에 색 폭탄 ${R.bombs.count}개가 떨어진다`],
+        push: ["큰 입바람", "둘레의 방울을 크게 밀어낸다"],
+      } as const;
+      return { title: T[c.id][0], body: T[c.id][1], tag: "바로 팡" };
     }
     case "boon": {
       const B: Record<string, [string, string]> = {
@@ -1733,7 +1743,7 @@ function renderChoice(): void {
     ch.cards.map((c, i) => {
       const info = cardInfo(g!, c);
       // 반짝 카드는 금색 테, 한계 돌파는 하늘색 테로 구별한다 (보통 카드와 똑같이 보였다)
-      const b = button("", () => pick(i), c.kind === "boon" ? "card card-boon" : c.kind === "surge" ? "card card-surge" : "card");
+      const b = button("", () => pick(i), c.kind === "boon" || c.kind === "burst" ? "card card-boon" : c.kind === "surge" ? "card card-surge" : "card");
       b.dataset.key = String(i + 1);
       b.append(cardHead(cardIcon(c), `${i + 1} · ${info.tag}`), el("strong", "", info.title), el("span", "", info.body));
       duoMark(g!, c, b);
@@ -2577,6 +2587,13 @@ function handleEvents(game: Game): void {
         else if (e.what === "altar-taken") sfx.warn();
         break;
       }
+      case "burst":
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.55, color: "#ffcf5a", radius: e.radius });
+        fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.25, color: "#fff6b0", radius: e.radius * 0.5 });
+        if (e.id === "push") sfx.whistle();
+        else if (e.id === "bombs") sfx.chest();
+        else sfx.bomb();
+        break;
       case "guard-break":
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.5, color: "#fff8e7", radius: RULES.traits.guardRadius });
         fx.push({ kind: "text", x: e.x, y: e.y - 30, t: 0, life: 1, color: "#fff8e7", text: "우산 접힘!" });

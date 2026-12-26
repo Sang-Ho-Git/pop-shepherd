@@ -104,6 +104,7 @@ export function drawCards(g: Game): Card[] {
       const hasBoon = out.some((c) => c.kind === "boon");
       if (!hasSurge && free.length > 0) out.push({ kind: "surge", stat: g.rng.pick(free) });
       else if (!hasBoon && boons.length > 0) out.push({ kind: "boon", id: g.rng.pick(boons) });
+      else if (g.phase === "play" && g.player.hp >= g.player.maxHp * RULES.cards.burst.minHp && !out.some((c) => c.kind === "burst")) out.push({ kind: "burst", id: g.rng.pick(["paint", "bombs", "push"] as const) });
       else out.push(out.some((c) => c.kind === "heal") ? { kind: "gold" } : { kind: "heal" });
       continue;
     }
@@ -153,6 +154,9 @@ export function applyCard(g: Game, c: Card): void {
       break;
     case "gold":
       g.player.gold += SHOP.fillerGold;
+      break;
+    case "burst":
+      g.player.burst = c.id;
       break;
     case "surge":
       g.player.surge[c.stat] = (g.player.surge[c.stat] ?? 0) + 1;
@@ -227,6 +231,8 @@ export function botCardScore(c: Card, g: Game): number {
         return 20;
       case "surge":
         return 30;
+      case "burst":
+        return 40;
       case "boon": {
         // 스테이지가 많이 남았을수록 값어치가 크다 (절반 넘게 남았으면 한계 돌파보다 먼저)
         const left = g.stage ? Math.max(0, 1 - g.time / g.stage.duration) : 0.5;
@@ -239,6 +245,7 @@ export function cardLabel(c: Card): string {
   if (c.kind === "heal" || c.kind === "gold" || c.kind === "vigor") return c.kind;
   if (c.kind === "surge") return `surge:${c.stat}`;
   if (c.kind === "boon") return `boon:${c.id}`;
+  if (c.kind === "burst") return `burst:${c.id}`;
   return c.kind === "weaponUp" && c.branch ? `${c.kind}:${c.id}:${c.branch}` : `${c.kind}:${c.id}`;
 }
 
@@ -268,7 +275,7 @@ export function validateFrontChoice(g: Game): void {
     if (!ch) return;
     const pool = candidates(g);
     const valid = (c: Card): boolean => {
-      if (c.kind === "heal" || c.kind === "gold" || c.kind === "vigor" || c.kind === "surge" || c.kind === "boon") return true;
+      if (c.kind === "heal" || c.kind === "gold" || c.kind === "vigor" || c.kind === "surge" || c.kind === "boon" || c.kind === "burst") return true;
       if (c.kind === "evolve") return true;
       return pool[c.kind].some((x) => "id" in x && x.id === c.id);
     };
