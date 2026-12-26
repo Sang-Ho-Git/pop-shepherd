@@ -22,6 +22,9 @@ export function recomputeStats(g: Game): void {
   for (const [k, n] of Object.entries(p.surge ?? {}) as [SurgeStat, number][]) s[k] += RULES.cards.surge[k] * n;
   for (const [k, v] of Object.entries(p.stageBuff ?? {}) as [keyof CharacterStats, number][]) s[k] += v;
   for (const c of activeCombos(g.weapons.map((w) => w.def.id))) for (const [k, v] of Object.entries(c.bonus) as [keyof CharacterStats, number][]) s[k] += v;
+  if (g.hpMul) s.max_hp = Math.round(s.max_hp * g.hpMul);
+  if (g.noRegen) s.regen = 0;
+  if (g.bare) s.armor = 0;
   s.cooldown = Math.min(COOLDOWN_CAP, s.cooldown);
   const gained = s.max_hp - p.maxHp;
   p.stats = s;

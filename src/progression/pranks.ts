@@ -13,10 +13,10 @@ export const PRANK_IDS = Object.keys(RULES.pranks.list) as PrankId[];
 export const PRANK_TEXT: Record<PrankId, { name: string; desc: string }> = {
   swift: { name: "날쌘 방울", desc: "방울이 빨라진다" },
   prickly: { name: "따끔따끔", desc: "방울에 닿으면 훨씬 아프다" },
-  echo: { name: "작은 메아리", desc: "터질 때의 충격파가 작아진다" },
-  dry: { name: "우유 없는 밤", desc: "방울에서 우유가 나오지 않는다" },
-  pockets: { name: "작은 주머니", desc: "무기를 셋까지만 든다" },
-  bigshot: { name: "배부른 대장", desc: "엘리트와 보스의 체력이 는다" },
+  bare: { name: "맨몸의 밤", desc: "방어가 없고, 맞은 뒤 바로 또 맞는다" },
+  dry: { name: "우유 없는 밤", desc: "우유도 회복도 없고 체력이 준다" },
+  pockets: { name: "작은 주머니", desc: "들 수 있는 무기가 줄어든다" },
+  bigshot: { name: "배부른 대장", desc: "엘리트와 보스가 질기고 훨씬 아프게 때린다" },
 };
 
 export const isPranksUnlocked = (save: SaveData): boolean => save.wins > 0;
@@ -32,23 +32,42 @@ export function prankCoinMul(list: readonly PrankId[]): number {
   return 1 + Math.min(RULES.pranks.maxBonus, Math.round(sum * 100) / 100);
 }
 
-export function prankStage(st: StageDef, list: readonly PrankId[]): StageDef {
+/** 켠 수에 맞춘 세기: 1이 아닌 배율은 1에 가깝게, 무기 칸은 덜 줄게 */
+export function prankPower(count: number): number {
+  const s = RULES.pranks.stack;
+  return s[Math.min(s.length, Math.max(1, count)) - 1]!;
+}
+const eased = (value: number, power: number): number => 1 + (value - 1) * power;
+
+/** scale: 세기를 통째로 덜어 낸다 (오늘의 도전은 RULES.pranks.dailyPower) */
+export function prankStage(st: StageDef, list: readonly PrankId[], scale = 1): StageDef {
   if (list.length === 0) return st;
   const P = RULES.pranks.list;
-  const speed = list.includes("swift") ? P.swift.speedMul : 1;
+  const k = prankPower(list.length) * scale;
+  const speed = list.includes("swift") ? eased(P.swift.speedMul, k) : 1;
   return {
     ...st,
     spawn: st.spawn.map((p) => ({ ...p, speedMul: (p.speedMul ?? 1) * speed })),
-    eliteHpMul: list.includes("bigshot") ? (st.eliteHpMul ?? 1) * P.bigshot.hpMul : st.eliteHpMul,
-    bossHpMul: list.includes("bigshot") ? P.bigshot.hpMul : st.bossHpMul,
+    eliteHpMul: list.includes("bigshot") ? (st.eliteHpMul ?? 1) * eased(P.bigshot.hpMul, k) : st.eliteHpMul,
+    bossHpMul: list.includes("bigshot") ? eased(P.bigshot.hpMul, k) : st.bossHpMul,
     // 닿는 피해 배율은 보스 공격에도 걸린다 (하드와 같은 손잡이, 그 위에 곱한다)
-    contactMul: (st.contactMul ?? 1) * (list.includes("prickly") ? P.prickly.contactMul : 1),
+    contactMul: (st.contactMul ?? 1) * (list.includes("prickly") ? eased(P.prickly.contactMul, k) : 1),
   };
 }
 
 /** 게임에 거는 규칙 (스테이지 배율 밖의 것) */
-export function prankGame(g: Game, list: readonly PrankId[]): void {
-  if (list.includes("dry")) g.noMilk = true;
-  if (list.includes("echo")) g.shockMul = RULES.pranks.list.echo.shockMul;
-  if (list.includes("pockets")) g.weaponSlots = RULES.pranks.list.pockets.slots;
+export function prankGame(g: Game, list: readonly PrankId[], scale = 1): void {
+  const k = prankPower(list.length) * scale;
+  if (list.includes("dry")) {
+    g.noMilk = true;
+    g.hpMul = eased(RULES.pranks.list.dry.hpMul, k);
+    g.noRegen = true;
+  }
+  if (list.includes("bare")) {
+    g.bare = true;
+    g.iframeMul = eased(RULES.pranks.list.bare.iframeMul, k);
+  }
+  if (list.includes("bigshot")) g.specialMul = eased(RULES.pranks.list.bigshot.damageMul, k);
+  // 칸 수는 정수: 혼자면 slots, 겹칠수록 원래(4칸)에 가깝게
+  if (list.includes("pockets")) g.weaponSlots = Math.round(RULES.cards.weaponSlots - (RULES.cards.weaponSlots - RULES.pranks.list.pockets.slots) * k);
 }

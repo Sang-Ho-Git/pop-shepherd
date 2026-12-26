@@ -115,6 +115,8 @@ export interface CampaignOptions {
   hard?: boolean;
   /** 오늘의 장난 */
   pranks?: PrankId[];
+  /** 장난 세기를 덜어 낸다 (오늘의 도전) */
+  prankScale?: number;
   /** 이미 적용한 영구 강화 (오늘의 도전의 표준 상태). meta 대신 쓴다 */
   applied?: { character: CharacterDef; specials: MetaSpecials };
   /** 영구 강화 (기본: 없음) */
@@ -148,7 +150,7 @@ export function startStage(
   /** 색 공 규칙 (실험) */
   ballMode = false,
   /** 잠긴 무기(해금 전), 하드 모드 */
-  extra: { lockedWeapons?: string[]; hard?: boolean; /** false면 방울 나라 소식을 끈다 */ news?: boolean; /** 도전 카드 배율 */ dare?: { hpMul?: number; contactMul?: number }; endless?: { seed: number }; /** 오늘의 장난 */ pranks?: PrankId[] } = {},
+  extra: { lockedWeapons?: string[]; hard?: boolean; /** false면 방울 나라 소식을 끈다 */ news?: boolean; /** 도전 카드 배율 */ dare?: { hpMul?: number; contactMul?: number }; endless?: { seed: number }; /** 오늘의 장난 */ pranks?: PrankId[]; /** 장난 세기를 덜어 낸다 (오늘의 도전) */ prankScale?: number } = {},
 ): Game {
   const startLv = meta?.specials.startWeaponLevel ?? 1;
   const n = Number(/\d+$/.exec(stageId)?.[0] ?? 0);
@@ -157,7 +159,7 @@ export function startStage(
   const base = extra.hard && !extra.endless ? hardStage(def, index) : def;
   const dared = extra.dare ? { ...base, enemyHpMul: base.enemyHpMul * (extra.dare.hpMul ?? 1), contactMul: (base.contactMul ?? 1) * (extra.dare.contactMul ?? 1) } : base;
   const pranks = extra.endless ? [] : (extra.pranks ?? []);
-  const st0 = prankStage(dared, pranks);
+  const st0 = prankStage(dared, pranks, extra.prankScale);
   const g = createGame({
     seed,
     character: meta?.character ?? character(characterId),
@@ -169,7 +171,7 @@ export function startStage(
     manualChoices: manual,
     ballMode,
   });
-  prankGame(g, pranks);
+  prankGame(g, pranks, extra.prankScale);
   if (carry) {
     g.player.level = carry.level;
     g.player.passives = { ...carry.passives };
@@ -182,7 +184,13 @@ export function startStage(
     g.player.purchases = carry.purchases;
     g.player.revives = carry.revives;
   } else {
-    g.player.revives = meta?.specials.revives ?? 0;
+    // 첫 스테이지: 장난이 최대 체력을 바꾸면 여기서 다시 계산한다
+    if (g.hpMul || g.bare || g.noRegen) {
+      recomputeStats(g);
+      g.player.hp = g.player.maxHp;
+    }
+    // 맨몸의 밤은 부활도 없다. 덜어 낸 장난(오늘의 도전)은 덤으로 받은 부활을 살려 둔다
+    g.player.revives = g.bare && (extra.prankScale ?? 1) === 1 ? 0 : (meta?.specials.revives ?? 0);
     g.player.gold = meta?.specials.startGold ?? 0;
   }
   // 방울 나라 소식: 시드로 정한다 (같은 시드면 같은 소식). 첫 스테이지와 보스 스테이지에는 없다.
@@ -228,7 +236,7 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
   const meta = opts.applied ?? (opts.meta ? applyMeta(character(characterId), opts.meta) : null);
   const list = opts.endless ? Array.from({ length: opts.maxStage ?? 60 }, (_, i) => `stage${String(i + 1).padStart(2, "0")}`) : stages;
   for (const [i, id] of list.entries()) {
-    const g = startStage(seed * 100 + i, characterId, id, carry, meta, false, opts.ballMode ?? false, { lockedWeapons: opts.lockedWeapons, hard: opts.hard, endless: opts.endless ? { seed } : undefined, pranks: opts.pranks });
+    const g = startStage(seed * 100 + i, characterId, id, carry, meta, false, opts.ballMode ?? false, { lockedWeapons: opts.lockedWeapons, hard: opts.hard, endless: opts.endless ? { seed } : undefined, pranks: opts.pranks, prankScale: opts.prankScale });
     const goldStart = g.player.gold;
     const revivesStart = g.player.revives;
     const hpStart = g.player.hp / g.player.maxHp;
