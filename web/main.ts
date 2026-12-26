@@ -390,6 +390,12 @@ function duoMark(g: Game, c: Card, b: HTMLElement): void {
   }
 }
 
+/** 첫 판에는 패시브 설명에서 진화 짝을 뺀다: 진화가 무엇인지 아직 본 적이 없다 (정비 화면의 상자에서 처음 만난다) */
+function plainNote(note: string): string {
+  if (save.runs > 0) return note;
+  return currentLang() === "en" ? translate(note).replace(/ \(evolves [^)]*\)/, "") : note.replace(/ \(진화: [^)]*\)/, "");
+}
+
 function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string } {
   switch (c.kind) {
     case "weaponUp": {
@@ -409,11 +415,11 @@ function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string 
     }
     case "passiveUp": {
       const def = PASSIVES[c.id]!;
-      return { title: `${def.name} Lv${g.player.passives[c.id]} → Lv${(g.player.passives[c.id] ?? 0) + 1}`, body: def.note, tag: "패시브 강화" };
+      return { title: `${def.name} Lv${g.player.passives[c.id]} → Lv${(g.player.passives[c.id] ?? 0) + 1}`, body: plainNote(def.note), tag: "패시브 강화" };
     }
     case "newPassive": {
       const def = PASSIVES[c.id]!;
-      return { title: def.name, body: def.note, tag: "새 패시브" };
+      return { title: def.name, body: plainNote(def.note), tag: "새 패시브" };
     }
     case "heal":
       return { title: "소다 한 모금", body: `체력 ${Math.round(RULES.cards.fillerHealFrac * 100)}% 회복`, tag: "채움" };
@@ -570,7 +576,8 @@ const REDUCED_MOTION = typeof matchMedia === "function" ? matchMedia("(prefers-r
 /** 안내를 띄우는 순간 게임패드가 꽂혀 있으면 패드 조작으로, 아니면 (바꾼) 키로 설명한다 */
 const byPad = (pad: string, other: () => string): (() => string) => () => (readPad() ? pad : other());
 const HINTS_BALL: [number, () => string][] = [
-  [1, byPad("왼쪽 스틱으로 움직인다. 오른쪽 스틱으로 겨눠 RT나 A로 색 공을 던진다 (무기는 저절로 나간다)", () =>
+  // 시작 배너(3초)가 걷힌 뒤에: 둘이 함께 뜨면 어느 쪽도 안 읽힌다
+  [3, byPad("왼쪽 스틱으로 움직인다. 오른쪽 스틱으로 겨눠 RT나 A로 색 공을 던진다 (무기는 저절로 나간다)", () =>
     COARSE ? "화면을 누르고 끌면 움직인다. 톡 치면 그곳으로 색 공을 던진다 (무기는 저절로 나간다)" : `${[binds.up, binds.left, binds.down, binds.right].map(keyLabel).join("")}나 방향키로 움직인다. 마우스로 겨눠 클릭하면 색 공을 던진다 (무기는 저절로 나간다)`)],
   [9, () => "같은 색 무리에 맞혀 공까지 3마리가 되면 터진다. 바닥이 빛나는 무리가 지금 공으로 터뜨릴 수 있는 곳"],
   [16, () => "같은 색이 하나뿐이면 공이 그 옆에 붙는다. 다음 공으로 터뜨리면 된다"],
@@ -1328,6 +1335,8 @@ function renderTitle(): void {
     b.disabled = true;
     return b;
   };
+  // 첫 판 전에는 시작과 설정만: 잠긴 단추 셋과 여는 조건, 빈 도감·강화는 한 판 뒤부터 보인다
+  const fresh = save.runs === 0;
   const note = hardOpen && hardMode
     ? `HARD MODE · 방울 체력 ×${RULES.hard.enemyHpMul}, 받는 피해 ×${RULES.hard.contactMul}, 방울 속도 ×${RULES.hard.speedMul}, 코인 ×${RULES.hard.coinMul}`
     : !endlessOpen
@@ -1344,7 +1353,7 @@ function renderTitle(): void {
       el("p", "lede", "같은 색 방울 셋이 모이면 팡! 날리고, 모으고, 연쇄로 방울 나라의 밤을 버텨라."),
       ...goalLine(),
       row([button("시작", () => renderSelect(), "btn start")]),
-      row([
+      ...(fresh ? [] : [row([
         endlessOpen ? button("끝없는 밤", () => renderSelect(true), "btn ghost night") : locked("끝없는 밤"),
         hardOpen
           ? button(`하드 모드: ${hardMode ? "켜짐" : "꺼짐"}`, () => {
@@ -1354,14 +1363,14 @@ function renderTitle(): void {
           : locked("하드 모드"),
         isDailyUnlocked(save) ? button("오늘의 도전", () => renderDaily(), "btn ghost daily") : locked("오늘의 도전"),
         ...(isDailyUnlocked(save) ? [button("주간 도전", () => renderDaily(true), "btn ghost weekly")] : []),
-      ], "row title-modes"),
-      ...(note ? [el("p", "small", note)] : []),
+      ], "row title-modes")]),
+      ...(note && !fresh ? [el("p", "small", note)] : []),
       row([
-        button("영구 강화", () => renderMeta(), "btn ghost toggle"),
+        ...(fresh ? [] : [button("영구 강화", () => renderMeta(), "btn ghost toggle")]),
         // 꾸미기: 한 판이라도 한 뒤에 (첫 화면은 단순하게)
         // 처음 몇 판에는 잠긴 단추가 늘 뿐이라, 강화를 절반쯤 찍은 뒤부터 보인다
         ...(decorOpen(save) || upgradeCount(save) >= DECOR_UNLOCK / 2 ? [button("꾸미기", () => renderDecor(), "btn ghost toggle deco")] : []),
-        button(`도감 ${percent(save)}%${dexHasNews(save) ? " · 새 항목" : ""}`, openDex, dexHasNews(save) ? "btn ghost toggle has-news" : "btn ghost toggle"),
+        ...(fresh ? [] : [button(`도감 ${percent(save)}%${dexHasNews(save) ? " · 새 항목" : ""}`, openDex, dexHasNews(save) ? "btn ghost toggle has-news" : "btn ghost toggle")]),
         button("설정", () => renderSettings(() => renderTitle()), "btn ghost toggle"),
         ...(desktop ? [button("종료", () => desktop.quit(), "btn ghost toggle")] : []),
       ]),
@@ -1544,6 +1553,8 @@ function renderSelect(endless = false): void {
   selectEndless = endless;
   // 카드에는 이름·한 줄 성격·시작 무기만. 자세한 것은 초점(마우스)이 간 캐릭터 하나만 아래에 펼친다
   const detail = el("div", "char-detail");
+  // 고를 캐릭터가 하나뿐이면 견줄 것이 없으니 수치와 무기 목록은 뺀다
+  const firstPick = rookieSelect() && CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id)).length === 1;
   const showDetail = (id: string): void => {
     const ch = CHARACTERS[id]!;
     const s = ch.stats;
@@ -1554,16 +1565,16 @@ function renderSelect(endless = false): void {
     detail.replaceChildren(
       el("p", "", `${CHAR_NAME[id] ?? id} · ${CHAR_BLURB[id] ?? ""}`),
       // 얻을 수 있는 무기 풀: 슬롯 4칸에 이 6종 중에서 고른다
-      ...(ch.weaponPool ? [el("p", "pool", `무기 풀 · ${ch.weaponPool.filter((w) => w !== ch.startWeapon).map((w) => `${isWeaponUnlocked(save, w) ? "" : "🔒"}${weaponName(w)}`).join(" · ")}`)] : []),
-      el("p", "stats", [`체력 ${s.max_hp} · 방어 ${s.armor} · 속도 ${Math.round(s.move_speed * 100)}%`, ...(extra ? [extra] : [])].join(" · ")),
+      ...(ch.weaponPool && !firstPick ? [el("p", "pool", `무기 풀 · ${ch.weaponPool.filter((w) => w !== ch.startWeapon).map((w) => `${isWeaponUnlocked(save, w) ? "" : "🔒"}${weaponName(w)}`).join(" · ")}`)] : []),
+      ...(firstPick ? [] : [el("p", "stats", [`체력 ${s.max_hp} · 방어 ${s.armor} · 속도 ${Math.round(s.move_speed * 100)}%`, ...(extra ? [extra] : [])].join(" · "))]),
       ...(record ? [el("p", "rec", record)] : []),
       ...(endless ? [el("p", "rec", `끝없는 밤 최고 ${rec?.endlessBest ?? 0}스테이지`)] : []),
       // 첫 판 전에는 별 목표를 접어 둔다 (처음 보는 화면에 글이 너무 많다)
       ...(rookieSelect() ? [] : [starLines(id)]),
     );
   };
-  const cards = row(
-    CHAR_ORDER.filter((id) => CHARACTERS[id]).map((id) => {
+  const all = CHAR_ORDER.filter((id) => CHARACTERS[id]);
+  const makeCard = (id: string): HTMLElement => {
       const ch = CHARACTERS[id]!;
       const open = isCharacterUnlocked(save, id);
       const stars = open ? starCount(save, id) : 0;
@@ -1599,9 +1610,14 @@ function renderSelect(endless = false): void {
       const slot = el("div", "char-slot");
       slot.append(b, skinButton(id));
       return slot;
-    }),
-    "chars",
-  );
+  };
+  // 처음 세 판: 고를 수 있는 캐릭터를 크게 앞에, 잠긴 캐릭터는 그림자와 이름만 작게 (조건은 가장 가까운 하나만 아래 한 줄로)
+  const cards = rookieSelect()
+    ? [
+        row(all.filter((id) => isCharacterUnlocked(save, id)).map(makeCard), "chars"),
+        row(all.filter((id) => !isCharacterUnlocked(save, id)).map(makeCard), "chars hush"),
+      ]
+    : [row(all.map(makeCard), "chars")];
   const locked = CHAR_ORDER.filter((id) => CHARACTERS[id] && !isCharacterUnlocked(save, id)).length;
   // 잠긴 무기와 열리는 조건 (진행이 많은 조건부터)
   const lockedW = lockedWeapons(save).map((id) => {
@@ -1612,15 +1628,16 @@ function renderSelect(endless = false): void {
   show([
     el("p", "eyebrow", endless ? "캐릭터 · 끝없는 밤" : hardMode && isHardUnlocked(save) ? "캐릭터 · HARD MODE" : "캐릭터"),
     el("h2", "", "누구로 터뜨릴까"),
-    ...goalLine(),
+    ...(rookieSelect() ? [] : goalLine()),
     ...(endless ? [el("p", "small", `스테이지가 짧게 지나가고 15스테이지 뒤에도 밤이 이어진다. ${ENDLESS.bossEvery}스테이지마다 대장이 더 세져 돌아온다. 쓰러질 때까지의 스테이지가 기록이다.`)] : []),
     ...(!endless && isPranksUnlocked(save) ? [prankPicker()] : []),
-    cards,
+    ...cards,
     detail,
     ...(lockedW.length > 0 && !rookieSelect() ? [row(lockedW)] : []),
-    ...(locked > 0 ? [el("p", "small lock-note", !devTools ? "잠긴 캐릭터는 판 기록으로 열린다." : "잠긴 캐릭터는 판 기록으로 열린다. 스테이지 시험에서는 모든 캐릭터를 써 볼 수 있다 (기록에 남지 않음).")] : []),
+    ...(rookieSelect() ? nextUnlockLine() : []),
+    ...(locked > 0 && !(rookieSelect() && nextUnlock(save)) ? [el("p", "small lock-note", !devTools ? "잠긴 캐릭터는 판 기록으로 열린다." : "잠긴 캐릭터는 판 기록으로 열린다. 스테이지 시험에서는 모든 캐릭터를 써 볼 수 있다 (기록에 남지 않음).")] : []),
     row([button("뒤로", () => renderTitle(), "btn ghost")]),
-  ], "panel select");
+  ], rookieSelect() ? "panel select rookie" : "panel select");
 }
 
 /** 상점에서 산 품목의 글 (살 때의 이름·설명) */
@@ -1644,6 +1661,7 @@ function renderShop(): void {
         renderShop();
       }, "card");
       b.disabled = it.sold || g!.player.gold < it.price;
+      if (!it.sold && b.disabled) b.classList.add("short"); // 산 것과 달리 글은 읽히고 값만 붉게
       b.dataset.key = String(i + 1); // 숫자 키로 산다
       b.dataset.kind = it.card.kind;
       b.append(cardHead(cardIcon(it.card), info.tag), el("strong", "", info.title), el("span", "", info.body), el("span", "price", it.sold ? "샀음" : `${it.price} 골드`));
@@ -1657,15 +1675,19 @@ function renderShop(): void {
     renderShop();
   }, "btn ghost");
   rr.disabled = st.freeRerolls <= 0 && g.player.gold < SHOP.rerollCost;
+  const next = button(`스테이지 ${run.stageIndex + 2}로`, () => leaveShop());
   show([
     el("p", "eyebrow", `STAGE ${run.stageIndex + 1} CLEAR!`),
     el("h2", "", "정비 상점"),
     el("p", "lede", `골드 ${Math.floor(g.player.gold)} · 체력 ${Math.ceil(g.player.hp)}/${Math.round(g.player.maxHp)}`),
-    el("p", "small", `남은 골드는 판이 끝나면 영구 강화 코인이 된다. 멀리 갈수록 비율이 오른다 (지금 끝나면 코인 +${runCoins(Math.min(run.stageIndex + 1, CAMPAIGN.length), 0, g.player.gold).fromGold})`),
+    // 첫 판에는 코인 셈 대신 골드가 무엇인지부터
+    save.runs === 0 ? el("p", "small", "방울을 터뜨려 모은 골드로 산다. 남은 골드는 다음 정비로 이어진다") : el("p", "small", `남은 골드는 판이 끝나면 영구 강화 코인이 된다. 멀리 갈수록 비율이 오른다 (지금 끝나면 코인 +${runCoins(Math.min(run.stageIndex + 1, CAMPAIGN.length), 0, g.player.gold).fromGold})`),
     items,
     ...dareRow(),
-    row([rr, button(`스테이지 ${run.stageIndex + 2}로`, () => leaveShop())]),
+    row([rr, next]),
   ], "panel shop");
+  // 살 수 있는 것이 없으면 초점을 다음 단추로: 새로고침에 가 있어 모은 골드를 엉겁결에 썼다
+  if (st.items.every((it) => it.sold || g!.player.gold < it.price)) next.focus({ preventScroll: true });
 }
 
 /**
@@ -3632,7 +3654,7 @@ function frame(now: number): void {
     if (hint.t <= 0) hint = null;
   }
   const hintEl = $("hint");
-  hintEl.hidden = !(hint && screen === "play");
+  hintEl.hidden = !(hint && playShown); // 카드·일시정지 창 뒤에 비치지 않게
   hintEl.classList.toggle("award", hint?.text.startsWith("업적 달성") === true);
   if (hint && koText(hintEl) !== hint.text) hintEl.textContent = hint.text;
   if (banner && banner.t <= 0) banner = null;

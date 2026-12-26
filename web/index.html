@@ -169,6 +169,26 @@
   .char-detail .rec { color: var(--sky); }
   .char.locked:disabled { opacity: 1; border-style: dashed; background: rgba(8,8,40,0.5); }
   .char.locked > :not(.cond):not(.cond-progress) { opacity: 0.55; }
+  /* 처음 세 판의 선택 화면: 고를 수 있는 캐릭터는 크게, 잠긴 캐릭터는 그림자와 이름만 */
+  .panel.select.rookie .chars:not(.hush) .char { width: min(100%, 300px); grid-template-columns: 104px minmax(0, 1fr); column-gap: 14px; row-gap: 5px; padding: 14px 16px; }
+  .panel.select.rookie .chars:not(.hush) .char .portrait { width: 104px; grid-row: 1 / span 4; align-self: center; }
+  .panel.select.rookie .chars:not(.hush) .char > :not(.portrait) { grid-column: 2; }
+  .panel.select.rookie .chars:not(.hush) .char strong { font-size: 25px; }
+  .panel.select.rookie .chars:not(.hush) .char span { font-size: 14px; }
+  .panel.select.rookie .chars.hush { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+  .panel.select.rookie .chars.hush .char { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 82px; padding: 7px 4px; border-width: 2px; border-radius: 14px; box-shadow: none; text-align: center; }
+  .panel.select.rookie .chars.hush .char .portrait { width: 48px; max-width: none; aspect-ratio: 1; margin: 0; align-self: center; }
+  .panel.select.rookie .chars.hush .char strong { font-size: 13px; align-self: center; }
+  .panel.select.rookie .chars.hush .char > span { display: none; }
+  .panel.select.rookie { width: min(100%, 700px); padding-block: 18px; }
+  .panel.select.rookie .stars { display: none; }
+  .panel.select.rookie .char-detail { min-height: 26px; margin-top: 4px; text-wrap: balance; word-break: keep-all; }
+  .panel.select.rookie .char-detail p { font-size: 15px; color: #d9d6f7; }
+  @media (max-width: 560px) { .panel.select.rookie .chars.hush .char { width: 70px; } :lang(en) .panel.select.rookie .chars.hush .char strong { font-size: 11px; white-space: nowrap; letter-spacing: -0.02em; } }
+  .panel.select.rookie > .small { align-self: center; text-align: center; }
+  /* 정비 상점: 골드가 모자란 품목은 글이 읽히게 두고 값만 붉게 (산 것은 전처럼 흐리게) */
+  .panel.shop .card.short:disabled { opacity: 0.74; }
+  .panel.shop .card.short .price { color: #ffb3a6 !important; }
   .char .cond { color: var(--gold) !important; }
   .char .cond-progress { font-variant-numeric: tabular-nums; color: var(--cream) !important; }
   .notice { margin: 0; padding: 10px 14px; border: 3px solid var(--sky); border-radius: 14px; color: var(--cream); background: rgba(8,8,40,0.45); font-size: 15px; line-height: 1.5; }
@@ -626,7 +646,7 @@
     position: fixed; left: 50%; transform: translateX(-50%);
     /* HUD 배율을 따라 커지고, 아래 HUD(무기 줄이 두 줄이어도)를 덮지 않는다 */
     bottom: max(calc(96px * var(--ui, 1) + env(safe-area-inset-bottom, 0px)), calc(var(--hud-bottom, 0px) + 10px));
-    width: min(calc(100% - 32px), calc(640px * var(--ui, 1))); margin: 0; padding: 10px 16px; text-align: center; pointer-events: none; box-sizing: border-box; word-break: keep-all;
+    width: min(calc(100% - 32px), calc(640px * var(--ui, 1))); margin: 0; padding: 10px 16px; text-align: center; pointer-events: none; box-sizing: border-box; word-break: keep-all; text-wrap: balance;
     background: rgba(31,29,92,0.92); border: 3px solid var(--plank-edge); border-radius: 18px; font-size: calc(16px * var(--ui, 1)); line-height: 1.5; box-shadow: 0 0 0 3px var(--ink);
   }
   /* 업적 알림: 조작 안내와 달리 금테와 트로피 */
