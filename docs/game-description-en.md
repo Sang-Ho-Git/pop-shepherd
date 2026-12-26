@@ -26,12 +26,12 @@ Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three
 
 **A run**
 - 15 stages. Most ask you to survive; stages 5, 10 and 15 are bosses (Cotton Candy Giant, Full Moon Bubble, Rainbow King).
-- Level up and pick one of three cards. 17 weapons and 11 passives; matching pairs evolve, and some weapon duos add a perk.
+- Level up and pick one of three cards. 19 weapons and 11 passives; matching pairs evolve, and some weapon duos add a perk.
 - Between stages, spend gold at the Pit Stop Shop, or take a dare for a bigger reward.
 - Stages change the floor: soda streams, fog, flower bumpers, blocks, gusts.
 - After your first win, Endless Night opens: how far can you go?
 
-**Ten heroes**
+**Twelve heroes**
 - Puffy (gather): your first friend. A buddy bubble herds one color together.
 - Fizzy (shield): bats bubbles back with a bumper shield.
 - Bouncy (billiards): plans bank shots with Break Shot.
@@ -42,6 +42,8 @@ Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three
 - Zappy (lightning): wires up same-color bubbles that are apart; pop one and they all pop.
 - Sprouty (sprout): plants flowerbeds whose vines catch bubbles, and heals inside them.
 - Twirly (yo-yo): drags a yo-yo along your aim, striking and sweeping with the string.
+- Twinkly (star): sprinkles stardust that turns bubbles rainbow for a moment, so they match any color.
+- Cheeky (prank): swaps bubbles around to complete a group of three.
 
 **Between runs**
 - Spend coins on upgrades; meet goals to unlock heroes and weapons.
