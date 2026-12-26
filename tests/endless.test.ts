@@ -5,7 +5,7 @@ import { spawnScheduled } from "../src/combat/bosses.ts";
 import { goalMet, rebuildGrid, stateHash } from "../src/core/game.ts";
 import { RULES } from "../src/core/rules.ts";
 import { CAMPAIGN, ENEMIES, stage } from "../src/data/index.ts";
-import { ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked } from "../src/progression/endless.ts";
+import { bestGap, newMilestone, ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked } from "../src/progression/endless.ts";
 import { surgeMax } from "../src/progression/levelup.ts";
 import { runCoins } from "../src/progression/meta.ts";
 import { newSave, parseSave, recordRun, serializeSave } from "../src/progression/save.ts";
@@ -136,5 +136,23 @@ describe("깊은 밤", () => {
     expect(goalMet(g)).toBe(false);
     g.stats.bossKilled = 2;
     expect(goalMet(g)).toBe(true);
+  });
+});
+
+describe("끝없는 밤 기록", () => {
+  it("지난 최고와의 차이와 처음 넘은 축하 스테이지", () => {
+    expect([bestGap(0, 5), bestGap(18, 21), bestGap(21, 21), bestGap(21, 19)]).toEqual(["첫 기록", "지난 최고보다 +3", "지난 최고와 같다", "지난 최고 21까지 2 남음"]);
+    expect([newMilestone(18, 19), newMilestone(19, 20), newMilestone(0, 41), newMilestone(30, 35)]).toEqual([null, 20, 40, null]);
+  });
+
+  it("최고를 넘은 판의 무기만 남고, 옛 세이브는 빈 채로 읽힌다", () => {
+    const run = (s: ReturnType<typeof newSave>, reached: number, build: string[]) => recordRun(s, { character: "olly", reached, won: false, coins: 0, endless: true, build });
+    let s = run(newSave(), 18, ["kick:3:"]);
+    s = run(s, 12, ["lasso:1:"]);
+    expect([s.characters.olly!.endlessBest, s.characters.olly!.endlessBuild]).toEqual([18, ["kick:3:"]]);
+    const back = parseSave(serializeSave(s));
+    expect(back.ok && back.save.characters.olly!.endlessBuild).toEqual(["kick:3:"]);
+    const old = parseSave('{"version":2,"characters":{"olly":{"runs":1,"endlessBest":9}}}');
+    expect(old.ok && old.save.characters.olly!.endlessBuild).toBeUndefined();
   });
 });
