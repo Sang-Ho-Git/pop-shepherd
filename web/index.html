@@ -247,7 +247,8 @@
   .stars i.on { background: linear-gradient(160deg, #fff6b0 12%, #ffd43b 48%, #f09a18 90%); }
   .char .stars { font-size: 16px !important; line-height: 18px; justify-self: center; }
   .char.mastered, .dex-card.mastered { border-color: #ffd43b !important; box-shadow: 0 0 0 3px #a86a00, 0 0 14px rgba(255,212,59,0.55); }
-  .char.mastered .portrait { box-shadow: 0 0 0 3px #ffd43b; }
+  /* 초상 테는 남색 그대로: 새 옷의 색 필터가 금테까지 물들였다 (금빛은 카드 테두리가 맡는다) */
+  .char.mastered .portrait { box-shadow: 0 0 0 3px var(--ink); }
   .star-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; font-size: 12px; color: var(--mute); word-break: keep-all; }
   .star-list .done { color: #ffe14d; }
   .dex-card .marks { color: var(--sky); font-size: 12px; }
@@ -280,6 +281,9 @@
   .stat-tile .ui { --u: 32px; grid-row: 1 / span 2; }
   .stat-tile span { font-size: 12.5px; color: var(--mute); }
   .stat-tile strong { font-family: var(--display); font-weight: 400; font-size: 21px; color: var(--cream); font-variant-numeric: tabular-nums; }
+
+  .face-box { display: block; overflow: hidden; }
+  .face-box > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
 
   /* 영구 강화 */
   .panel.meta { gap: 10px; padding-block: 14px 20px; }
@@ -553,7 +557,7 @@
   .result-burst { position: absolute; inset: 0; pointer-events: none; animation: none !important; z-index: -1; }
   .result-burst i { position: absolute; bottom: -40px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, var(--c) 55%); border: 2px solid var(--ink); opacity: 0; animation: resultbubble var(--t) ease-in var(--d) infinite; }
   @keyframes resultbubble { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: .5; } 100% { transform: translateY(-620px); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .result-in > *, .result-in h1, .unlock-card img, .reward-evo.reward-new { animation: none; } .result-burst { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .result-in > *, .result-in h1, .unlock-face, .unlock-pic::before, .reward-evo.reward-new { animation: none; } .result-burst { display: none; } }
   /* 글 줄은 패널 폭 전체라 가운데 기준으로 키우면 왼쪽에 붙인 글자가 밖으로 밀렸다 */
   .coins-done { animation: rewardpop .4s cubic-bezier(.2, 1.6, .4, 1); transform-origin: left center; }
   .reward { align-self: center; box-sizing: border-box; width: min(100%, 640px); max-width: none; text-align: center; font-size: 18px; line-height: 1.5; color: var(--cream); margin: 2px 0; padding: 8px 16px; border: 2px solid var(--card-edge); border-radius: 16px; background: linear-gradient(180deg, #3a3799 0%, #272470 100%); word-break: keep-all; }
@@ -567,9 +571,13 @@
   .unlock-row { gap: 10px 28px; }
   /* 결과 화면: 알림이 많아 길어져도 단추는 늘 화면 아래에 보인다 */
   .panel.result-in > .row:last-child { position: sticky; bottom: 0; z-index: 3; background: #211f66; padding-block: 8px; margin-block: -4px; box-shadow: 0 -10px 10px -8px rgba(0,0,0,0.6); }
-  .unlock-card img { width: 72px; height: 72px; border: 3px solid #ffe14d; border-radius: 18px; background: rgba(11,13,42,0.6); animation: rewardpop .6s cubic-bezier(.2, 1.8, .4, 1) .5s both, evoglow 1.4s ease-out .5s; }
+  /* 새 친구: 초상 뒤에서 빛살이 돈다 */
+  .unlock-pic { position: relative; display: grid; place-items: center; width: 124px; height: 100px; }
+  .unlock-pic::before { content: ""; position: absolute; width: 168px; height: 168px; border-radius: 50%; background: repeating-conic-gradient(rgba(255,226,110,0.62) 0 9deg, transparent 9deg 24deg); -webkit-mask: radial-gradient(circle, #000 24%, transparent 68%); mask: radial-gradient(circle, #000 24%, transparent 68%); animation: unlockspin 14s linear infinite, rewardpop .7s cubic-bezier(.2, 1.6, .4, 1) .45s both; }
+  @keyframes unlockspin { to { rotate: 360deg; } }
+  .unlock-face { position: relative; width: 88px; height: 88px; border: 3px solid #ffe14d; border-radius: 18px; background: rgba(11,13,42,0.6); animation: rewardpop .6s cubic-bezier(.2, 1.8, .4, 1) .5s both, evoglow 1.4s ease-out .5s; }
   /* 효과 줄이기: 튀어나옴·번쩍임·떠다니는 방울을 끈다 */
-  body.low-fx .reward-new, body.low-fx .unlock-card img, body.low-fx .result-in > *, body.low-fx .result-in h1 { animation: none !important; }
+  body.low-fx .reward-new, body.low-fx .unlock-face, body.low-fx .unlock-pic::before, body.low-fx .result-in > *, body.low-fx .result-in h1 { animation: none !important; }
   body.low-fx .reward-burst, body.low-fx .result-burst { display: none; }
   @keyframes rewardpop { 0% { transform: scale(.3); opacity: 0; filter: brightness(2.2); } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); filter: none; } }
   .reward-burst { position: absolute; left: 50%; top: 50%; pointer-events: none; z-index: -1; }
