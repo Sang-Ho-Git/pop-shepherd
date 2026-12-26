@@ -94,6 +94,8 @@ describe("번개 줄", () => {
     expect(chained.by).toBe("spark_wire");
     expect(chained.ids).toEqual([far.id]);
     expect(g.stats.popsBy.spark_wire).toBe(1);
+    // 도감의 처치 수에도 잡힌다
+    expect(Object.values(g.stats.defeated).reduce((a, n) => a + n, 0)).toBe(4);
   });
 
   it("줄이 없는 팝은 그대로다", () => {

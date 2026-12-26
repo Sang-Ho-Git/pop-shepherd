@@ -145,10 +145,11 @@ function popWired(g: Game, popped: number[], depth: number, trigger: string): vo
     let xp = 0;
     for (const e of rest) {
       e.dead = true;
+      fell(g, e);
       xp += e.xp;
     }
     const n = rest.length;
-    xp *= chainMultiplier(d) * phaseXpMul(g);
+    xp *= chainMultiplier(d) * phaseXpMul(g) * stageXpMul(g);
     g.stats.xp += xp;
     recordPop(g, n, d);
     const by = link.weapon.def.id;
@@ -158,7 +159,7 @@ function popWired(g: Game, popped: number[], depth: number, trigger: string): vo
     g.events.push({ type: "zap", color, pts: rest.map((e) => ({ x: e.x, y: e.y })) });
     const radius = link.shock * g.player.stats.chain_radius;
     for (const e of rest) {
-      dropGold(g, e.x, e.y, SHOP.goldPerPop * (1 + g.player.stats.gold_find), 1);
+      dropGold(g, e.x, e.y, SHOP.goldPerPop * (1 + g.player.stats.gold_find) * stageXpMul(g), 1);
       hitSpecials(g, e.x, e.y, radius, 1, color, d);
       shockwave(g, e.x, e.y, radius, link.knock, { chainDepth: d + 1, chainT: RULES.chain.window, by: trigger });
     }
