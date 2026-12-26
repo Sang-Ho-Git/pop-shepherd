@@ -1124,6 +1124,7 @@ export const EN: Record<string, string> = {
   "조준 도움 사용": "Aim assist used",
   "도움": "assist",
   "{0} · 도움": "{0} · assist",
+  "아직 열지 않은 친구지만 도전에서는 써 볼 수 있다.": "You have not unlocked this hero yet, but you can try them in the challenge.",
   "오늘의 도전": "Daily Challenge",
   "오늘도 팡": "Daily Pop",
   "오늘의 도전을 한 번 끝낸다": "Finish one Daily Challenge",
