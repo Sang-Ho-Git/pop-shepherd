@@ -73,6 +73,8 @@
     .panel.shop .card { padding-block: 8px; gap: 3px; line-height: 1.35; }
   }
   .panel.title { width: min(100%, 640px); text-align: center; align-items: center; }
+  /* 영어는 단추 글이 길다 */
+  :lang(en) .panel.title { width: min(100%, 720px); }
   .eyebrow { margin: 0; font-family: var(--display); color: var(--sky); letter-spacing: 0.1em; font-size: 15px; text-shadow: 0 2px 0 var(--ink); }
   h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; text-wrap: balance; }
   h1 { font-size: clamp(36px, 6vw, 64px); line-height: 1.05; text-shadow: var(--outline); }
@@ -156,6 +158,38 @@
   .char .cond { color: var(--gold) !important; }
   .char .cond-progress { font-variant-numeric: tabular-nums; color: var(--cream) !important; }
   .notice { margin: 0; padding: 10px 14px; border: 3px solid var(--sky); border-radius: 14px; color: var(--cream); background: rgba(8,8,40,0.45); font-size: 15px; line-height: 1.5; }
+  /* 도감 (web/dex.ts) */
+  .panel.dex { width: min(100%, 1180px); }
+  .dex-head { display: flex; flex-direction: column; gap: 10px; }
+  .dex-count { margin: 0; }
+  .dex-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 560px) { .dex-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 10px; }
+  .dex-card { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 10px; text-align: center; font-size: 13px; line-height: 1.35; word-break: keep-all; border: 2px solid var(--plank-edge); border-radius: 14px; background: rgba(11,13,42,0.45); }
+  .dex-card strong { font-family: var(--display); font-weight: 400; font-size: 17px; color: var(--cream); }
+  .dex-card.locked { border-style: dashed; opacity: 0.75; }
+  .dex-card.done { border-color: #ffe14d; }
+  .dex-card .marks { color: var(--sky); font-size: 12px; }
+  .dex-card .tbar { display: block; align-self: stretch; height: 6px; margin-top: auto; border-radius: 3px; background: linear-gradient(to right, var(--gold) var(--p), rgba(8,8,40,0.6) var(--p)); }
+  .dex-card .ico { --ico: 52px; }
+  .dex-card.stat { justify-content: center; }
+  .dex-card.stat strong { font-size: 26px; }
+  .dex-pic { width: 72px; height: 72px; object-fit: contain; }
+  .dex-foe.dot { position: relative; display: block; width: 56px; height: 56px; margin-top: 6px; border-radius: 50%; border: 3px solid var(--ink); box-sizing: border-box; background: radial-gradient(circle at 34% 30%, rgba(255,255,255,0.75) 0 10%, transparent 26%), var(--foe, #b79bff); }
+  .dex-foe img { position: absolute; left: -18%; top: -24%; width: 136%; height: 136%; object-fit: contain; }
+  .foe-chief_jelly { --foe: #6aa8ff; }
+  .foe-chameleon { --foe: #b98cff; }
+  .foe-armored { --foe: #3ddc84; }
+  .foe-wool_giant { --foe: #ff6f91; }
+  .foe-rainbow_shepherd { --foe: #ffd166; }
+  .foe-jelly { --foe: #ff6f91; }
+  .foe-gray { --foe: #9aa0b5; }
+  .foe-stone { --foe: #7d7468; }
+  .foe-spiky { --foe: #ff9f43; border-style: dashed !important; }
+  .foe-runner { --foe: #7ee8ff; }
+  .unseen { filter: brightness(0) opacity(0.6) !important; }
+  .badge { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; font-style: normal; font-size: 34px; color: #ffe14d; }
+  .badge.locked { filter: grayscale(1) brightness(0.6); }
   .ctabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
   @media (max-width: 700px) { .ctabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .ctab {
@@ -221,12 +255,21 @@
   .result-burst { position: absolute; inset: 0; pointer-events: none; animation: none !important; z-index: -1; }
   .result-burst i { position: absolute; bottom: -40px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, var(--c) 55%); border: 2px solid var(--ink); opacity: 0; animation: resultbubble var(--t) ease-in var(--d) infinite; }
   @keyframes resultbubble { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: .5; } 100% { transform: translateY(-620px); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .result-in > *, .result-in h1 { animation: none; } .result-burst { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .result-in > *, .result-in h1, .unlock-card img, .reward-evo.reward-new { animation: none; } .result-burst { display: none; } }
   /* 글 줄은 패널 폭 전체라 가운데 기준으로 키우면 왼쪽에 붙인 글자가 밖으로 밀렸다 */
   .coins-done { animation: rewardpop .4s cubic-bezier(.2, 1.6, .4, 1); transform-origin: left center; }
   .reward { text-align: center; font-size: 20px; color: var(--cream); margin: 6px 0; }
   .reward-new { position: relative; animation: rewardpop .45s cubic-bezier(.2, 1.6, .4, 1); }
   .reward-evo { color: #ffe14d; text-shadow: var(--outline); }
+  /* 진화: 더 크게, 금색 테두리가 번쩍인다 */
+  .reward-evo.reward-new { font-size: 26px; border: 3px solid #ffe14d; border-radius: 16px; padding: 10px; animation: rewardpop .45s cubic-bezier(.2, 1.6, .4, 1), evoglow 1.2s ease-out; }
+  .reward-evo.reward-new .ico { --ico: 56px; vertical-align: middle; }
+  @keyframes evoglow { 0% { box-shadow: 0 0 0 0 #fff8e7, 0 0 40px 16px rgba(255,225,77,.75); } 100% { box-shadow: 0 0 0 14px rgba(255,225,77,0), 0 0 0 0 rgba(255,225,77,0); } }
+  .unlock-card { display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .unlock-card img { width: 72px; height: 72px; border: 3px solid #ffe14d; border-radius: 18px; background: rgba(11,13,42,0.6); animation: rewardpop .6s cubic-bezier(.2, 1.8, .4, 1) .5s both, evoglow 1.4s ease-out .5s; }
+  /* 효과 줄이기: 튀어나옴·번쩍임·떠다니는 방울을 끈다 */
+  body.low-fx .reward-new, body.low-fx .unlock-card img, body.low-fx .result-in > *, body.low-fx .result-in h1 { animation: none !important; }
+  body.low-fx .reward-burst, body.low-fx .result-burst { display: none; }
   @keyframes rewardpop { 0% { transform: scale(.3); opacity: 0; filter: brightness(2.2); } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); filter: none; } }
   .reward-burst { position: absolute; left: 50%; top: 50%; pointer-events: none; z-index: -1; }
   .reward-burst i { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50%; border: 2px solid #fff8e7; box-shadow: inset -2px -2px 0 rgba(255,255,255,.35); opacity: 0; animation: rewardbubble .8s ease-out var(--d) forwards; }

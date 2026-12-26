@@ -28,7 +28,7 @@ mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
 
 async function one(hash) {
-  const ctx = await browser.newContext(phone ? { ...devices["iPhone 13"] } : { viewport: { width: 1280, height: 720 } });
+  const ctx = await browser.newContext({ locale: "ko-KR", ...(phone ? { ...devices["iPhone 13"] } : { viewport: { width: 1280, height: 720 } }) });
   const p = await ctx.newPage();
   const issues = [];
   const samples = [];

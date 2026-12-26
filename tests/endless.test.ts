@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import { popCluster } from "../src/combat/pops.ts";
+import { findCluster } from "../src/combat/match.ts";
+import { rebuildGrid, stateHash } from "../src/core/game.ts";
+import { RULES } from "../src/core/rules.ts";
+import { CAMPAIGN, ENEMIES, stage } from "../src/data/index.ts";
+import { ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked } from "../src/progression/endless.ts";
+import { surgeMax } from "../src/progression/levelup.ts";
+import { runCoins } from "../src/progression/meta.ts";
+import { newSave, parseSave, recordRun, serializeSave } from "../src/progression/save.ts";
+import { runCampaign, startStage } from "../src/sim/campaign.ts";
+import { emptyGame, put } from "./helpers.ts";
+
+describe("끝없는 밤: 스테이지", () => {
+  it("1~15는 같은 구성을 짧게, 16부터는 시드로 만든 스테이지", () => {
+    const s = endlessStage(1, 5);
+    expect(s.duration).toBe(Math.round(stage("stage01").duration * ENDLESS.timeScale));
+    expect(s.enemyHpMul).toBe(stage("stage01").enemyHpMul);
+    expect(endlessStage(17, 5)).toEqual(endlessStage(17, 5));
+    expect(endlessStage(17, 5)).not.toEqual(endlessStage(17, 6));
+  });
+
+  it("5스테이지마다 보스, 뒤로 갈수록 더 세다", () => {
+    for (let n = CAMPAIGN.length + 1; n <= 40; n++) {
+      const s = endlessStage(n, 3);
+      expect(s.clear === "boss", `${n}`).toBe(n % ENDLESS.bossEvery === 0);
+      if (s.clear === "boss") expect(s.boss).toBeDefined();
+      for (const k of Object.keys(s.mix ?? {})) expect(ENEMIES[k], k).toBeDefined();
+      for (const e of s.elites ?? []) expect(ENEMIES[e.kind]).toBeDefined();
+    }
+    expect(endlessStage(20, 1).enemyHpMul).toBeLessThan(endlessStage(30, 1).enemyHpMul);
+    expect(endlessStage(17, 1).contactMul!).toBeLessThan(endlessStage(22, 1).contactMul!);
+    expect(endlessStage(16, 1).spawn[0]!.interval).toBeGreaterThan(endlessStage(26, 1).spawn[0]!.interval);
+  });
+
+  it("일반·하드 스테이지에는 끝없는 밤의 배율이 붙지 않는다", () => {
+    for (const hard of [false, true]) {
+      const g = startStage(1, "olly", "stage08", null, null, false, true, { hard });
+      expect(g.stage!.endless).toBeUndefined();
+      expect(g.stage!.xpMul).toBeUndefined();
+      expect(g.stage!.duration).toBe(stage("stage08").duration);
+      expect(surgeMax(g)).toBe(RULES.cards.surgeMax);
+    }
+    const e = startStage(1, "olly", "stage08", null, null, false, true, { endless: { seed: 1 } });
+    expect(surgeMax(e)).toBe(ENDLESS.surgeMax);
+  });
+
+  it("짧은 스테이지는 팝 경험치를 더 준다", () => {
+    const xp = (mul: number | undefined): number => {
+      const g = emptyGame();
+      if (mul) g.stage = { ...endlessStage(1, 1), xpMul: mul };
+      for (let i = 0; i < 3; i++) put(g, "red", 100 + i * 28, 100);
+      rebuildGrid(g);
+      popCluster(g, findCluster(g, 0, 1, "red"), g.enemies[0]!, "red");
+      return g.stats.xp;
+    };
+    expect(xp(2)).toBeCloseTo(xp(undefined) * 2);
+  });
+
+  it("같은 시드면 같은 판", () => {
+    const a = startStage(77, "olly", "stage18", null, null, false, true, { endless: { seed: 9 } });
+    const b = startStage(77, "olly", "stage18", null, null, false, true, { endless: { seed: 9 } });
+    expect(stateHash(a)).toBe(stateHash(b));
+    expect(a.stage).toEqual(b.stage);
+  });
+});
+
+describe("끝없는 밤: 기록과 코인", () => {
+  it("일반 모드를 완주해야 열린다", () => {
+    expect(isEndlessUnlocked(newSave())).toBe(false);
+    expect(isEndlessUnlocked(recordRun(newSave(), { character: "olly", reached: 15, won: true, coins: 0 }))).toBe(true);
+  });
+
+  it("기록은 따로 남고 일반 모드 기록·완주 수를 바꾸지 않는다", () => {
+    let s = recordRun(newSave(), { character: "olly", reached: 8, won: false, coins: 10 });
+    s = recordRun(s, { character: "olly", reached: 23, won: false, coins: 50, endless: true });
+    s = recordRun(s, { character: "cue", reached: 19, won: false, coins: 0, endless: true });
+    expect(s.endlessBest).toBe(23);
+    expect(s.characters.olly!.endlessBest).toBe(23);
+    expect(s.characters.cue!.endlessBest).toBe(19);
+    expect(s.bestStage).toBe(8);
+    expect(s.characters.olly!.bestStage).toBe(8);
+    expect(s.wins).toBe(0);
+    const r = parseSave(serializeSave(s));
+    expect(r.ok && r.save.endlessBest).toBe(23);
+    expect(r.ok && r.save.characters.olly!.endlessBest).toBe(23);
+  });
+
+  it("옛 세이브(필드 없음)는 0으로 읽는다", () => {
+    const old = JSON.parse(serializeSave(newSave()));
+    delete old.endlessBest;
+    const r = parseSave(JSON.stringify(old));
+    expect(r.ok && r.save.endlessBest).toBe(0);
+  });
+
+  it("코인은 일반보다 적고, 15스테이지 뒤의 몫에는 상한이 있다", () => {
+    expect(endlessCoins(15, 0, 0).total).toBeLessThan(runCoins(15, 0, 0).total);
+    expect(endlessCoins(20, 0, 0).total).toBeGreaterThan(endlessCoins(16, 0, 0).total);
+    expect(endlessCoins(999, 0, 0).fromExtra).toBe(ENDLESS.extraCap);
+  });
+
+  it("봇이 끝없는 밤을 죽을 때까지 돈다", () => {
+    const r = runCampaign(1, "olly", undefined, { ballMode: true, endless: true, maxStage: 3 });
+    expect(r.won).toBe(false);
+    expect(r.reached).toBeGreaterThan(0);
+    expect(r.reached).toBeLessThanOrEqual(3);
+  });
+});

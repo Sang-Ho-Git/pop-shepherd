@@ -52,7 +52,7 @@ const browser = await chromium.launch();
 type Page = any;
 
 async function open(hash = ""): Promise<{ ctx: Page; p: Page }> {
-  const ctx = await browser.newContext(phone ? { ...devices["Pixel 7"] } : { viewport: { width: 1280, height: 800 } });
+  const ctx = await browser.newContext({ locale: "ko-KR", ...(phone ? { ...devices["Pixel 7"] } : { viewport: { width: 1280, height: 800 } }) });
   await ctx.route("http://pop.test/", (r: Page) =>
     r.fulfill({ contentType: "text/html; charset=utf-8", body: `<!doctype html><meta charset="utf-8">${html}` }),
   );

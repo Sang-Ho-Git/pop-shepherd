@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { EN } from "../src/i18n/en.ts";
+import { defaultLang, hasHangul, translate } from "../src/i18n/translate.ts";
+import { newSave, parseSave, serializeSave } from "../src/progression/save.ts";
+
+describe("영어 번역", () => {
+  it("영어 표에는 한글이 없고, 자리표시자는 원문에 있는 것만 쓴다", () => {
+    for (const [ko, en] of Object.entries(EN)) {
+      expect(hasHangul(en), ko).toBe(false);
+      for (const m of en.match(/\{\d\}/g) ?? []) expect(ko, ko).toContain(m);
+    }
+  });
+
+  it("조립한 줄도 옮긴다", () => {
+    expect(translate("체력 130 · 방어 2 · 속도 90% · 쿨다운 −10%")).toBe("HP 130 · Armor 2 · Speed 90% · Cooldown −10%");
+    expect(translate("Lv7 완성: 완성이 아닌 글")).toContain("Lv7");
+    expect(translate("Color Puddle · 쌍웅덩이 Lv4 → Lv5")).toBe("Color Puddle · Twin puddles Lv4 → Lv5");
+    expect(translate("넓은 모으기 0/2")).toBe("Wide gather 0/2");
+    expect(translate("소식: 골드 바람 (골드가 1.5배로 떨어진다)")).toBe("News: Gold breeze (Gold drops ×1.5)");
+    expect(translate("2분 버텨라")).toBe("Survive 2 min");
+  });
+
+  it("없는 문구는 한국어 그대로, 한글이 없으면 그대로", () => {
+    expect(translate("아직 표에 없는 새 문장")).toBe("아직 표에 없는 새 문장");
+    expect(translate("STAGE 1 · 120")).toBe("STAGE 1 · 120");
+  });
+
+  it("처음 언어는 기기 언어, 고른 값은 세이브에 남는다", () => {
+    expect([defaultLang("ko-KR"), defaultLang("en-US"), defaultLang("ja"), defaultLang(undefined)]).toEqual(["ko", "en", "en", "en"]);
+    const load = (o: object) => {
+      const r = parseSave(JSON.stringify(o));
+      if (!r.ok) throw new Error(r.error);
+      return r.save.lang;
+    };
+    const base = JSON.parse(serializeSave(newSave()));
+    expect(load(base)).toBeUndefined();
+    expect(load({ ...base, lang: "en" })).toBe("en");
+    expect(load({ ...base, lang: "xx" })).toBeUndefined();
+  });
+});

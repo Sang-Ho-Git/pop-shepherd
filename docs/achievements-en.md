@@ -1,0 +1,29 @@
+# Steam achievements (English)
+
+API names match `docs/achievements.md`. Generated from `src/i18n/en.ts`; hidden flag and icons are the same as the Korean set.
+
+| API name | Display name | Description |
+| --- | --- | --- |
+| WIN_RUN | Night Guardian | Clear all 15 stages |
+| WIN_HARD | Spicy Night | Win in Hard mode |
+| UNLOCK_SHEPHERD | Fizzy joins | Unlock Fizzy |
+| UNLOCK_CUE | Bouncy joins | Unlock Bouncy |
+| UNLOCK_PALE | Dotty joins | Unlock Dotty |
+| UNLOCK_FROST | Chilly joins | Unlock Chilly |
+| UNLOCK_BOOMER | Boomy joins | Unlock Boomy |
+| UNLOCK_BREEZE | Breezy joins | Unlock Breezy |
+| CHAIN_6 | Pop Pop Chain | Make a ×6 chain |
+| CHAIN_12 | Chain Artisan | Make a ×12 chain |
+| LEVEL_40 | Level Rich | Reach level 40 in one run |
+| NO_HIT_STAGE | Untouchable | Clear a stage (from 3 on) without being hit |
+| FIRST_EVOLVE | Shiny Evolution | Evolve a weapon |
+| FIRST_BOSS | First Boss Down | Defeat the stage 5 boss |
+| MISSION_3 | Goal Getter | Complete 3 goals in one run |
+| POP_50000 | 50,000 Pops | Pop 50,000 bubbles in total |
+| ELITE_100 | Elite Solver | Defeat 100 elites in total |
+| ALL_EVOLVE | Evolution Album | Evolve all 14 weapons |
+| META_FULL | Fully Grown | Max one character's upgrades |
+| ALL_WIN | Seven Friends | Win with all seven characters |
+| ALL_HARD_WIN | Seven Spicy Friends | Win Hard with all seven characters |
+| ENDLESS_20 | Sleepless Night | Pass stage 20 in Endless Night |
+| ENDLESS_25 | Until Dawn | Pass stage 25 in Endless Night |

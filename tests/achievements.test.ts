@@ -37,6 +37,8 @@ const CASES: Record<string, [SaveData, SaveData]> = {
   META_FULL: [fullTree("olly"), { ...base, meta: { olly: { [META.nodes[0]!.id]: 1 } } }],
   ALL_WIN: [winners(chars), winners(chars.slice(1))],
   ALL_HARD_WIN: [feats({ hardWinners: chars }), feats({ hardWinners: chars.slice(1) })],
+  ENDLESS_20: [{ ...base, endlessBest: 20 }, { ...base, endlessBest: 19 }],
+  ENDLESS_25: [{ ...base, endlessBest: 25 }, { ...base, endlessBest: 24 }],
 };
 
 describe("업적", () => {
