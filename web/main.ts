@@ -1292,7 +1292,8 @@ function renderTitle(): void {
       row([
         button("영구 강화", () => renderMeta(), "btn ghost toggle"),
         // 꾸미기: 한 판이라도 한 뒤에 (첫 화면은 단순하게)
-        ...(save.runs > 0 ? [button("꾸미기", () => renderDecor(), "btn ghost toggle deco")] : []),
+        // 처음 몇 판에는 잠긴 단추가 늘 뿐이라, 강화를 절반쯤 찍은 뒤부터 보인다
+        ...(decorOpen(save) || upgradeCount(save) >= DECOR_UNLOCK / 2 ? [button("꾸미기", () => renderDecor(), "btn ghost toggle deco")] : []),
         button(`도감 ${percent(save)}%${dexHasNews(save) ? " · 새 항목" : ""}`, openDex, dexHasNews(save) ? "btn ghost toggle has-news" : "btn ghost toggle"),
         button("설정", () => renderSettings(() => renderTitle()), "btn ghost toggle"),
         ...(desktop ? [button("종료", () => desktop.quit(), "btn ghost toggle")] : []),
@@ -1457,6 +1458,9 @@ function starRow(n: number): HTMLElement {
 }
 
 /** 별마다 할 일 한 줄: 채운 것은 ✔, 여러 번 해야 하는 것은 진행도 */
+/** 처음 세 판(완주 전)에는 선택 화면에 별 목표·잠긴 무기 줄을 빼서 글을 줄인다 */
+const rookieSelect = (): boolean => save.runs < 3 && save.wins === 0;
+
 function starLines(id: string): HTMLElement {
   const box = el("div", "star-list");
   for (const s of starsOf(save, id)) box.append(el("span", s.done ? "done" : "", `${s.done ? "✔" : "★"} ${s.text}${!s.done && s.goal !== undefined ? ` ${s.value}/${s.goal}` : ""}`));
@@ -1484,7 +1488,7 @@ function renderSelect(endless = false): void {
       ...(record ? [el("p", "rec", record)] : []),
       ...(endless ? [el("p", "rec", `끝없는 밤 최고 ${rec?.endlessBest ?? 0}스테이지`)] : []),
       // 첫 판 전에는 별 목표를 접어 둔다 (처음 보는 화면에 글이 너무 많다)
-      ...(save.runs > 0 ? [starLines(id)] : []),
+      ...(rookieSelect() ? [] : [starLines(id)]),
     );
   };
   const cards = row(
@@ -1541,7 +1545,7 @@ function renderSelect(endless = false): void {
     ...(!endless && isPranksUnlocked(save) ? [prankPicker()] : []),
     cards,
     detail,
-    ...(lockedW.length > 0 && save.runs > 0 ? [row(lockedW)] : []),
+    ...(lockedW.length > 0 && !rookieSelect() ? [row(lockedW)] : []),
     ...(locked > 0 ? [el("p", "small", !devTools ? "잠긴 캐릭터는 판 기록으로 열린다." : "잠긴 캐릭터는 판 기록으로 열린다. 스테이지 시험에서는 모든 캐릭터를 써 볼 수 있다 (기록에 남지 않음).")] : []),
     row([button("뒤로", () => renderTitle(), "btn ghost")]),
   ], "panel select");
@@ -2456,6 +2460,7 @@ desktop?.onFullscreen(() => {
 // 마우스: 조준과 던지기 (누르고 있으면 쿨다운마다 계속 던진다)
 let mouse: { x: number; y: number } | null = null;
 let mouseDown = false;
+let mouseTap = false;
 let tapThrow: { x: number; y: number } | null = null;
 /** 지금 공과 다음 공 바꾸기: 오른쪽 클릭 또는 Q */
 let swapTap = false;
@@ -2466,7 +2471,7 @@ canvas.addEventListener("pointermove", (e) => {
 canvas.addEventListener("pointerdown", (e) => {
   if (e.pointerType === "mouse") {
     mouse = { x: e.clientX, y: e.clientY };
-    if (e.button === 0) mouseDown = true;
+    if (e.button === 0) mouseDown = mouseTap = true;
     if (e.button === 2) swapTap = true;
   }
 });
@@ -2615,7 +2620,9 @@ function readInput(): Input {
   const whistle = keys.has(binds.whistle) || whistleTap;
   whistleTap = false;
   let aim = aimPoint();
-  let throwBall = mouseDown || keys.has(binds.throw) || keys.has("PadThrow"); // 키보드 던지기 (조준은 마우스)
+  // 누름과 뗌이 한 프레임 안에 끝나는 클릭(터치패드 톡 치기)도 한 번은 던진다
+  let throwBall = mouseDown || mouseTap || keys.has(binds.throw) || keys.has("PadThrow"); // 키보드 던지기 (조준은 마우스)
+  mouseTap = false;
   if (tapThrow && view) {
     aim = screenToWorld(view, tapThrow.x, tapThrow.y);
     throwBall = true;
