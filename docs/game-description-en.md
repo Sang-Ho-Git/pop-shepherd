@@ -48,7 +48,7 @@ Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three
 **Between runs**
 - Spend coins on upgrades; meet goals to unlock heroes and weapons.
 - Even a short first run buys one upgrade, and "Play again" starts the next one at once.
-- After your first win, a Daily Challenge: the same hero and rules for everyone, each day.
+- After your first win, a Daily Challenge: the same hero and rules for everyone, each day. And a Weekly Challenge: one fixed run all week, with bronze, silver and gold stamps to earn.
 - A collection screen tracks heroes, weapons, bubbles and achievements.
 - Steam achievements. After a win: Hard mode (tougher bubbles, double coins) and Tonight's pranks (six rules such as Bare night and No cherries tonight) for extra coins.
 - Spend coins on ten menu decorations. Earn five mastery stars per hero for a new outfit and a crown.
