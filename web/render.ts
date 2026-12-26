@@ -1519,6 +1519,67 @@ function drawWires(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number
   }
 }
 
+/** 방울 갑옷의 겹 수와 바뀐 때 (다시 찬 겹이 안에서 부풀어 나오는 데 쓴다. 화면 전용) */
+const armorSeen = { n: 0, at: -9 };
+/** 방울 갑옷: 남은 겹만큼 방울막이 몸을 감싸고, 발밑 하트가 채운 겹과 빈 겹을 보여 준다 (색 없이도 센다) */
+function drawArmor(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
+  const w = g.weapons.find((x) => x.level.params.armor);
+  if (!w || g.player.dead) return;
+  const n = w.charge ?? 0;
+  const cap = w.level.params.cap ?? 1;
+  if (n !== armorSeen.n) {
+    if (n > armorSeen.n) armorSeen.at = time;
+    armorSeen.n = n;
+  }
+  const u = v.scale;
+  const [x, y] = toScreen(v, g.player.x, g.player.y);
+  const base = g.player.radius + 10;
+  const born = Math.min(1, Math.max(0, (time - armorSeen.at) / 0.35));
+  for (let k = n - 1; k >= 0; k--) {
+    // 새로 생긴 바깥 겹은 살짝 넘쳤다가 제자리로
+    const grow = k === n - 1 && !lowFx ? 0.55 + 0.45 * born + 0.25 * Math.sin(born * Math.PI) : 1;
+    const r = (base + k * 6 + (lowFx ? 0 : Math.sin(time * 3 + k) * 0.6)) * grow * u;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    if (k === n - 1) {
+      ctx.fillStyle = "rgba(150,232,255,0.14)";
+      ctx.fill();
+    }
+    // 바깥 겹만 또렷하게, 안쪽 겹은 옅게 (다섯 겹이면 과녁처럼 어지러웠다)
+    const outer = k === n - 1;
+    ctx.strokeStyle = outer ? "rgba(23,15,58,0.8)" : "rgba(23,15,58,0.4)";
+    ctx.lineWidth = (outer ? 5 : 3.4) * u;
+    ctx.stroke();
+    ctx.strokeStyle = outer ? "#bff4ff" : "rgba(191,244,255,0.6)";
+    ctx.lineWidth = (outer ? 2.6 : 1.4) * u;
+    ctx.stroke();
+  }
+  if (n > 0) {
+    // 막의 윤기
+    ctx.strokeStyle = "rgba(255,255,255,0.9)";
+    ctx.lineCap = "round";
+    ctx.lineWidth = 3 * u;
+    ctx.beginPath();
+    ctx.arc(x, y, (base + (n - 1) * 6 - 4) * u, Math.PI * 1.12, Math.PI * 1.32);
+    ctx.stroke();
+  }
+  const s = 5.4 * u;
+  const hy = y + (base + (cap - 1) * 6 + 9) * u;
+  for (let k = 0; k < cap; k++) {
+    const hx = x + (k - (cap - 1) / 2) * s * 2.3;
+    ctx.beginPath();
+    ctx.moveTo(hx, hy + s * 0.95);
+    ctx.bezierCurveTo(hx - s * 1.7, hy - s * 0.2, hx - s * 0.9, hy - s * 1.35, hx, hy - s * 0.45);
+    ctx.bezierCurveTo(hx + s * 0.9, hy - s * 1.35, hx + s * 1.7, hy - s * 0.2, hx, hy + s * 0.95);
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3.4 * u;
+    ctx.stroke();
+    ctx.fillStyle = k < n ? "#ff5a90" : "#4b4386";
+    ctx.fill();
+  }
+}
+
 /** 저금통: 발밑의 반원 눈금이 금빛으로 차오르고 끝에 동전이 얹힌다. 다 차면 눈금 둘레가 숨 쉬듯 빛난다 */
 function drawBankGauge(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
   const w = g.weapons.find((x) => x.level.params.bankpop);
@@ -2276,6 +2337,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   }
   drawYoyos(ctx, g, v, time);
   drawBankGauge(ctx, g, v, time);
+  drawArmor(ctx, g, v, time);
   drawChainHints(ctx, g, v, time);
 
   // 회오리 칼날: 지나간 자리에 바람 꼬리. 색 공 규칙에서 이번 바퀴 cap을 다 쓰면 무뎌져 흐려진다

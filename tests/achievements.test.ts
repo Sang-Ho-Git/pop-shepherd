@@ -43,6 +43,7 @@ const CASES: Record<string, [SaveData, SaveData]> = {
   UNLOCK_GULP: [unlocked("gulp"), base],
   UNLOCK_ECHO: [unlocked("echo"), base],
   UNLOCK_STACK: [unlocked("stack"), base],
+  UNLOCK_THUMP: [unlocked("thump"), base],
   CHAIN_6: [best(6), best(5)],
   CHAIN_12: [best(12), best(11)],
   LEVEL_40: [feats({ level: 40 }), feats({ level: 39 })],
