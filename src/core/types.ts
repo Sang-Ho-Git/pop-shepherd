@@ -466,6 +466,8 @@ export interface Input {
 export const NO_INPUT: Input = { moveX: 0, moveY: 0, whistle: false };
 
 export interface WeaponInstance {
+  /** 저금통에 모인 방울 수 */
+  charge?: number;
   def: WeaponDef;
   level: WeaponLevel;
   cd: number;
@@ -598,6 +600,8 @@ export type GameEvent =
   /** 볼주머니: from 자리의 방울들을 삼켜 (x, y) 쪽으로 뿜었다 */
   | { type: "gulp"; from: { x: number; y: number }[]; x: number; y: number; boss?: { x: number; y: number } }
   | { type: "echo"; x: number; y: number }
+  /** 저금통이 다 차서 (x, y) 둘레 radius의 무리를 터뜨렸다 */
+  | { type: "bank"; x: number; y: number; radius: number }
   /** 별가루가 떨어진 자리 */
   | { type: "star-land"; x: number; y: number }
   | { type: "zap"; color: MatchColor; pts: { x: number; y: number }[] }
