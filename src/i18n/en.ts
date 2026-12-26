@@ -1141,6 +1141,7 @@ export const EN: Record<string, string> = {
   "{0} +1단계": "{0} +1 level",
   "아무것도 바뀌지 않는다": "Nothing changes",
   "지금 그대로": "As you are",
+  "{0}스테이지 남음": "{0} stages left",
   "방울이 더 자주 몰려오고 골드를 더 번다": "More bubbles, more gold",
   "최대 체력이 줄었다": "Max HP is lower",
   "별바다를 지나왔다": "You crossed the Sea of Stars",

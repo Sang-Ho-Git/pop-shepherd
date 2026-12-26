@@ -875,11 +875,14 @@ function renderFork(): void {
     el("h2", "", "갈림길"),
     el("p", "lede", `고른 길은 다음 ${stages}스테이지 동안 이어진다`),
     row([
-      card("crowd", 0, icon("tough"), `방울이 ${Math.round((1 / RULES.fork.crowd.intervalMul - 1) * 100)}% 더 자주 몰려오고, 받는 피해 +${Math.round((RULES.fork.crowd.contactMul - 1) * 100)}%`, `골드 +${Math.round((RULES.fork.crowd.goldMul - 1) * 100)}%`),
-      card("pact", 1, weapon ? icon(weapon.def.id) : icon("gold"), `최대 체력이 ${Math.round((1 - RULES.fork.pact.hpMul) * 100)}% 준다`, weapon ? `${weaponName(weapon.def.id)} +1단계` : `골드 +${RULES.fork.pact.gold}`),
-      card("pass", 2, uiIcon("flag"), "아무것도 바뀌지 않는다", "지금 그대로"),
+      card("crowd", 0, icon("fork_crowd"), `방울이 ${Math.round((1 / RULES.fork.crowd.intervalMul - 1) * 100)}% 더 자주 몰려오고, 받는 피해 +${Math.round((RULES.fork.crowd.contactMul - 1) * 100)}%`, `골드 +${Math.round((RULES.fork.crowd.goldMul - 1) * 100)}%`),
+      card("pact", 1, icon("fork_pact"), `최대 체력이 ${Math.round((1 - RULES.fork.pact.hpMul) * 100)}% 준다`, weapon ? `${weaponName(weapon.def.id)} +1단계` : `골드 +${RULES.fork.pact.gold}`),
+      card("pass", 2, icon("fork_pass"), "아무것도 바뀌지 않는다", "지금 그대로"),
     ], "cards fork-cards"),
   ], "panel shop fork");
+  // 대가를 치르는 길이 올려 줄 무기를 그림으로도 알려 준다
+  const boost = weapon ? icon(weapon.def.id) : null;
+  if (boost) document.querySelector('button[data-fork="pact"] strong')?.prepend(boost);
   // 실수로 고르지 않게 처음 초점은 '곧장 가기'
   document.querySelector<HTMLElement>('button[data-fork="pass"]')?.focus({ preventScroll: true });
 }
@@ -2164,7 +2167,7 @@ function renderPause(): void {
     const surges = (Object.entries(game.player.surge) as [keyof typeof SURGE_NAMES, number][]).filter(([, n]) => (n ?? 0) > 0);
     const extra: HTMLElement[] = [
       ...combos.map((c) => chip(pairIcon(c.weapons), c.name, c.desc, "duo")),
-      ...(forkNow() ? [chip(icon(forkNow() === "crowd" ? "tough" : "gold"), FORK_NAME[forkNow()!], forkNow() === "crowd" ? "방울이 더 자주 몰려오고 골드를 더 번다" : "최대 체력이 줄었다")] : []),
+      ...(forkNow() ? [chip(icon(`fork_${forkNow()!}`), FORK_NAME[forkNow()!], `${forkNow() === "crowd" ? "방울이 더 자주 몰려오고 골드를 더 번다" : "최대 체력이 줄었다"} · ${run!.fork!.until - run!.stageIndex}스테이지 남음`, `fork ${forkNow()!}`)] : []),
       ...(game.player.boons ?? []).map((id) => chip(icon("boon"), cardInfo(game, { kind: "boon", id }).title, "이번 스테이지", "boon")),
       ...surges.map(([k, n]) => chip(icon("surge"), SURGE_NAMES[k], `×${n}`, "surge")),
       ...(run?.pranks ?? []).map((id) => chip(icon("prank"), PRANK_TEXT[id].name, "장난", "prank-on")),
@@ -3129,12 +3132,14 @@ function handleEvents(game: Game): void {
       case "armor-break": {
         sfx.armorBreak();
         shake = Math.min(14, shake + 4);
+        fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.22, color: "#9fe3ff", radius: 62 });
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.45, color: "#9fe3ff", radius: e.radius });
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: -0.06, life: 0.4, color: "#ffffff", radius: e.radius * 0.6 });
         for (let k = 0; k < 10; k++) {
           const a = (k / 10) * Math.PI * 2;
           fx.push({ kind: "bubble", x: e.x, y: e.y, t: 0, life: 0.45, color: "#ffffff", radius: 7, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190 });
         }
-        fx.push({ kind: "text", x: e.x, y: e.y - 44, t: 0, life: 0.9, color: "#9fe3ff", text: "막았다!" });
+        fx.push({ kind: "text", x: e.x, y: e.y - 66, t: 0, life: 0.9, color: "#9fe3ff", text: "막았다!", size: 1.2 });
         break;
       }
       case "bank": {
@@ -3549,7 +3554,7 @@ function renderHud(game: Game): void {
   // 좁은 화면(폰)에서는 갈래 이름을 빼고 짧게: 무기 6개면 목록이 네 줄이 되어 화면 아래를 많이 가렸다 (갈래는 일시정지 화면에서 본다)
   const narrow = innerWidth <= 520;
   const weaponTexts = game.weapons.map((w) => (narrow ? `${weaponName(w.def.id)} ${w.level.lv === "evo" ? "★" : w.level.lv}` : `${ownedName(w)} ${w.level.lv === "evo" ? "진화" : `Lv${w.level.lv}`}`));
-  const sig = `${boss ? "B" : ""}|${game.ball ? "ball" : ""}|${run?.stageIndex ?? 0}|${weaponTexts.join(",")}`;
+  const sig = `${boss ? "B" : ""}|${game.ball ? "ball" : ""}|${run?.stageIndex ?? 0}|${forkNow() ?? ""}|${weaponTexts.join(",")}`;
   const hpText = `${Math.ceil(Math.max(0, p.hp))}/${Math.round(p.maxHp)}`;
   const lvFrac = (game.stats.xp - lvFrom) / Math.max(1, lvTo - lvFrom);
   const bossColor = boss ? PALETTE[boss.color === "rainbow" ? "yellow" : boss.color] : "";
@@ -3568,7 +3573,14 @@ function renderHud(game: Game): void {
     const tag = el("div", run?.hard ? "stage-tag hard" : "stage-tag", `${run?.daily ? `${challengeName(run.daily)} · ` : ""}${run?.hard ? "HARD · " : ""}${run?.endless ? "끝없는 밤 · " : ""}STAGE ${(run?.stageIndex ?? 0) + 1}`);
     if (stageNews) tag.append(el("span", "news", ` · ${stageNews.name}`));
     if (stageDare) tag.append(el("span", "dare", ` · ${DARES[stageDare].name}`));
-    if (forkNow()) tag.append(el("span", "dare", ` · ${FORK_NAME[forkNow()!]}`));
+    const way = forkNow();
+    if (way) {
+      const chip = el("span", `way ${way}`, FORK_NAME[way]);
+      chip.title = FORK_NAME[way];
+      const ic = icon(`fork_${way}`);
+      if (ic) chip.prepend(ic);
+      tag.append(chip);
+    }
     missionEl = el("span", "news", missionText());
     tag.append(missionEl);
     mid.append(tag, goalEl);
@@ -3773,6 +3785,8 @@ function frame(now: number): void {
   }
   if (auto) autoTick(dt);
   for (const f of fx) f.t += dt;
+  // 상자·갈림길·정비 창이 뜨면 판의 글은 지운다 ("LEVEL 21!"이 창 뒤로 비쳤다)
+  if (screen === "shop") fx = fx.filter((f) => f.kind !== "text");
   fx = fx.filter((f) => f.t < f.life);
   if (banner) banner.t -= dt;
   if (g && screen === "play" && tutorialMayShow(hint) && hintQueue.length > 0 && g.time >= hintQueue[0]![0]) hint = { text: hintQueue.shift()![1](), t: 7 };

@@ -171,7 +171,7 @@ ACHIEVEMENTS.push(
 );
 
 /** 전용 그림을 그리기 전까지 그림을 빌려 쓰는 업적 (그림을 넣고 build-badges를 다시 돌리면 지운다) */
-export const BADGE_STAND_IN: Record<string, string> = { UNLOCK_THUMP: "UNLOCK_SHEPHERD" };
+export const BADGE_STAND_IN: Record<string, string> = {};
 
 /** 이 세이브의 기록이 채우는 업적 id */
 export function earned(save: SaveData): string[] {
