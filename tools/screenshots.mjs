@@ -1,6 +1,7 @@
 /**
  * 스팀 상점용 스크린샷: 웹 빌드를 1920×1080으로 열어 자동 플레이 장면을 찍는다.
- *   node tools/screenshots.mjs [--out assets/store/screenshots] [--save tools/saves/meta2500.json]
+ *   node tools/screenshots.mjs [--lang ko|en] [--only early,card,select] [--out 폴더] [--save tools/saves/meta2500.json]
+ * --lang en은 영어 화면으로 찍어 assets/store/screenshots-en/에 남긴다.
  * 장면마다 여러 장을 찍어 <이름>-1.jpg … 로 남긴다. 그중 좋은 것을 골라 쓴다 (고른 것만 저장소에 둔다).
  */
 import { createRequire } from "node:module";
@@ -12,7 +13,11 @@ const arg = (k, d) => {
   const i = process.argv.indexOf(`--${k}`);
   return i >= 0 ? process.argv[i + 1] : d;
 };
-const out = arg("out", "assets/store/screenshots");
+const lang = arg("lang", "ko");
+const locale = lang === "en" ? "en-US" : "ko-KR";
+const out = arg("out", lang === "en" ? "assets/store/screenshots-en" : "assets/store/screenshots");
+const only = arg("only", "").split(",").filter(Boolean);
+const wanted = (name) => only.length === 0 || only.includes(name);
 const save = readFileSync(arg("save", "tools/saves/meta2500.json"), "utf8");
 const page = fileURLToPath(new URL("../dist/pop-shepherd.html", import.meta.url));
 mkdirSync(out, { recursive: true });
@@ -29,12 +34,15 @@ const SCENES = [
   ["boss5", "auto-shepherd-x2-s5", 20, 4, 5, "boss"],
   ["boss15", "auto-olly-x2-s15", 20, 4, 5, "boss"],
   ["card", "auto-cue-x2-s7", 14, 6, 0.2, "card"],
+  // 새 방울: 우산·쌍둥이(14), 물총(12)
+  ["umbrella", "auto-olly-x2-s14", 16, 4, 4, "play"],
+  ["squirt", "auto-shepherd-x2-s12", 30, 4, 5, "play"],
 ];
 
 const browser = await chromium.launch();
 await Promise.all(
-  SCENES.map(async ([name, hash, start, count, gap, cond]) => {
-    const p = await browser.newPage({ locale: "ko-KR", viewport: { width: 1920, height: 1080 } });
+  SCENES.filter(([name]) => wanted(name)).map(async ([name, hash, start, count, gap, cond]) => {
+    const p = await browser.newPage({ locale, viewport: { width: 1920, height: 1080 } });
     await p.addInitScript((s) => localStorage.setItem("pop-shepherd-save-v1", s), save);
     await p.goto(`file://${page}#${hash}`);
     await p.waitForTimeout(start * 1000);
@@ -42,7 +50,7 @@ await Promise.all(
     for (let i = 0; i < (cond === "card" ? 3000 : 400) && n < count; i++) {
       const ok = await p.evaluate((c) => {
         const o = document.querySelector("#overlay");
-        if (c === "card") return !!o && !o.hidden && o.innerText.includes("고른다");
+        if (c === "card") return !!o && !o.hidden && !!o.querySelector("button.card[data-key]");
         if (!o || !o.hidden) return false;
         return c === "boss" ? !!window.__pop?.boss : true;
       }, cond);
@@ -56,16 +64,18 @@ await Promise.all(
     await p.close();
   }),
 );
-// 메뉴 화면 둘: 캐릭터 선택, 영구 강화
-const m = await browser.newPage({ locale: "ko-KR", viewport: { width: 1920, height: 1080 } });
-await m.addInitScript((s) => localStorage.setItem("pop-shepherd-save-v1", s), save);
-await m.goto(`file://${page}`);
-await m.waitForTimeout(1200);
-await m.click('button:text-is("시작")');
-await m.waitForTimeout(800);
-// 마우스를 치우고 새 캐릭터 하나에 초점을 둔다 (아래 설명 칸이 그 캐릭터를 보여 준다)
-await m.mouse.move(2, 2);
-await m.locator(".char").nth(4).focus();
-await m.waitForTimeout(300);
-await m.screenshot({ path: `${out}/select-1.jpg`, type: "jpeg", quality: 92 });
+if (wanted("select")) {
+  // 메뉴 화면 둘: 캐릭터 선택, 영구 강화
+  const m = await browser.newPage({ locale, viewport: { width: 1920, height: 1080 } });
+  await m.addInitScript((s) => localStorage.setItem("pop-shepherd-save-v1", s), save);
+  await m.goto(`file://${page}`);
+  await m.waitForTimeout(1200);
+  await m.locator("#overlay button").first().click(); // 첫 단추가 시작 (언어와 무관)
+  await m.waitForTimeout(800);
+  // 마우스를 치우고 새 캐릭터 하나에 초점을 둔다 (아래 설명 칸이 그 캐릭터를 보여 준다)
+  await m.mouse.move(2, 2);
+  await m.locator(".char").nth(4).focus();
+  await m.waitForTimeout(300);
+  await m.screenshot({ path: `${out}/select-1.jpg`, type: "jpeg", quality: 92 });
+}
 await browser.close();

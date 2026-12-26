@@ -1,6 +1,7 @@
 import { RULES } from "../core/rules.ts";
 import type { Color, Enemy, Game, MatchColor } from "../core/types.ts";
 import { MAX_ENEMY_RADIUS } from "../world/physics.ts";
+import { guarded } from "./traits.ts";
 
 export type MatchResolution =
   | { kind: "match"; color: MatchColor }
@@ -40,6 +41,8 @@ function joins(e: Enemy, color: MatchColor): boolean {
  */
 export function findCluster(g: Game, hit: number, trigger: number, color: MatchColor): number[] {
   const { enemies, grid } = g;
+  // 우산 아래의 방울은 무리를 이루지 못한다
+  if (guarded(g, enemies[hit] as Enemy) || guarded(g, enemies[trigger] as Enemy)) return hit === trigger ? [hit] : [trigger, hit];
   const seen = new Set<number>([hit, trigger]);
   const out = [trigger, hit];
   const queue = [trigger, hit];
@@ -51,7 +54,7 @@ export function findCluster(g: Game, hit: number, trigger: number, color: MatchC
     for (const j of buf) {
       if (seen.has(j)) continue;
       const o = enemies[j] as Enemy;
-      if (!joins(o, color) || !touching(e, o)) continue;
+      if (!joins(o, color) || !touching(e, o) || guarded(g, o)) continue;
       seen.add(j);
       out.push(j);
       queue.push(j);

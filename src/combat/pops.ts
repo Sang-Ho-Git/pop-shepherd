@@ -4,6 +4,7 @@ import { launch, MAX_ENEMY_RADIUS } from "../world/physics.ts";
 import { SHOP } from "../data/index.ts";
 import { specialDamageMul } from "./bosses.ts";
 import { milkDropMul } from "../core/stageNo.ts";
+import { breakGuard, guarded, splitOnDeath } from "./traits.ts";
 
 /** 연쇄 단계 depth의 경험치 배율 */
 export function chainMultiplier(depth: number): number {
@@ -73,6 +74,7 @@ export function popCluster(g: Game, indices: number[], trigger: Enemy, color: Ma
   let cx = 0;
   let cy = 0;
   const ids: number[] = [];
+  let heavy = false;
   for (const idx of indices) {
     const e = g.enemies[idx] as Enemy;
     e.dead = true;
@@ -81,6 +83,7 @@ export function popCluster(g: Game, indices: number[], trigger: Enemy, color: Ma
     cx += e.x;
     cy += e.y;
     ids.push(e.id);
+    if (e.trait === "heavy") heavy = true;
   }
   const n = indices.length;
   cx /= n;
@@ -104,13 +107,15 @@ export function popCluster(g: Game, indices: number[], trigger: Enemy, color: Ma
   g.stats.popsBy[by] = (g.stats.popsBy[by] ?? 0) + n;
   g.events.push({ type: "pop", ids, size: n, color, chainDepth: depth, xp, cushion, cushions, x: cx, y: cy, by });
 
-  const radius = popShockRadius(n) * g.player.stats.chain_radius * (master ? 1 + RULES.threeCushion.shockBonus : 1) * popShockMul(g);
+  const radius = popShockRadius(n) * g.player.stats.chain_radius * (master ? 1 + RULES.threeCushion.shockBonus : 1) * popShockMul(g) * (heavy ? RULES.traits.heavyShock : 1);
   // 엘리트·보스는 곁의 팝에 피해를 입는다 (충격파가 없는 압축 팝도 같은 반경으로 친다)
   hitSpecials(g, cx, cy, radius, n, color, depth);
   if (n >= RULES.match.shockwaveMin && opts.shock !== false) {
     shockwave(g, cx, cy, radius, RULES.match.shockKnock, { chainDepth: depth + 1, chainT: RULES.chain.window, by });
   }
   popWired(g, indices, depth, by);
+  // 쌍둥이는 충격파 뒤에 갈라진다 (같은 충격파에 바로 다시 날아가지 않게)
+  for (const idx of indices) splitOnDeath(g, g.enemies[idx] as Enemy);
   if (depth >= RULES.heal.minChainDepth && g.rng.chance(RULES.heal.dropChance * milkDropMul(g) * (1 + g.player.stats.heal_find))) {
     g.milks.push({ x: cx, y: cy, t: RULES.heal.lifetime });
     g.stats.milkDrops++;
@@ -136,7 +141,7 @@ function popWired(g: Game, popped: number[], depth: number, trigger: string): vo
   }
   if (!ids) return;
   for (const id of ids) {
-    const rest = g.enemies.filter((e) => !e.dead && e.rank === "normal" && e.link?.id === id && e.color === e.link.color);
+    const rest = g.enemies.filter((e) => !e.dead && e.rank === "normal" && e.link?.id === id && e.color === e.link.color && !guarded(g, e));
     if (rest.length === 0) continue;
     const first = rest[0] as Enemy;
     const link = first.link!;
@@ -163,6 +168,7 @@ function popWired(g: Game, popped: number[], depth: number, trigger: string): vo
       hitSpecials(g, e.x, e.y, radius, 1, color, d);
       shockwave(g, e.x, e.y, radius, link.knock, { chainDepth: d + 1, chainT: RULES.chain.window, by: trigger });
     }
+    for (const e of rest) splitOnDeath(g, e);
   }
 }
 
@@ -261,6 +267,8 @@ export function shockwave(
     const dy = e.y - y;
     const reach = radius + e.radius;
     if (dx * dx + dy * dy > reach * reach) continue;
+    // 팝 충격파(연쇄)에 맞은 우산은 접힌다
+    if (src.chainDepth >= 1) breakGuard(g, e);
     launch(e, dx, dy, knock, src);
     if (src.by) e.cause = src.by;
     hits++;
@@ -315,4 +323,5 @@ export function damage(g: Game, e: Enemy, amount: number): void {
   g.stats.xp += xp;
   g.stats.killedEnemies++;
   g.events.push({ type: "kill", id: e.id, xp });
+  splitOnDeath(g, e);
 }

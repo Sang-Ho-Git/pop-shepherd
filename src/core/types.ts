@@ -158,6 +158,12 @@ export interface Enemy {
   /** 양몰이 개가 몰아세운 무리에 속해 있는 동안 (이 시각까지): 색 공으로 터뜨리면 보상 배율 (7B) */
   herdT?: number;
   boss: BossState | null;
+  /** 우산 방울: 우산이 접혔는가 (색 공에 직접 맞음) */
+  broken?: boolean;
+  /** 물총 방울: 다음 발사까지, 조준 중 남은 시간과 겨눈 각도 */
+  shootCd?: number;
+  aimT?: number;
+  aimAng?: number;
   /** 얼음 숨에 얼어 있는 남은 시간 (s). 얼어 있는 동안은 기절 상태로 멈춰 있다 */
   frozenT?: number;
   /** 얼어 있을 때 팝 충격파에 맞으면 적용되는 값: 날리는 힘 배율, 비행 배율, 같은 색을 찾아가는 회전 속도 */
@@ -397,6 +403,10 @@ export interface StageDef {
   elites?: { at: number; kind: string }[];
   /** 보스 (처치형 스테이지) */
   boss?: { at: number; kind: string };
+  /** 정해진 시각의 짧은 사건: 화면 밖 사방에서 같은 종류의 방울이 pairs쌍 몰려온다 (시각 순) */
+  events?: { at: number; enemy: string; pairs: number; name: string; sub: string }[];
+  /** 스테이지 시작 알림에 덧붙이는 글 (새 방울 소개) */
+  note?: string;
   spawn: SpawnPhase[];
 }
 
@@ -577,7 +587,12 @@ export type GameEvent =
   | { type: "wrapup-start" }
   | { type: "level-up"; level: number; picked: string }
   | { type: "stage-clear"; vanished: number }
-  | { type: "stall" };
+  | { type: "stall" }
+  | { type: "stage-event"; name: string; sub: string }
+  /** 우산 방울의 우산이 접힘 / 쌍둥이가 갈라짐 / 물총 발사 */
+  | { type: "guard-break"; id: number; x: number; y: number }
+  | { type: "split"; x: number; y: number; color: Color }
+  | { type: "squirt"; x: number; y: number };
 
 export interface Chest {
   x: number;
@@ -723,6 +738,10 @@ export interface Game {
   spawnTimer: number;
   enemyDefs: Record<string, EnemyDef>;
   grid: SpatialHash;
+  /** 우산이 멀쩡한 우산 방울들 (rebuildGrid가 채운다) */
+  guards: Enemy[];
+  /** 지난 스테이지 사건 수 */
+  eventsDone: number;
   /** 레벨업 카드 고르기 (없으면 기본 봇 규칙) */
   chooseCard: ((cards: Card[], g: Game) => number) | null;
   /** true면 레벨업·상자 선택을 choices에 쌓고 멈춘다 (화면에서 사람이 고른다). false면 봇 규칙으로 바로 고른다 */

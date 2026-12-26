@@ -98,6 +98,25 @@ describe("번개 줄", () => {
     expect(Object.values(g.stats.defeated).reduce((a, n) => a + n, 0)).toBe(4);
   });
 
+  it("우산 아래의 이은 방울은 따라 터지지 않고, 따라 터진 쌍둥이는 갈라진다", () => {
+    const { g, w } = game("spark");
+    const { x, y } = g.player;
+    const a = put(g, "red", x + 100, y);
+    const safe = put(g, "red", x + 230, y);
+    const twin = put(g, "red", x + 250, y - 150, { kind: "twin" });
+    run(g, 1);
+    w.cd = 999;
+    safe.link = twin.link = { ...a.link! };
+    const umbrella = put(g, "blue", safe.x + 40, safe.y, { kind: "umbrella" });
+    g.guards = [umbrella];
+    const m = put(g, "red", a.x + 28, a.y);
+    const n = put(g, "red", a.x, a.y + 28);
+    popCluster(g, [a, m, n].map((e) => g.enemies.indexOf(e)), m, "red", { by: "ball" });
+    expect(safe.dead).toBe(false);
+    expect(twin.dead).toBe(true);
+    expect(g.enemies.filter((e) => e.kind === "baby")).toHaveLength(2);
+  });
+
   it("줄이 없는 팝은 그대로다", () => {
     const g = emptyGame({});
     const list = [put(g, "red", 100, 100), put(g, "red", 128, 100), put(g, "red", 114, 124)];

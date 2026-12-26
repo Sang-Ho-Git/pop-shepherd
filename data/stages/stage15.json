@@ -90,8 +90,11 @@
   ],
   "eliteHpMul": 3,
   "mix": {
-    "spiky": 0.18,
-    "runner": 0.18
+    "spiky": 0.15,
+    "runner": 0.15,
+    "stone": 0.08,
+    "umbrella": 0.03,
+    "squirt": 0.03
   },
   "rocks": [
     {

@@ -6,6 +6,7 @@ import { spawnEnemy } from "./spawner.ts";
 import { findCluster, touching } from "./match.ts";
 import { popCluster } from "./pops.ts";
 import { weakBallHit } from "./bosses.ts";
+import { breakGuard, guarded } from "./traits.ts";
 
 /**
  * 색 공 던지기 (실험 규칙, g.ballMode).
@@ -46,7 +47,7 @@ export function initBall(g: Game): void {
  * 공간 해시를 쓰지 않는다: 화면 그리기·던지기는 해시를 다시 채우기 전에 불리므로, 적 목록을 직접 훑는다.
  */
 export function readyClusters(g: Game, color: MatchColor, minSize = 2): { x: number; y: number; ids: number[] }[] {
-  const list = g.enemies.filter((e) => !e.dead && e.rank === "normal" && (e.color === color || e.color === "rainbow"));
+  const list = g.enemies.filter((e) => !e.dead && e.rank === "normal" && (e.color === color || e.color === "rainbow") && !guarded(g, e));
   const out: { x: number; y: number; ids: number[] }[] = [];
   const seen = new Set<Enemy>();
   for (const start of list) {
@@ -313,6 +314,8 @@ export function tickBalls(g: Game): void {
 /** 공이 적에 맞았을 때. 공이 계속 굴러가면 true (당구처럼 맞고 튕김), 끝나면 false */
 function resolveBallHit(g: Game, ball: Game["balls"][number], hitIdx: number): boolean {
   const e = g.enemies[hitIdx] as Enemy;
+  // 우산: 어느 색 공이든 직접 맞히면 우산이 접힌다 (공은 사라진다)
+  if (breakGuard(g, e)) return false;
   const same = e.rank === "normal" && (e.color === ball.color || e.color === "rainbow");
   if (e.color === "gray" && e.rank === "normal") {
     // 회색: 공 색으로 물든다 (매치가 안 되던 회색이 쓸모가 생긴다). 공은 사라진다

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { CHARACTERS, ENEMIES, WEAPONS } from "../src/data/index.ts";
 import { ACHIEVEMENTS } from "../src/progression/achievements.ts";
-import { achievementProgress, collection, emptyDex, knownDex, obtainableEnemies, obtainableWeapons, percent, stageKinds } from "../src/progression/dex.ts";
+import { achievementProgress, collection, dexHasNews, emptyDex, knownDex, markDexViewed, obtainableEnemies, obtainableWeapons, percent, stageKinds } from "../src/progression/dex.ts";
 import { newSave, parseSave, recordRun, serializeSave } from "../src/progression/save.ts";
+import { newlyUnlockedExtras } from "../src/progression/unlocks.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { step } from "../src/core/game.ts";
 import { botInput } from "../src/sim/bot.ts";
@@ -92,5 +93,23 @@ describe("도감 배지 시트", () => {
     const { existsSync } = await import("node:fs");
     for (const a of ACHIEVEMENTS)
       if (existsSync(new URL(`../assets/store/achievements/${a.id}.png`, import.meta.url))) expect(BADGE_IDS).toContain(a.id);
+  });
+});
+
+describe("도감 새 항목 표시, 끝없는 밤 열림 알림", () => {
+  it("판을 안 한 세이브에는 없고, 모은 것이 늘면 켜지고, 열어 보면 꺼진다", () => {
+    expect(dexHasNews(newSave())).toBe(false);
+    const s = recordRun(newSave(), { character: "olly", reached: 0, won: false, coins: 0, dex: { used: ["herd_dog"], seen: ["jelly"] } });
+    expect(dexHasNews(s)).toBe(true);
+    const seen = markDexViewed(s);
+    expect(dexHasNews(seen)).toBe(false);
+    expect(dexHasNews(recordRun(seen, { character: "olly", reached: 0, won: false, coins: 0, dex: { used: ["kick"] } }))).toBe(true);
+  });
+
+  it("첫 완주에만 끝없는 밤이 새로 열린 것으로 알린다", () => {
+    const a = newSave();
+    const b = recordRun(a, { character: "olly", reached: 15, won: true, coins: 0 });
+    expect(newlyUnlockedExtras(a, b).endless).toBe(true);
+    expect(newlyUnlockedExtras(b, recordRun(b, { character: "olly", reached: 15, won: true, coins: 0 })).endless).toBe(false);
   });
 });

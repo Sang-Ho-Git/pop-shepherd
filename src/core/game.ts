@@ -10,6 +10,7 @@ import { tickSpawner } from "../combat/spawner.ts";
 import { milkHealMul } from "./stageNo.ts";
 import { fireWeapons, tickEffects, tickFlowers, tickHerds, tickTotems, tickWalls } from "../weapons/weapons.ts";
 import { spawnScheduled, tickBosses, tickHazards } from "../combat/bosses.ts";
+import { tickSnipers } from "../combat/traits.ts";
 import { collectChest } from "../progression/chest.ts";
 import { initBall, tickBallThrow, tickBalls } from "../combat/ball.ts";
 import { checkLevelUp } from "../progression/levelup.ts";
@@ -93,6 +94,8 @@ export function createGame(cfg: GameConfig): Game {
     spawnTimer: 0,
     enemyDefs: cfg.enemyDefs,
     grid: new SpatialHash(arena.w, arena.h, 64),
+    guards: [],
+    eventsDone: 0,
     chooseCard: null,
     chooseBranch: null,
     manualChoices: cfg.manualChoices ?? false,
@@ -150,9 +153,13 @@ export function createGame(cfg: GameConfig): Game {
 
 export function rebuildGrid(g: Game): void {
   g.grid.clear();
+  g.guards.length = 0;
   for (let i = 0; i < g.enemies.length; i++) {
     const e = g.enemies[i];
-    if (e && !e.dead) g.grid.insert(i, e.x, e.y);
+    if (e && !e.dead) {
+      g.grid.insert(i, e.x, e.y);
+      if (e.trait === "guard" && !e.broken) g.guards.push(e);
+    }
   }
 }
 
@@ -238,7 +245,10 @@ function chase(g: Game): void {
     const dy = p.y - e.y;
     const d = Math.hypot(dx, dy);
     // 겁쟁이 양: 가까우면 도망간다
-    const away = e.trait === "runner" && d < RULES.traits.runnerFlee ? -1 : 1;
+    let away = e.trait === "runner" && d < RULES.traits.runnerFlee ? -1 : 1;
+    // 물총 방울: 쏘는 거리에서 멈추고, 너무 가까우면 천천히 물러난다 (무리에 끌리지 않는다)
+    const sniper = e.trait === "sniper";
+    if (sniper && d < RULES.traits.sniperStay) away = d < RULES.traits.sniperBack ? -0.6 : 0;
     const slowK = e.slowT ? 1 - (e.slowMul ?? 0) : 1;
     const sp = e.speed * (inStream(g, e.y) ? RULES.terrain.streamSlow : 1) * slowK;
     // 무리로 걷기: 무리 중심에서 플레이어 쪽 방향을 다 같이 쓴다 (대형이 그대로 옮겨 간다)
@@ -253,7 +263,7 @@ function chase(g: Game): void {
     }
     e.vx = d < 1e-9 ? 0 : ((away * dx) / d) * sp;
     e.vy = d < 1e-9 ? 0 : ((away * dy) / d) * sp;
-    if (cs <= 0 || e.speed <= 0 || e.color === "gray" || e.rank !== "normal") continue;
+    if (cs <= 0 || e.speed <= 0 || e.color === "gray" || e.rank !== "normal" || sniper) continue;
     const coh = RULES.cohesion;
     let sx = 0;
     let sy = 0;
@@ -556,6 +566,7 @@ export function step(g: Game, input: Input): void {
   spawnScheduled(g);
   chase(g);
   tickBosses(g);
+  tickSnipers(g);
   tickWind(g);
   tickTotems(g);
   tickHerds(g);
