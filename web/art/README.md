@@ -22,7 +22,7 @@
 | charm-*.webp | 색 방울에 얹는 장식 (stone 돌, twin 쌍둥이, baby 아기, umbrella 우산, umbrella-broken 접힌 우산) | 160×160 | 몸 가운데 (80, 102), 몸 반지름 48 (render.ts의 CHARM_ART). 눈과 입 표식 자리는 비운다 |
 | charm-squirt.webp | 물총 (겨누는 쪽으로 돌린다. 그림은 오른쪽을 겨눈 모습) | 120×99 | 원화 160×132에서 몸 가운데 (-34, 60), 몸 반지름 98 (GUN_ART) |
 | altar.webp, blade.webp, cotton.webp, drop.webp, glove.webp | 위험 제단, 회오리 칼날, 보스의 솜사탕 뭉치, 물총알, 바꿔치기의 마술 장갑 | 240, 128, 96, 108×72, 96 | 제단의 촛불은 render.ts가 그린다. 물총알은 오른쪽을 향하고 기준점은 (0.667, 0.5) |
-| icons.webp | 무기 11·패시브 11·도전 카드 2·그 밖 8·영구 강화 항목 29·나중에 더한 캐릭터 여덟의 무기 8과 강화 24·바로 팡 카드 3 (카드, HUD, 상점, 상자, 일시정지, 영구 강화) | 640×1040 | 80px 칸 8×13 (끝의 다섯 칸은 비어 있다). 차례는 build-art.mjs의 ICON_ORDER = web/art.ts의 ICONS. 무기는 파란 네모, 패시브는 분홍 동그라미, 도전은 주황 팔각, 그 밖은 청록 동그라미. HUD에서 20px로 보인다. 진화 표시(금테·별)는 CSS |
+| icons.webp | 무기 11·패시브 11·도전 카드 2·그 밖 8·영구 강화 항목 29·나중에 더한 캐릭터 열의 무기 10과 강화 30·바로 팡 카드 3 (카드, HUD, 상점, 상자, 일시정지, 영구 강화) | 640×1120 | 80px 칸 8×14 (끝의 다섯 칸은 비어 있다). 차례는 build-art.mjs의 ICON_ORDER = web/art.ts의 ICONS. 무기는 파란 네모, 패시브는 분홍 동그라미, 도전은 주황 팔각, 그 밖은 청록 동그라미. HUD에서 20px로 보인다. 진화 표시(금테·별)는 CSS |
 
 보스·엘리트 그림에는 **몸 색을 넣지 않는다.** 몸 색은 게임 규칙이라(맞는 색 공, 색 바뀜, 색약 보조) 색 몸통과 색 표식은 render.ts가 칠하고, 그 위에 색 중립 장식만 얹는다. 몸통 아래쪽(표식 자리)은 비워 둔다.
 
@@ -49,3 +49,7 @@
 
 - 바닥: "top-down 2D game arena floor, dark navy night candy playground, soft rounded glossy tiles, faint court lines and a star emblem in the center, very dark and low contrast, stylized casual game art, orthographic view from directly above, no characters, no text, 16:9"
 - 물건: "single game item icon, glossy candy style, thick dark navy outline, soft highlights, centered, transparent background, casual arcade game art" + 물건 이름 (octagonal jelly gem block / pink flower bumper / pair of cherries / gold star coin / round black bomb / purple treasure chest with gold bands)
+
+## 압축
+
+게임에 들어가는 그림은 png로 구운 뒤 `tools/webp.mjs`(→ `tools/webp.py`, `python3`와 `pip install pillow` 필요)로 압축한다. 브라우저가 바로 굽는 것보다 같은 품질에서 6%쯤 작다. 품질 값은 `tools/build-art.mjs`의 `ASSETS`, 업적 시트는 `tools/build-badges.mjs`에 있다. 이미 구운 webp를 다시 압축하지 말고 늘 원화에서 다시 굽는다.
