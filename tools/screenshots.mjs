@@ -32,6 +32,7 @@ const SCENES = [
   ["boomer", "auto-boomer-x2-s7", 16, 4, 4, "play"],
   ["breeze", "auto-breeze-x2-s12", 16, 4, 4, "play"],
   ["boss5", "auto-shepherd-x2-s5", 20, 4, 5, "boss"],
+  ["boss10", "auto-olly-x2-s10", 24, 4, 5, "boss"],
   ["boss15", "auto-olly-x2-s15", 20, 4, 5, "boss"],
   ["card", "auto-cue-x2-s7", 14, 6, 0.2, "card"],
   // 새 방울: 우산·쌍둥이(14), 물총(12)

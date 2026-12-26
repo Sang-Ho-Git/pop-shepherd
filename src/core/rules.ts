@@ -138,7 +138,7 @@ export const RULES = {
     /** 보호막은 이 시간이 지나면 저절로 풀린다 (그로기 없이). 못 깨도 판이 멈추지 않게 */
     shieldTimeout: 25,
     /** 공격 피해 배율 (기준: 적 params.hit × 스테이지 contactMul) */
-    attackMul: { slam: 1, dash: 1, fan: 0.45, splash: 0.9, tongue: 0.8, rain: 0.5, ring: 0.4 } as Record<string, number>,
+    attackMul: { slam: 1, dash: 1, fan: 0.45, splash: 0.9, tongue: 0.8, rain: 0.5, ring: 0.4, waltz: 0.7, spotlight: 0.7 } as Record<string, number>,
     /** 탄: 반지름, 속도(px/s), 수명(s) */
     shotRadius: 11,
     shotSpeed: 360,

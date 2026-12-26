@@ -1023,4 +1023,8 @@ export const EN: Record<string, string> = {
   "쓰러져도 한 번 일어난다": "Get back up once",
   "튼튼한 방울막": "Sturdy bubble",
   "최대 체력이 20% 많다": "20% more max HP",
+  /* ── 보름달 방울 ── */
+  "보름달 방울": "Full Moon Bubble",
+  "10스테이지의 보스. 연쇄로 터뜨려야 크게 아프다. 틈이 하나 있는 원과 엇갈리는 달빛 줄을 피하자.": "Boss of stage 10. Chains hurt it most. Slip through the gap in its ring and between its moonbeams.",
+  "연쇄로 터뜨려야 크게 아프다 · 원의 틈으로, 달빛 줄 사이로 비켜라": "Chains hurt it most · slip through the ring's gap, dodge between the beams",
 };
