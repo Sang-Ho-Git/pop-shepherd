@@ -347,24 +347,31 @@ export function drawDecor(ctx: Ctx, ids: readonly DecorId[], time: number): void
   ctx.save();
   ctx.lineCap = ctx.lineJoin = "round";
   if (has("aurora")) {
-    // 두 겹이 서로 다른 빠르기로 천천히 미끄러진다
     const lw = Math.ceil(w * 1.3);
-    const far = layer("aurora0", lw, Math.ceil(150 * u), (x) => aurora(x, lw, 110 * u, 90 * u, "230,140,240", 0.26, 4.2, u));
-    const near = layer("aurora1", lw, Math.ceil(245 * u), (x) => {
+    const c = layer("aurora", lw, Math.ceil(245 * u), (x) => {
+      aurora(x, lw, 110 * u, 90 * u, "230,140,240", 0.26, 4.2, u);
       aurora(x, lw, 150 * u, 130 * u, "120,235,220", 0.3, 0, u);
       aurora(x, lw, 205 * u, 110 * u, "130,240,160", 0.2, 2.1, u);
     });
-    ctx.drawImage(far, Math.round(w * 0.15 * (Math.sin(time * 0.11) - 1)), 0);
-    ctx.drawImage(near, Math.round(w * 0.15 * (Math.sin(time * 0.17 + 2) - 1)), Math.round(Math.sin(time * 0.4) * 5 * u));
+    // 화면에 보이는 만큼만 잘라 천천히 미끄러뜨린다
+    const sx = Math.round((lw - w) * (0.5 + 0.5 * Math.sin(time * 0.17)));
+    ctx.drawImage(c, sx, 0, w, c.height, 0, 0, w, c.height);
   }
   // 화면을 가로지르는 큰 무지개: 양 끝은 언덕 뒤로 사라지고 꼭대기는 메뉴 판 위로 보인다
   if (has("rainbow")) {
     const c = layer("rainbow", w, Math.ceil(h * 0.8), (x) => rainbow(x, w / 2, h * 0.8, w * 0.46, h * 0.72, 13 * u, 0.42));
-    // 비어 있는 가운데는 빼고 위와 양옆만 붙인다
-    const top = Math.round(h * 0.34);
-    const side = Math.round(w * 0.25);
-    ctx.drawImage(c, 0, 0, w, top, 0, 0, w, top);
-    for (const x of [0, w - side]) ctx.drawImage(c, x, top, side, c.height - top, x, top, side, c.height - top);
+    // 세로로 잘라 띠가 지나는 높이만 붙인다 (빈 곳까지 붙이면 넓어서 느리다)
+    const n = 32;
+    const arch = (x: number, rx: number, ry: number): number => h * 0.8 - ry * Math.sqrt(Math.max(0, 1 - ((x - w / 2) / rx) ** 2));
+    for (let i = 0; i < n; i++) {
+      const x0 = Math.round((i * w) / n);
+      const x1 = Math.round(((i + 1) * w) / n);
+      const near = Math.abs(x0 - w / 2) < Math.abs(x1 - w / 2) ? x0 : x1;
+      const far = near === x0 ? x1 : x0;
+      const y0 = Math.max(0, Math.floor(arch(near, w * 0.46 + 8 * u, h * 0.72 + 8 * u)));
+      const y1 = Math.min(c.height, Math.ceil(arch(far, w * 0.46 - 74 * u, h * 0.72 - 74 * u)));
+      if (y1 > y0) ctx.drawImage(c, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+    }
   }
   if (has("meteors")) {
     for (let k = 0; k < 2; k++) {
@@ -402,15 +409,17 @@ export function drawDecor(ctx: Ctx, ids: readonly DecorId[], time: number): void
     }
   }
   if (has("flags")) {
-    const n = Math.ceil(w / (44 * u));
-    const sag = (x: number): number => 10 * u + Math.abs(Math.sin((x / w) * Math.PI * 3)) * 34 * u;
-    ctx.beginPath();
-    for (let i = 0; i <= n * 2; i++) ctx.lineTo((i * w) / (n * 2), sag((i * w) / (n * 2)));
-    rope(ctx, "#fff3dc", 2.4 * u, 1.6 * u);
-    for (let i = 0; i < n; i++) {
-      const x = ((i + 0.5) * w) / n;
-      stamp(ctx, "flag", x, sag(x), u, i, Math.sin(time * 1.8 + i * 0.9) * 0.09);
-    }
+    // 줄과 깃발을 한 장으로 그려 두고 바람에 살짝 오르내린다
+    const c = layer("flags", w, Math.ceil(86 * u), (x) => {
+      const n = Math.ceil(w / (44 * u));
+      const sag = (q: number): number => 12 * u + Math.abs(Math.sin((q / w) * Math.PI * 3)) * 34 * u;
+      x.lineCap = x.lineJoin = "round";
+      x.beginPath();
+      for (let i = 0; i <= n * 2; i++) x.lineTo((i * w) / (n * 2), sag((i * w) / (n * 2)));
+      rope(x, "#fff3dc", 2.4 * u, 1.6 * u);
+      for (let i = 0; i < n; i++) stamp(x, "flag", ((i + 0.5) * w) / n, sag(((i + 0.5) * w) / n), u, i, Math.sin(i * 2.4) * 0.12);
+    });
+    ctx.drawImage(c, 0, Math.round(Math.sin(time * 1.6) * 2.2 * u - 2 * u));
   }
   if (has("balloons")) {
     for (let i = 0; i < 7; i++) {
@@ -426,31 +435,48 @@ export function drawDecor(ctx: Ctx, ids: readonly DecorId[], time: number): void
       stamp(ctx, "balloon", x, y, u * (0.95 + (i % 3) * 0.1), i, Math.sin(time + i) * 0.07);
     }
   }
-  if (has("trees")) for (const [fx, s, c] of [[0.13, 0.68, 2], [0.87, 0.72, 3], [0.05, 1, 0], [0.95, 1.05, 4]] as const) lolly(ctx, w * fx, h - 165 * s * u, h + 8 * u, s * u, c);
+  if (has("trees")) {
+    for (const [fx, s, c] of [[0.13, 0.68, 2], [0.87, 0.72, 3], [0.05, 1, 0], [0.95, 1.05, 4]] as const) {
+      const tw = Math.ceil(120 * s * u);
+      const th = Math.ceil(224 * s * u);
+      const tree = layer(`tree${c}`, tw, th, (x) => {
+        x.lineCap = x.lineJoin = "round";
+        lolly(x, tw / 2, 58 * s * u, th + 8 * u, s * u, c);
+      });
+      ctx.drawImage(tree, Math.round(w * fx - tw / 2), h - th);
+    }
+  }
   if (has("flowers")) {
-    // 두 줄: 뒤에는 작고 어둡게, 앞에는 크게. 줄기와 잎이 있다
+    // 두 줄: 뒤에는 작고 어둡게, 앞에는 크게. 줄기와 잎이 있다.
+    // 줄마다 한 장으로 그려 두고 좌우로 살랑인다
     for (const back of [true, false]) {
-      const n = Math.ceil(w / ((back ? 62 : 74) * u));
-      for (let i = 0; i < n; i++) {
-        const k = back ? 0.72 : 0.95 + ((i * 5) % 3) * 0.14;
-        const x = ((i + (back ? 0.75 : 0.3) + ((i * 7) % 5) * 0.09) * w) / n;
-        const tall = (back ? 44 : 22 + ((i * 13) % 4) * 7) * u;
-        const sway = Math.sin(time * 1.3 + i * 1.1) * 3 * u;
-        const y = h - tall;
-        ctx.beginPath();
-        ctx.moveTo(x, h + 4);
-        ctx.quadraticCurveTo(x, h - tall * 0.5, x + sway, y);
-        rope(ctx, back ? "#2f9a68" : "#4fd68a", 3 * k * u, 1.5 * k * u);
-        ctx.fillStyle = back ? "#2f9a68" : "#6ee69c";
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = 1.5 * k * u;
-        const side = i % 2 ? 1 : -1;
-        ctx.beginPath();
-        ctx.ellipse(x + side * 7 * k * u, h - tall * 0.32, 7.5 * k * u, 3.6 * k * u, side * -0.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        stamp(ctx, "flower", x + sway, y, k * u, i * 2 + (back ? 1 : 0), Math.sin(time * 1.3 + i * 1.1) * 0.12);
-      }
+      const fh = Math.ceil(76 * u);
+      const pad = Math.ceil(6 * u);
+      const c = layer(back ? "flowers0" : "flowers1", w + pad * 2, fh, (x0) => {
+        x0.lineCap = x0.lineJoin = "round";
+        const n = Math.ceil(w / ((back ? 62 : 74) * u));
+        for (let i = 0; i < n; i++) {
+          const k = back ? 0.72 : 0.95 + ((i * 5) % 3) * 0.14;
+          const x = pad + ((i + (back ? 0.75 : 0.3) + ((i * 7) % 5) * 0.09) * w) / n;
+          const tall = (back ? 44 : 22 + ((i * 13) % 4) * 7) * u;
+          const lean = Math.sin(i * 2.3) * 4 * u;
+          const y = fh - tall;
+          x0.beginPath();
+          x0.moveTo(x, fh + 4);
+          x0.quadraticCurveTo(x, fh - tall * 0.5, x + lean, y);
+          rope(x0, back ? "#2f9a68" : "#4fd68a", 3 * k * u, 1.5 * k * u);
+          x0.fillStyle = back ? "#2f9a68" : "#6ee69c";
+          x0.strokeStyle = INK;
+          x0.lineWidth = 1.5 * k * u;
+          const side = i % 2 ? 1 : -1;
+          x0.beginPath();
+          x0.ellipse(x + side * 7 * k * u, fh - tall * 0.32, 7.5 * k * u, 3.6 * k * u, side * -0.5, 0, Math.PI * 2);
+          x0.fill();
+          x0.stroke();
+          stamp(x0, "flower", x + lean, y, k * u, i * 2 + (back ? 1 : 0), Math.sin(i * 2.3) * 0.2);
+        }
+      });
+      ctx.drawImage(c, Math.round(-pad + Math.sin(time * 1.2 + (back ? 1.5 : 0)) * 2.5 * u), h - fh);
     }
   }
   if (has("friends")) {
