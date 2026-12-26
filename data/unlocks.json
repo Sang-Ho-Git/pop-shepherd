@@ -107,22 +107,22 @@
     "stack": {
       "any": [{ "kind": "total", "stat": "evolutions", "n": 90 }],
       "text": "무기 진화 모두 합쳐 90번",
-      "at": 31
+      "at": 29
     },
     "thump": {
       "any": [{ "kind": "total", "stat": "reached", "n": 450 }],
       "text": "스테이지 모두 합쳐 450개 넘기기",
-      "at": 42
+      "at": 38
     },
     "gulp": {
       "any": [{ "kind": "total", "stat": "cherries", "n": 600 }],
       "text": "체리 600개 줍기",
-      "at": 16
+      "at": 15
     },
     "echo": {
       "any": [{ "kind": "total", "stat": "threeCushions", "n": 130 }],
       "text": "3쿠션 팝 130번",
-      "at": 26
+      "at": 28
     },
     "twinkle": {
       "any": [
