@@ -41,6 +41,14 @@ function better(key: string, a: number, b: number): number {
   return LOWER_IS_BETTER.has(key) ? Math.min(a, b) : Math.max(a, b);
 }
 
+/**
+ * 무기가 건드린 적의 원인 표시. 공이 날려 아직 날아가는 중이면 덮지 않는다 (덮으면 부딪혀도 터지지 않는다).
+ * 무기가 실제로 다시 날렸으면 launch가 원인을 비우므로 그때는 무기가 원인이 된다.
+ */
+function markCause(e: Enemy, id: string): void {
+  if (!(e.state === "launched" && e.cause === "ball")) e.cause = id;
+}
+
 /** 무기 최고 레벨 (그다음은 진화). Lv4에서 갈래 A/B를 고른다. */
 export const MAX_LEVEL = 7;
 export const BRANCH_LEVEL = 4;
@@ -807,7 +815,8 @@ export function fireWeapons(g: Game): void {
     // 양몰이 개는 추적 AI보다 먼저 속도를 정해야 해서 tickHerds가 따로 돈다 (적분 앞)
     if (w.level.params.herd) continue;
     if (w.def.behavior === "orbit") {
-      tickOrbit(g, w, buf);
+      if (w.level.params.yoyo) tickYoyo(g, w, buf);
+      else tickOrbit(g, w, buf);
       continue;
     }
     // 이동 울타리는 쿨다운 없이 늘 플레이어 앞에 있다
@@ -815,6 +824,7 @@ export function fireWeapons(g: Game): void {
       tickHurdle(g, w, buf);
       continue;
     }
+    if (w.level.params.wire) tickWires(g);
     w.cd = Math.max(0, w.cd - DT);
     if (w.cd > 0) continue;
     let hits: number;
@@ -826,13 +836,13 @@ export function fireWeapons(g: Game): void {
         hits = w.level.params.fan ? fireFan(g, w, buf) : fireDirectional(g, w, buf);
         break;
       case "zone":
-        hits = w.level.params.paint ? firePuddle(g, w, buf) : fireZone(g, w, buf);
+        hits = w.level.params.garden ? fireSeed(g, w, buf) : w.level.params.paint ? firePuddle(g, w, buf) : fireZone(g, w, buf);
         break;
       case "pull":
         hits = firePull(g, w, buf);
         break;
       case "projectile":
-        hits = w.level.params.bank ? fireBank(g, w) : fireProjectile(g, w, buf);
+        hits = w.level.params.wire ? fireWire(g, w, buf) : w.level.params.bank ? fireBank(g, w) : fireProjectile(g, w, buf);
         break;
       case "wall":
         hits = fireWall(g, w, buf);
@@ -844,7 +854,7 @@ export function fireWeapons(g: Game): void {
     w.cd = cooldownOf(g, w.level, w.def.id);
     w.fires++;
     w.hits += hits;
-    for (const e of g.enemies) if (firedIds.includes(e.id)) e.cause = w.def.id;
+    for (const e of g.enemies) if (firedIds.includes(e.id)) markCause(e, w.def.id);
     g.events.push({ type: "fire", weapon: w.def.id, hits, ids: firedIds });
   }
 }
@@ -1348,7 +1358,7 @@ function explodeKeg(g: Game, f: { weapon: WeaponInstance; x: number; y: number; 
   for (const e of enemiesWithin(g, f.x, f.y, f.radius, buf)) {
     // 엘리트·보스는 밀지 않는다 (계속 밀려 다가오지도 공격하지도 못하면 후반 보스가 너무 쉽다). 피해만 준다
     if (e.rank === "normal") launch(e, e.x - f.x, e.y - f.y, f.knock, src(w.level));
-    e.cause = w.def.id;
+    markCause(e, w.def.id);
     damage(g, e, w.level.damage);
     w.hits++;
   }
@@ -1403,4 +1413,293 @@ function gust(g: Game, w: WeaponInstance, buf: number[]): number {
   firedIds = targets.map((e) => e.id);
   g.events.push({ type: "gust", x: p.x, y: p.y, dx: fx, dy: fy, range, coneDeg });
   return targets.length;
+}
+
+/* ───────────────────────── 파직·새록·빙글 전용 무기 ───────────────────────── */
+
+/** 줄의 남은 시간을 줄인다. 시간이 다 되면 끊긴다 */
+function tickWires(g: Game): void {
+  for (const e of g.enemies) if (e.link && (e.link.t -= DT) <= 0) delete e.link;
+}
+
+/**
+ * 번개 줄 (projectile 모듈 재사용): 사거리 안에서 가장 가까운 방울부터 같은 색을 jump 거리 안에서 차례로 이어 links마리까지 한 줄로 묶는다.
+ * sets면 서로 다른 색으로 줄을 여러 개. 이은 방울은 피해를 입고 stun초 멈춘다. 따라 터지는 것은 combat/pops.ts의 popWired.
+ * 두 마리 이상 이어지는 색이 없으면 쏘지 않는다.
+ */
+function fireWire(g: Game, w: WeaponInstance, buf: number[]): number {
+  const p = g.player;
+  const lv = w.level;
+  const range = param(lv, "range") * p.stats.area;
+  const jump = param(lv, "jump") * p.stats.area;
+  const dist = (a: { x: number; y: number }, b: { x: number; y: number }): number => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+  const free = enemiesWithin(g, p.x, p.y, range, buf).filter((e) => e.rank === "normal" && !e.link && e.state !== "launched" && e.color !== "gray" && e.color !== "rainbow");
+  const chains: Enemy[][] = [];
+  for (const color of MATCH_COLORS) {
+    const same = free.filter((e) => e.color === color).sort((a, b) => dist(a, p) - dist(b, p) || a.id - b.id);
+    const first = same.shift();
+    if (!first) continue;
+    const chain = [first];
+    let last = first;
+    while (chain.length < param(lv, "links") && same.length > 0) {
+      let best = -1;
+      let bestD = jump * jump;
+      for (let i = 0; i < same.length; i++) {
+        const d = dist(last, same[i] as Enemy);
+        if (d <= bestD) {
+          best = i;
+          bestD = d;
+        }
+      }
+      if (best < 0) break;
+      last = same.splice(best, 1)[0] as Enemy;
+      chain.push(last);
+    }
+    if (chain.length >= 2) chains.push(chain);
+  }
+  if (chains.length === 0) return -1;
+  chains.sort((a, b) => b.length - a.length || dist(a[0]!, p) - dist(b[0]!, p));
+  const picked = chains.slice(0, param(lv, "sets", 1));
+  const knock = knockOf(g, lv);
+  const stunT = param(lv, "stun");
+  const ids: number[] = [];
+  for (const chain of picked) {
+    const id = g.nextWire++;
+    chain.forEach((e, ord) => {
+      e.link = { id, t: param(lv, "hold"), ord, color: e.color, weapon: w, shock: param(lv, "shock"), knock };
+      e.cause = w.def.id;
+      hold(e, stunT);
+      ids.push(e.id);
+    });
+    for (const e of chain) damage(g, e, lv.damage);
+  }
+  firedIds = ids;
+  return ids.length;
+}
+
+/** 방울을 sec초 동안 그 자리에 멈춰 세운다 (이미 더 긴 기절·얼음이면 그대로) */
+function hold(e: Enemy, sec: number): void {
+  e.state = "stunned";
+  e.stunT = Math.max(e.stunT, sec);
+  e.fx = null;
+  e.chainDepth = 0;
+  e.chainT = 0;
+  e.vx = 0;
+  e.vy = 0;
+}
+
+/** 새순을 심을 때 둘레에 있어야 하는 방울을 찾는 거리 */
+const SEED_SEEK = 320;
+/** 꽃밭이 방울을 붙잡는 간격 (s), 같은 방울을 풀린 뒤 다시 잡기까지의 여유 */
+const GARDEN_EVERY = 0.5;
+const GARDEN_REST = 2;
+
+/** 새순 화분 (zone 모듈 재사용): 발밑에 새순을 심는다. 같은 화분의 꽃밭이 이미 그 자리에 있으면 벗어날 때까지 기다린다 */
+function fireSeed(g: Game, w: WeaponInstance, buf: number[]): number {
+  const p = g.player;
+  const lv = w.level;
+  const radius = param(lv, "radius") * Math.min(p.stats.area, RULES.totem.areaCap);
+  const mine = g.flowers.filter((f) => f.weapon === w);
+  if (mine.some((f) => Math.hypot(f.x - p.x, f.y - p.y) < radius * 0.8)) return -1;
+  if (enemiesWithin(g, p.x, p.y, SEED_SEEK, buf).length < 2) return -1;
+  if (mine.length >= param(lv, "beds")) g.flowers.splice(g.flowers.indexOf(mine[0]!), 1);
+  const grow = param(lv, "grow");
+  g.flowers.push({ x: p.x, y: p.y, radius, grow, growTotal: grow, t: param(lv, "duration"), weapon: w, caught: new Map(), cd: 0 });
+  firedIds = [];
+  return 0;
+}
+
+/**
+ * 꽃밭: 다 자라면 안에 든 방울을 cap마리까지 root초 붙잡고 피해를 준다 (엘리트·보스는 느려지기만).
+ * 플레이어가 핀 꽃밭 안에 있으면 초당 heal만큼 회복 (여러 곳이 겹쳐도 가장 큰 값 하나). 시들 때 burst 반경으로 터진다.
+ */
+export function tickFlowers(g: Game): void {
+  if (g.flowers.length === 0) return;
+  const p = g.player;
+  let heal = 0;
+  const buf: number[] = [];
+  for (const f of g.flowers) {
+    if (f.grow > 0) {
+      f.grow -= DT;
+      continue;
+    }
+    f.t -= DT;
+    const lv = f.weapon.level;
+    if (Math.hypot(p.x - f.x, p.y - f.y) <= f.radius) heal = Math.max(heal, param(lv, "heal"));
+    f.cd -= DT;
+    if (f.cd <= 0) {
+      f.cd = GARDEN_EVERY;
+      const root = param(lv, "root");
+      let n = 0;
+      // 공간 해시는 지난 틱 끝의 것이라 거리를 다시 잰다
+      const inside = enemiesWithin(g, f.x, f.y, f.radius, buf).filter((e) => e.state !== "launched");
+      for (const e of inside) if (e.state === "stunned" && f.caught.has(e.id)) n++;
+      for (const e of inside) {
+        if (n >= param(lv, "cap")) break;
+        const last = f.caught.get(e.id);
+        if (e.state !== "walk" || (last !== undefined && g.time - last < root + GARDEN_REST)) continue;
+        f.caught.set(e.id, g.time);
+        f.weapon.hits++;
+        e.cause = f.weapon.def.id;
+        if (e.rank !== "normal") slowEnemy(e, 0.3, 1);
+        else {
+          n++;
+          hold(e, root);
+        }
+        damage(g, e, lv.damage);
+      }
+    }
+    const burst = lv.params.burst ?? 0;
+    if (f.t <= 0 && burst > 0) {
+      const radius = Math.max(f.radius, burst);
+      for (const e of enemiesWithin(g, f.x, f.y, radius, buf)) {
+        if (e.rank === "normal") {
+          launch(e, e.x - f.x, e.y - f.y, knockOf(g, lv), src(lv));
+          markCause(e, f.weapon.def.id);
+        }
+        damage(g, e, lv.damage);
+        f.weapon.hits++;
+      }
+      g.events.push({ type: "blast", x: f.x, y: f.y, radius });
+    }
+  }
+  g.flowers = g.flowers.filter((f) => f.grow > 0 || f.t > 0);
+  if (heal > 0 && !p.dead) p.hp = Math.min(p.maxHp, p.hp + heal * DT);
+}
+
+/** 끝에서 도는 요요가 조준을 따라가는 속도 (px/s), 같은 방울을 다시 치기까지 (s), 줄의 굵기 */
+const YOYO_FOLLOW = 480;
+const YOYO_REHIT = 0.45;
+const STRING_WIDTH = 4;
+
+/** 조준하는 자리 (최근에 겨누었으면 그 자리, 아니면 가장 가까운 방울) */
+function yoyoAim(g: Game, reach: number, buf: number[]): { x: number; y: number } | null {
+  const p = g.player;
+  if (p.aim && p.aimAt && g.time - p.aim.t <= AIM_HOLD) return { x: p.aimAt.x - p.x, y: p.aimAt.y - p.y };
+  let best: { x: number; y: number } | null = null;
+  let bestD = Infinity;
+  for (const e of enemiesWithin(g, p.x, p.y, reach * 1.2, buf)) {
+    const d = (e.x - p.x) ** 2 + (e.y - p.y) ** 2;
+    if (d < bestD) {
+      bestD = d;
+      best = { x: e.x - p.x, y: e.y - p.y };
+    }
+  }
+  return best;
+}
+
+/** 요요 알의 목표: 조준 방향(벌어진 각만큼 돌려)으로 reach를 넘지 않게 */
+function yoyoTarget(aim: { x: number; y: number }, reach: number, spread: number): { x: number; y: number } {
+  const d = Math.min(reach, Math.max(60, Math.hypot(aim.x, aim.y)));
+  const a = Math.atan2(aim.y, aim.x) + spread;
+  return { x: Math.cos(a) * d, y: Math.sin(a) * d };
+}
+
+/**
+ * 요요 (orbit 모듈 재사용): count개를 조준 쪽으로 던진다. 나가며(out) 치고, 끝에서 hang초 돌며(hang) 조준을 따라가고, 손으로 돌아온다(back).
+ * 알에 닿은 방울은 바깥으로 날아가며 피해를 입는다. 플레이어와 알 사이 줄은 걸어오는 방울이 넘지 못하고 (snag이면 걸린 방울이 잠깐 멈춘다),
+ * 그래서 움직이면 줄로 방울을 쓸어 낸다. 모두 돌아온 뒤에 쿨다운이 돈다.
+ */
+function tickYoyo(g: Game, w: WeaponInstance, buf: number[]): void {
+  const p = g.player;
+  const lv = w.level;
+  const reach = param(lv, "reach") * p.stats.area;
+  const size = param(lv, "size") * p.stats.area;
+  const speed = param(lv, "speed");
+  w.yoyos ??= [];
+  if (w.yoyos.length === 0) {
+    w.cd = Math.max(0, w.cd - DT);
+    if (w.cd > 0) return;
+    const aim = yoyoAim(g, reach, buf);
+    if (!aim) return;
+    const count = param(lv, "count");
+    for (let k = 0; k < count; k++) {
+      const spread = (k - (count - 1) / 2) * 0.7;
+      const t = yoyoTarget(aim, reach, spread);
+      w.yoyos.push({ x: p.x, y: p.y, phase: "out", t: param(lv, "hang"), spread, tx: t.x, ty: t.y, hit: new Map() });
+    }
+    w.fires++;
+    g.events.push({ type: "fire", weapon: w.def.id, hits: 0, ids: [] });
+  }
+  const knock = knockOf(g, lv);
+  const snag = lv.params.snag ?? 0;
+  for (const y of w.yoyos) {
+    const ox = y.x;
+    const oy = y.y;
+    if (y.phase === "hang") {
+      y.t -= DT;
+      const aim = p.aim && p.aimAt && g.time - p.aim.t <= AIM_HOLD ? { x: p.aimAt.x - p.x, y: p.aimAt.y - p.y } : null;
+      if (aim) {
+        const t = yoyoTarget(aim, reach, y.spread);
+        y.tx = t.x;
+        y.ty = t.y;
+      }
+      if (y.t <= 0) y.phase = "back";
+    }
+    const gx = y.phase === "back" ? p.x : p.x + y.tx;
+    const gy = y.phase === "back" ? p.y : p.y + y.ty;
+    const dx = gx - y.x;
+    const dy = gy - y.y;
+    const d = Math.hypot(dx, dy);
+    const step = (y.phase === "hang" ? YOYO_FOLLOW : speed) * DT;
+    if (d <= step) {
+      y.x = gx;
+      y.y = gy;
+      if (y.phase === "out") y.phase = "hang";
+      else if (y.phase === "back") y.t = -1;
+    } else {
+      y.x += (dx / d) * step;
+      y.y += (dy / d) * step;
+    }
+    // 알: 닿은 방울을 친다 (날아가는 중인 방울은 두 번 치지 않는다)
+    const mx = y.x - ox;
+    const my = y.y - oy;
+    for (const e of enemiesWithin(g, y.x, y.y, size, buf)) {
+      if (e.state === "launched") continue;
+      const last = y.hit.get(e.id);
+      if (last !== undefined && g.time - last < YOYO_REHIT) continue;
+      y.hit.set(e.id, g.time);
+      w.hits++;
+      if (e.rank === "normal") {
+        const rx = e.x - y.x;
+        const ry = e.y - y.y;
+        // 나가고 돌아올 때는 바깥 + 진행 방향, 끝에서 돌 때는 바깥
+        const k = y.phase === "hang" ? 0 : 0.15;
+        launch(e, rx + mx * k * size, ry + my * k * size, knock, src(lv));
+        markCause(e, w.def.id);
+      }
+      damage(g, e, lv.damage);
+    }
+    // 줄: 걸어오는 방울은 넘지 못한다
+    const vx = y.x - p.x;
+    const vy = y.y - p.y;
+    const l2 = vx * vx + vy * vy;
+    if (l2 < 1) continue;
+    const mid = Math.sqrt(l2) / 2;
+    for (const e of enemiesWithin(g, p.x + vx / 2, p.y + vy / 2, mid + STRING_WIDTH, buf)) {
+      if (e.dead || e.state === "launched" || e.rank !== "normal") continue;
+      const u = Math.max(0, Math.min(1, ((e.x - p.x) * vx + (e.y - p.y) * vy) / l2));
+      const qx = p.x + vx * u;
+      const qy = p.y + vy * u;
+      const ex = e.x - qx;
+      const ey = e.y - qy;
+      const ed = Math.hypot(ex, ey);
+      const min = e.radius + STRING_WIDTH;
+      if (ed >= min || ed < 1e-9) continue;
+      e.x = Math.max(e.radius, Math.min(g.arena.w - e.radius, qx + (ex / ed) * min));
+      e.y = Math.max(e.radius, Math.min(g.arena.h - e.radius, qy + (ey / ed) * min));
+      e.cause = w.def.id;
+      if (snag > 0 && e.state === "walk") {
+        const last = y.hit.get(e.id);
+        if (last === undefined || g.time - last >= snag + 1) {
+          y.hit.set(e.id, g.time);
+          hold(e, snag);
+          w.hits++;
+        }
+      }
+    }
+  }
+  const before = w.yoyos.length;
+  w.yoyos = w.yoyos.filter((y) => !(y.phase === "back" && y.t < 0));
+  if (before > 0 && w.yoyos.length === 0) w.cd = cooldownOf(g, lv);
 }

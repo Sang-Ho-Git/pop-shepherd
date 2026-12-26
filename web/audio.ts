@@ -89,8 +89,33 @@ export function unlock(): void {
   }
 }
 
+/** 동시에 울리는 소리의 상한: 한꺼번에 몰리면 새 소리를 버린다 (겹친 음량이 합쳐져 깨지는 것도 막는다) */
+export const MAX_VOICES = 32;
+let voices = 0;
+export const voiceCount = (): number => voices;
+function hold(node: OscillatorNode | AudioBufferSourceNode): void {
+  voices++;
+  node.onended = () => {
+    voices--;
+  };
+}
+
+/** 같은 소리를 다시 낼 수 있을 때까지의 간격 (ms). 같은 틱에 수십 번 불려도 한 번만 난다 */
+export const SOUND_GAP: Record<string, number> = {
+  pop: 25, stick: 60, cushion: 45, hit: 120, warn: 300, throwBall: 50, chest: 180, whistle: 150,
+  clear: 400, levelUp: 200, tick: 200, boss: 800, evolve: 500, bomb: 200, boom: 120, heal: 150,
+  death: 1000, revive: 1000, unlock: 600, win: 2000, buy: 80, frost: 250, gust: 250,
+};
+const lastPlayed: Record<string, number> = {};
+function gate(name: string): boolean {
+  const now = performance.now();
+  if (now - (lastPlayed[name] ?? -1e9) < (SOUND_GAP[name] ?? 0)) return false;
+  lastPlayed[name] = now;
+  return true;
+}
+
 function tone(freq: number, dur: number, type: OscillatorType, vol: number, slideTo?: number, delay = 0): void {
-  if (!ac || !master || muted || asleep) return;
+  if (!ac || !master || muted || asleep || voices >= MAX_VOICES) return;
   const t = ac.currentTime + delay;
   const o = ac.createOscillator();
   const gn = ac.createGain();
@@ -101,13 +126,14 @@ function tone(freq: number, dur: number, type: OscillatorType, vol: number, slid
   gn.gain.exponentialRampToValueAtTime(vol, t + 0.008);
   gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(gn).connect(master);
+  hold(o);
   o.start(t);
   o.stop(t + dur + 0.02);
 }
 
 /** 걸러 낸 잡음. sweepTo를 주면 거르는 높이가 그쪽으로 미끄러진다 (입바람 "후-") */
 function noise(dur: number, vol: number, freq: number, sweepTo?: number, delay = 0, q = 1): void {
-  if (!ac || !master || muted || asleep) return;
+  if (!ac || !master || muted || asleep || voices >= MAX_VOICES) return;
   const t = ac.currentTime + delay;
   const len = Math.floor(ac.sampleRate * dur);
   const buf = ac.createBuffer(1, len, ac.sampleRate);
@@ -123,6 +149,7 @@ function noise(dur: number, vol: number, freq: number, sweepTo?: number, delay =
   const gn = ac.createGain();
   gn.gain.value = vol;
   src.connect(f).connect(gn).connect(master);
+  hold(src);
   src.start(t);
 }
 
@@ -138,7 +165,6 @@ export function comboPitch(step: number): number {
   return 523.25 * Math.pow(2, semis / 12);
 }
 
-let lastPop = 0;
 /**
  * 12/4 방울 나라 소리: 네모·톱니파(딱딱한 전자음)를 빼고 사인파 물방울 "뽁"과 부드러운 잡음으로 바꿨다.
  * 콤보 음정(연쇄 단계마다 5음계 한 칸)은 그대로다.
@@ -146,10 +172,6 @@ let lastPop = 0;
 export const sfx = {
   /** 팝: 방울이 터지는 "뽁!" + 톡 터지는 막 소리. 큰 무리일수록 길고 낮은 울림이 붙는다 */
   pop(size: number, chainDepth: number): void {
-    // 한 프레임에 팝이 몰리면 몇 개만 소리 낸다
-    const now = performance.now();
-    if (now - lastPop < 25) return;
-    lastPop = now;
     const f = comboPitch(chainDepth);
     blip(f * 0.6, 0.07 + size * 0.008, 0.34, 0, 1.7);
     tone(f, 0.14 + size * 0.015, "triangle", 0.2, undefined, 0.02);
@@ -217,7 +239,72 @@ export const sfx = {
     [0, 2, 4, 7, 9, 12].forEach((s, i) => blip(comboPitch(s) * 0.8, 0.13, 0.2, i * 0.08, 1.25));
     [12, 16, 19].forEach((s) => tone(comboPitch(0) * Math.pow(2, s / 12), 0.5, "sine", 0.1, undefined, 0.5));
   },
+  /** 무기 진화: 아래에서 솟아오르는 긴 음 뒤에 높은 화음과 반짝임 */
+  evolve(): void {
+    tone(130, 0.5, "sine", 0.26, 520);
+    noise(0.45, 0.14, 500, 4000, 0, 0.7);
+    [12, 16, 19, 24].forEach((s) => tone(comboPitch(0) * Math.pow(2, s / 12), 0.6, "triangle", 0.1, undefined, 0.45));
+    [10, 12, 14].forEach((s, i) => blip(comboPitch(s), 0.08, 0.12, 0.55 + i * 0.07, 1.3));
+  },
+  /** 색 폭탄: 낮게 "펑" 하고 물방울이 흩어진다 */
+  bomb(): void {
+    tone(160, 0.35, "sine", 0.34, 50);
+    noise(0.25, 0.3, 700, 200, 0, 0.6);
+    [6, 9, 11].forEach((s, i) => blip(comboPitch(s), 0.06, 0.12, 0.05 + i * 0.04, 1.6));
+  },
+  /** 폭죽 통 폭발: 짧은 "펑" (입바람의 "후-"와 구별) */
+  boom(): void {
+    tone(120, 0.22, "sine", 0.3, 55);
+    noise(0.14, 0.24, 1100, 300, 0, 0.7);
+  },
+  /** 우유 회복: 부드럽게 올라가는 두 음 */
+  heal(): void {
+    tone(440, 0.14, "sine", 0.18, 550);
+    tone(660, 0.2, "sine", 0.16, 830, 0.1);
+  },
+  /** 쓰러짐: 천천히 내려가는 세 음 */
+  death(): void {
+    [0, 1, 2].forEach((i) => tone(330 / Math.pow(1.3, i), 0.35, "sine", 0.24, 250 / Math.pow(1.3, i), i * 0.22));
+    noise(0.4, 0.14, 400, 120);
+  },
+  /** 두 번째 기회: 내려갔다가 다시 솟는다 */
+  revive(): void {
+    tone(200, 0.4, "sine", 0.26, 800);
+    [7, 9, 12].forEach((s, i) => blip(comboPitch(s), 0.1, 0.16, 0.25 + i * 0.08, 1.25));
+  },
+  /** 새로 열림·업적: 짧은 "따라란" */
+  unlock(): void {
+    [0, 4, 7].forEach((s, i) => blip(comboPitch(0) * Math.pow(2, s / 12), 0.14, 0.2, i * 0.11, 1.15));
+    tone(comboPitch(0) * 2, 0.45, "triangle", 0.14, undefined, 0.33);
+  },
+  /** 완주: 긴 팡파르 */
+  win(): void {
+    [0, 4, 7, 12, 7, 12, 16].forEach((s, i) => blip(comboPitch(0) * Math.pow(2, s / 12), 0.16, 0.2, i * 0.13, 1.12));
+    [0, 4, 7, 12].forEach((s) => tone(comboPitch(0) * Math.pow(2, s / 12), 1.1, "triangle", 0.09, undefined, 0.95));
+  },
+  /** 상점·영구 강화에서 삼: 동전 "짤랑" */
+  buy(): void {
+    tone(1320, 0.07, "triangle", 0.16);
+    tone(1760, 0.14, "triangle", 0.14, undefined, 0.06);
+  },
+  /** 얼음 숨: 맑게 사각거린다 */
+  frost(): void {
+    noise(0.16, 0.12, 5200, 6800, 0, 2);
+    blip(1760, 0.08, 0.07, 0.03, 1.2);
+  },
+  /** 부채 바람: 낮은 "휙" */
+  gust(): void {
+    noise(0.18, 0.14, 500, 1500, 0, 0.8);
+  },
 };
+
+// 모든 효과음은 같은 간격 문을 지난다
+for (const name of Object.keys(sfx) as (keyof typeof sfx)[]) {
+  const play = sfx[name] as (...args: number[]) => void;
+  (sfx as unknown as Record<string, (...args: number[]) => void>)[name] = (...args) => {
+    if (gate(name)) play(...args);
+  };
+}
 
 
 /* ───────── 배경 음악: 파일 없이 합성한 잔잔한 5음계 돌림 ─────────

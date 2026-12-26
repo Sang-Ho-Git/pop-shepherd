@@ -34,6 +34,11 @@ export function needsPartner(g: Game, passiveId: string): boolean {
 }
 
 /** 한계 돌파로 올릴 수 있는 능력치 */
+/** 한계 돌파를 고를 수 있는 횟수: 끝없는 밤에서는 더 많이 */
+export function surgeMax(g: Game): number {
+  return g.stage?.endless ? RULES.endless.surgeMax : RULES.cards.surgeMax;
+}
+
 export const SURGE_STATS: SurgeStat[] = ["knock_power", "area", "chain_radius", "move_speed"];
 
 export function candidates(g: Game): Record<"weaponUp" | "newWeapon" | "passiveUp" | "newPassive", Card[]> {
@@ -92,7 +97,7 @@ export function drawCards(g: Game): Card[] {
     if (live.length === 0) {
       // 빌드가 꽉 찬 뒤: 한계 돌파(끝없이 쌓이는 작은 능력치) → 회복 → 또 다른 한계 돌파. 상한까지 다 쌓았으면 골드.
       const used = new Set(out.flatMap((c) => (c.kind === "surge" ? [c.stat] : [])));
-      const free = SURGE_STATS.filter((s) => !used.has(s) && (g.player.surge[s] ?? 0) < RULES.cards.surgeMax);
+      const free = SURGE_STATS.filter((s) => !used.has(s) && (g.player.surge[s] ?? 0) < surgeMax(g));
       // 둘째 칸은 반짝 카드 (이번 스테이지에 아직 안 고른 것 중 하나)
       const boons = Object.keys(RULES.cards.boons).filter((id) => !(g.player.boons ?? []).includes(id) && (id !== "cushion" || g.ballMode));
       const hasSurge = out.some((c) => c.kind === "surge");

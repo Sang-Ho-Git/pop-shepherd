@@ -36,7 +36,7 @@ const legacyOnly = process.argv.includes("--legacy");
 const rotate = process.argv.includes("--rotate");
 mkdirSync(out, { recursive: true });
 
-const NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑" };
+const NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글" };
 const KEY = "pop-shepherd-save-v1";
 const html = readFileSync(new URL("../dist/pop-shepherd.html", import.meta.url), "utf8");
 const issues: string[] = [];
@@ -52,7 +52,7 @@ const browser = await chromium.launch();
 type Page = any;
 
 async function open(hash = ""): Promise<{ ctx: Page; p: Page }> {
-  const ctx = await browser.newContext(phone ? { ...devices["Pixel 7"] } : { viewport: { width: 1280, height: 800 } });
+  const ctx = await browser.newContext({ locale: "ko-KR", ...(phone ? { ...devices["Pixel 7"] } : { viewport: { width: 1280, height: 800 } }) });
   await ctx.route("http://pop.test/", (r: Page) =>
     r.fulfill({ contentType: "text/html; charset=utf-8", body: `<!doctype html><meta charset="utf-8">${html}` }),
   );
@@ -224,7 +224,7 @@ async function flow(): Promise<RunLog[]> {
       run: i,
       character: ch,
       reached,
-      won: text.includes("런 완주"),
+      won: text.includes("ALL CLEAR"),
       coinsShown,
       coinsSaved: after.coins - before.coins,
       goldNote: /남은 골드 [\d.]+ → 코인 \d+/.exec(text)?.[0] ?? "",

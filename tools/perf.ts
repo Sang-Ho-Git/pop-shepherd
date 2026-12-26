@@ -4,6 +4,8 @@
  * 적이 많은 장면을 실시간(x1)으로 자동 플레이하며 프레임 시간을 sim(시뮬 틱)·draw(월드 그리기)·hud(DOM)로 나눠 잰다.
  *   node tools/perf.ts [--scenes auto-cue-s4,auto-olly-s14,auto-pale-s15] [--throttle 4] [--seconds 30] [--warm 8]
  *                      [--profile] [--html dist/pop-shepherd.html] [--out <폴더>]
+ * 데스크톱(스팀 PC판): --viewport 1920x1080 --save tools/saves/meta2500.json (폰 대신 그 크기의 창)
+ * 프레임 간격은 중앙·95%·99%·최악과 17.5ms(60fps 놓침)·33.4ms(30fps 놓침)를 넘은 비율을 낸다.
  * --profile: CDP CPU 프로파일을 함수별 self 시간으로 모아 상위 25개를 찍는다 (압축 안 한 빌드로: --html <파일>).
  * 헤드리스 크롬은 캔버스를 소프트웨어로 그려 draw가 실제 폰(GPU)보다 비싸게 나온다. 전후 비교용으로 쓴다.
  */
@@ -24,6 +26,8 @@ const profile = process.argv.includes("--profile");
 const htmlPath = arg("html", new URL("../dist/pop-shepherd.html", import.meta.url).pathname);
 mkdirSync(out, { recursive: true });
 const html = readFileSync(htmlPath, "utf8");
+const viewport = arg("viewport", "");
+const save = arg("save", "") ? readFileSync(arg("save", ""), "utf8") : null;
 
 const browser = await chromium.launch();
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -36,6 +40,10 @@ interface Row {
   gapP95: number;
   /** 20ms보다 늦은 프레임 비율 (%) — p95는 16.7ms 배수로만 움직여 거칠다 */
   slowPct: number;
+  gapP99: number;
+  gapMax: number;
+  over17: number;
+  over33: number;
   sim: number;
   draw: number;
   hud: number;
@@ -54,9 +62,13 @@ const pct = (xs: number[], p: number): number => {
 };
 
 async function one(scene: string): Promise<Row> {
-  const ctx = await browser.newContext({ ...devices["Pixel 7"] });
+  const [vw, vh] = viewport.split("x").map(Number);
+  const ctx = await browser.newContext({ locale: "ko-KR", ...(viewport ? { viewport: { width: vw!, height: vh! } } : { ...devices["Pixel 7"] }) });
   await ctx.route("http://pop.test/**", (r: Any) => r.fulfill({ contentType: "text/html; charset=utf-8", body: `<!doctype html><meta charset="utf-8">${html}` }));
   const p = await ctx.newPage();
+  const errors: string[] = [];
+  p.on("pageerror", (e: Any) => errors.push(String(e)));
+  if (save) await p.addInitScript((s: string) => localStorage.setItem("pop-shepherd-save-v1", s), save);
   const cdp = await ctx.newCDPSession(p);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: throttle });
   await p.goto(`http://pop.test/#${scene}-x1`);
@@ -105,6 +117,10 @@ async function one(scene: string): Promise<Row> {
     fps: Math.round((perf.frames / seconds) * 10) / 10,
     gapMedian: Math.round(pct(perf.gaps, 0.5) * 10) / 10,
     gapP95: Math.round(pct(perf.gaps, 0.95) * 10) / 10,
+    gapP99: Math.round(pct(perf.gaps, 0.99) * 10) / 10,
+    gapMax: Math.round(Math.max(0, ...perf.gaps)),
+    over17: Math.round((perf.gaps.filter((x: number) => x > 17.5).length / Math.max(1, perf.gaps.length)) * 1000) / 10,
+    over33: Math.round((perf.gaps.filter((x: number) => x > 33.4).length / Math.max(1, perf.gaps.length)) * 1000) / 10,
     slowPct: Math.round((perf.gaps.filter((x: number) => x > 20).length / Math.max(1, perf.gaps.length)) * 1000) / 10,
     sim: Math.round((perf.sim / f) * 100) / 100,
     draw: Math.round((perf.draw / f) * 100) / 100,
@@ -123,7 +139,7 @@ for (const s of scenes) {
   const r = await one(s);
   rows.push(r);
   console.log(
-    `${s.padEnd(16)} fps ${String(r.fps).padStart(5)} · 간격 중앙 ${r.gapMedian}ms p95 ${r.gapP95}ms · 20ms 넘은 프레임 ${r.slowPct}% · 프레임당 sim ${r.sim} draw ${r.draw} hud ${r.hud} = ${r.total}ms (최대 ${r.maxTotal}) · 틱/프레임 ${r.stepsPerFrame} · 적 ${r.enemies} 공 ${r.balls} · 해상도 ${r.renderScale}`,
+    `${s.padEnd(16)} fps ${String(r.fps).padStart(5)} · 간격 중앙 ${r.gapMedian}ms p95 ${r.gapP95} p99 ${r.gapP99} 최악 ${r.gapMax}ms · >17.5ms ${r.over17}% >33.4ms ${r.over33}% · 프레임당 sim ${r.sim} draw ${r.draw} hud ${r.hud} = ${r.total}ms (최대 ${r.maxTotal}) · 틱/프레임 ${r.stepsPerFrame} · 적 ${r.enemies} 공 ${r.balls} · 해상도 ${r.renderScale}`,
   );
 }
 await browser.close();

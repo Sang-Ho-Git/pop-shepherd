@@ -246,8 +246,11 @@ export function impulse(a: Enemy, b: Enemy, nx: number, ny: number): void {
 export function pushApart(a: Enemy, b: Enemy, ratio: number): void {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
+  const sum = a.radius + b.radius;
+  // 한 축만으로도 떨어져 있으면 거리를 잴 것 없다 (hypot은 비싸고, 늘 |dx|·|dy| 이상이다)
+  if (dx >= sum || dx <= -sum || dy >= sum || dy <= -sum) return;
   const d = Math.hypot(dx, dy);
-  const overlap = a.radius + b.radius - d;
+  const overlap = sum - d;
   if (overlap <= 0) return;
   let nx = 1;
   let ny = 0;

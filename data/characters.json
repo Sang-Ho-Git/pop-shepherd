@@ -38,7 +38,7 @@
       "max_hp": 125,
       "move_speed": 1.2,
       "knock_power": 1.25,
-      "cooldown": 0.25,
+      "cooldown": 0,
       "area": 1,
       "chain_radius": 1,
       "direct_dmg": 1,
@@ -70,7 +70,7 @@
       "max_hp": 130,
       "move_speed": 0.9,
       "knock_power": 0.9,
-      "cooldown": 0.1,
+      "cooldown": 0,
       "area": 1.15,
       "chain_radius": 1,
       "direct_dmg": 1,
@@ -191,7 +191,7 @@
     "name": "살랑 (바람)",
     "startWeapon": "fan_wind",
     "stats": {
-      "max_hp": 145,
+      "max_hp": 130,
       "move_speed": 1.35,
       "knock_power": 1,
       "cooldown": 0,
@@ -214,6 +214,99 @@
       "lasso",
       "magnet_totem",
       "paint_gun",
+      "whirlwind"
+    ]
+  },
+  "spark": {
+    "id": "spark",
+    "name": "파직 (번개)",
+    "startWeapon": "spark_wire",
+    "stats": {
+      "max_hp": 80,
+      "move_speed": 1.05,
+      "knock_power": 0.85,
+      "cooldown": -0.15,
+      "area": 1,
+      "chain_radius": 1,
+      "direct_dmg": 1,
+      "pickup": 1,
+      "armor": 0,
+      "regen": 0,
+      "luck": 0,
+      "heal_find": 0,
+      "gold_find": 0,
+      "bounce": 0,
+      "rainbow": 0,
+      "aim_assist": 0
+    },
+    "weaponPool": [
+      "spark_wire",
+      "kick",
+      "lasso",
+      "magnet_totem",
+      "paint_gun",
+      "shockwave"
+    ]
+  },
+  "sprout": {
+    "id": "sprout",
+    "name": "새록 (새순)",
+    "startWeapon": "seed_pot",
+    "stats": {
+      "max_hp": 85,
+      "move_speed": 0.95,
+      "knock_power": 1,
+      "cooldown": 0,
+      "area": 1,
+      "chain_radius": 1,
+      "direct_dmg": 1,
+      "pickup": 1,
+      "armor": 1,
+      "regen": 0,
+      "luck": 0,
+      "heal_find": 0,
+      "gold_find": 0,
+      "bounce": 0,
+      "rainbow": 0,
+      "aim_assist": 0
+    },
+    "weaponPool": [
+      "seed_pot",
+      "kick",
+      "lasso",
+      "magnet_totem",
+      "reflect_wall",
+      "shockwave"
+    ]
+  },
+  "yoyo": {
+    "id": "yoyo",
+    "name": "빙글 (요요)",
+    "startWeapon": "yoyo",
+    "stats": {
+      "max_hp": 80,
+      "move_speed": 1.1,
+      "knock_power": 0.85,
+      "cooldown": -0.15,
+      "area": 1,
+      "chain_radius": 1,
+      "direct_dmg": 1,
+      "pickup": 1,
+      "armor": 0,
+      "regen": 0,
+      "luck": 0,
+      "heal_find": 0,
+      "gold_find": 0,
+      "bounce": 0,
+      "rainbow": 0,
+      "aim_assist": 0
+    },
+    "weaponPool": [
+      "yoyo",
+      "kick",
+      "lasso",
+      "magnet_totem",
+      "shockwave",
       "whirlwind"
     ]
   }

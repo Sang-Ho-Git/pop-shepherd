@@ -158,11 +158,66 @@ export interface Enemy {
   /** 양몰이 개가 몰아세운 무리에 속해 있는 동안 (이 시각까지): 색 공으로 터뜨리면 보상 배율 (7B) */
   herdT?: number;
   boss: BossState | null;
+  /** 우산 방울: 우산이 접혔는가 (색 공에 직접 맞음) */
+  broken?: boolean;
+  /** 물총 방울: 다음 발사까지, 조준 중 남은 시간과 겨눈 각도 */
+  shootCd?: number;
+  aimT?: number;
+  aimAng?: number;
   /** 얼음 숨에 얼어 있는 남은 시간 (s). 얼어 있는 동안은 기절 상태로 멈춰 있다 */
   frozenT?: number;
   /** 얼어 있을 때 팝 충격파에 맞으면 적용되는 값: 날리는 힘 배율, 비행 배율, 같은 색을 찾아가는 회전 속도 */
   ice?: { boost: number; flight: number; homing?: number };
   dead: boolean;
+  /** 번개 줄로 이어진 상태: 같은 id끼리 한 줄. 이 중 하나가 팝에 들면 나머지도 따라 터진다 (combat/pops.ts) */
+  link?: WireLink;
+}
+
+export interface WireLink {
+  id: number;
+  /** 남은 시간 (s) */
+  t: number;
+  /** 줄을 이은 차례 (화면에서 선을 긋는 순서) */
+  ord: number;
+  /** 이을 때의 색 (칠해져 색이 바뀌면 줄에서 빠진다) */
+  color: Color;
+  weapon: WeaponInstance;
+  /** 따라 터진 자리의 충격파 반경과 힘 */
+  shock: number;
+  knock: number;
+}
+
+/** 새순 화분의 꽃밭 */
+export interface Flower {
+  x: number;
+  y: number;
+  radius: number;
+  /** 다 크기까지 남은 시간 (s)과 처음 값 (화면용) */
+  grow: number;
+  growTotal: number;
+  /** 핀 뒤 남은 시간 (s) */
+  t: number;
+  weapon: WeaponInstance;
+  /** 방울마다 마지막으로 붙잡은 시각 */
+  caught: Map<number, number>;
+  /** 다음에 붙잡을 때까지 남은 시간 (s) */
+  cd: number;
+}
+
+/** 요요 알 하나 */
+export interface YoyoHead {
+  x: number;
+  y: number;
+  phase: "out" | "hang" | "back";
+  /** 끝에서 도는 남은 시간 (s) */
+  t: number;
+  /** 던질 때 벌어진 각 (라디안): 조준에서 이만큼 비켜 간다 */
+  spread: number;
+  /** 던지는 목표 (플레이어 기준 상대 자리) */
+  tx: number;
+  ty: number;
+  /** 적마다 마지막으로 친 시각 */
+  hit: Map<number, number>;
 }
 
 /** 캐릭터 능력치 (기획서 v2 3. 능력치 체계) */
@@ -256,8 +311,12 @@ export interface Player {
   /** 영구 강화 당구 가지: 색 공 쿨다운 감소 비율 (0~1), 쿠션 보너스 배율 증가 (0이면 기본) */
   ballCooldownCut?: number;
   cushionBonusUp?: number;
+  /** 영구 강화의 접촉 피해 감소 비율 (무기의 guard와 곱해진다) */
+  contactCut?: number;
   /** 마지막으로 겨눈 방향(단위 벡터)과 그 시각 (부채 바람이 쓴다) */
   aim?: { x: number; y: number; t: number };
+  /** 마지막으로 겨눈 자리 (경기장 좌표). 요요가 따라간다 */
+  aimAt?: { x: number; y: number };
   dead: boolean;
 }
 
@@ -322,6 +381,10 @@ export interface StageDef {
    * "elites", "boss"는 엘리트·보스가 구현되면 쓴다.
    */
   clear?: "survive" | "elites" | "boss";
+  /** 끝없는 밤의 스테이지 (한계 돌파 상한이 늘어난다) */
+  endless?: boolean;
+  /** 경험치·골드 배율 (기본 1). 끝없는 밤처럼 짧은 스테이지의 성장을 맞춘다 */
+  xpMul?: number;
   /** 엘리트 체력 배율 (기본 1). 후반 스테이지 엘리트가 바로 녹지 않게 */
   eliteHpMul?: number;
   /** 짝으로 나오는 적 종류의 가중치 (젤리는 1). 예: { spiky: 0.15 } */
@@ -340,6 +403,10 @@ export interface StageDef {
   elites?: { at: number; kind: string }[];
   /** 보스 (처치형 스테이지) */
   boss?: { at: number; kind: string };
+  /** 정해진 시각의 짧은 사건: 화면 밖 사방에서 같은 종류의 방울이 pairs쌍 몰려온다 (시각 순) */
+  events?: { at: number; enemy: string; pairs: number; name: string; sub: string }[];
+  /** 스테이지 시작 알림에 덧붙이는 글 (새 방울 소개) */
+  note?: string;
   spawn: SpawnPhase[];
 }
 
@@ -398,6 +465,8 @@ export interface WeaponInstance {
   herdClusters?: { color: MatchColor; x: number; y: number; ids: Set<number>; n: number; r: number }[];
   /** 이동 울타리: 마지막으로 발사 횟수를 센 시각 */
   hurdleAt?: number;
+  /** 요요: 지금 나가 있는 알들 */
+  yoyos?: YoyoHead[];
 }
 
 /** 반사벽 한 장 (선분) */
@@ -497,6 +566,8 @@ export type GameEvent =
   | { type: "chest-open"; kind: "elite" | "boss"; evolved: string[]; picked: string[] }
   | { type: "gold-pickup"; amount: number }
   | { type: "ball-throw"; color: MatchColor }
+  /** 번개 줄을 타고 따라 터짐 (pts: 터진 자리들) */
+  | { type: "zap"; color: MatchColor; pts: { x: number; y: number }[] }
   | { type: "ball-miss"; x: number; y: number }
   | { type: "ball-cushion"; x: number; y: number; n: number }
   | { type: "ball-swap" }
@@ -516,7 +587,13 @@ export type GameEvent =
   | { type: "wrapup-start" }
   | { type: "level-up"; level: number; picked: string }
   | { type: "stage-clear"; vanished: number }
-  | { type: "stall" };
+  | { type: "stall" }
+  | { type: "stage-event"; name: string; sub: string }
+  | { type: "incident"; what: "altar-open" | "altar-taken" | "altar-gone" | "parade" }
+  /** 우산 방울의 우산이 접힘 / 쌍둥이가 갈라짐 / 물총 발사 */
+  | { type: "guard-break"; id: number; x: number; y: number }
+  | { type: "split"; x: number; y: number; color: Color }
+  | { type: "squirt"; x: number; y: number };
 
 export interface Chest {
   x: number;
@@ -584,6 +661,8 @@ export interface Stats {
   healed: number;
   poppedEnemies: number;
   killedEnemies: number;
+  /** 적 종류별로 쓰러뜨린 수 (도감) */
+  defeated: Record<string, number>;
   maxChain: number;
   xp: number;
   spawned: number;
@@ -660,6 +739,12 @@ export interface Game {
   spawnTimer: number;
   enemyDefs: Record<string, EnemyDef>;
   grid: SpatialHash;
+  /** 우산이 멀쩡한 우산 방울들 (rebuildGrid가 채운다) */
+  guards: Enemy[];
+  /** 이 스테이지의 작은 사건 (없으면 없음). x·y·left·hold는 제단이 선 뒤에 쓴다 */
+  incident?: { kind: "altar" | "parade"; at: number; x: number; y: number; left: number; hold: number; state: "wait" | "open" | "done" };
+  /** 지난 스테이지 사건 수 */
+  eventsDone: number;
   /** 레벨업 카드 고르기 (없으면 기본 봇 규칙) */
   chooseCard: ((cards: Card[], g: Game) => number) | null;
   /** true면 레벨업·상자 선택을 choices에 쌓고 멈춘다 (화면에서 사람이 고른다). false면 봇 규칙으로 바로 고른다 */
@@ -676,4 +761,8 @@ export interface Game {
   stats: Stats;
   /** 지연 효과 (이중파, 착지 충격파) */
   effects: DelayedEffect[];
+  /** 새순 화분의 꽃밭 */
+  flowers: Flower[];
+  /** 번개 줄 번호 (다음에 쓸 값) */
+  nextWire: number;
 }

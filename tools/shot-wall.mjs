@@ -13,7 +13,7 @@ const area = Number(process.argv[3] ?? "1.8");
 const page = fileURLToPath(new URL("../dist/pop-shepherd.html", import.meta.url));
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+const ctx = await browser.newContext({ locale: "ko-KR", viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
 const p = await ctx.newPage();
 const errors = [];
 p.on("pageerror", (e) => errors.push(String(e)));

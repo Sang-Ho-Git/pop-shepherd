@@ -143,6 +143,25 @@ export function spawnPoint(g: Game): { x: number; y: number } {
   return { x: g.player.x < g.arena.w / 2 ? hiX : lo, y: g.player.y < g.arena.h / 2 ? hiY : lo };
 }
 
+/** 이 종류의 방울이 벌써 상한만큼 살아 있는가 (물총·우산·쌍둥이) */
+function full(g: Game, kind: string): boolean {
+  const trait = g.enemyDefs[kind]?.trait;
+  const cap = trait ? RULES.traits.cap[trait] : undefined;
+  return cap !== undefined && g.enemies.filter((e) => !e.dead && e.trait === trait).length >= cap;
+}
+
+/** 스테이지 사건: 화면 밖 사방에서 같은 종류의 방울이 몰려온다 */
+export function spawnSwarm(g: Game, stage: StageDef, kind: string, pairs: number): void {
+  const colors = spawnColors(stage, g.time);
+  let alive = g.enemies.reduce((n, e) => n + (e.dead ? 0 : 1), 0);
+  for (let k = 0; k < pairs && alive < stage.maxAlive + 20 && !full(g, kind); k++) {
+    const at = spawnPoint(g);
+    const color = colors[k % colors.length] as MatchColor;
+    for (const s of [-1, 1]) spawnEnemy(g, kind, color, at.x + s * 16, at.y);
+    alive += 2;
+  }
+}
+
 /**
  * 웨이브 하나: 짝(같은 색 2마리) 2~3개를 한 지점 둘레에 소환한다.
  * - 짝의 색은 출현 보정 가중치로 고르되, 바로 앞 짝과 같은 색은 피한다 (색이 하나뿐인 스테이지 제외).
@@ -173,7 +192,8 @@ export function spawnGroup(g: Game, stage: StageDef): void {
     prev = color;
     // 짝의 종류: 젤리(가중치 1)와 스테이지 mix의 기믹 적. 짝 둘은 같은 종류다.
     const kinds = ["jelly", ...Object.keys(stage.mix ?? {})];
-    const kind = kinds.length > 1 ? g.rng.weighted(kinds, kinds.map((k) => (k === "jelly" ? 1 : (stage.mix?.[k] ?? 0)))) : "jelly";
+    let kind = kinds.length > 1 ? g.rng.weighted(kinds, kinds.map((k) => (k === "jelly" ? 1 : (stage.mix?.[k] ?? 0)))) : "jelly";
+    if (full(g, kind)) kind = "jelly";
     // 짝은 서로 닿게 (중심 거리 28) 접선 방향으로 나란히
     const tx = -Math.sin(ang) * 14;
     const ty = Math.cos(ang) * 14;

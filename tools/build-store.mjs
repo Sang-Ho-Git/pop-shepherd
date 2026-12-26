@@ -7,8 +7,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { INK, arc, bake, blur, bubbleFig, castKit, foe, GRAIN, hero, HEROES, HERO_MOOD, ICON_ORDER, iconsSvg, lin, lineup, mix, moonArt, moonDefs, n1, polar, poly, rad, rng, roundPoly, sceneDefs, sceneKit, spark, starPts, svg } from "./build-art.mjs";
 
+import { LATIN } from "./logo-latin.mjs";
+
 const { chromium } = createRequire(import.meta.url)("playwright");
-const OUT = "assets/store";
+/** --en: 영어 제목(임시 "Pop Club")이 들어간 로고·캡슐만 assets/store/en/에 따로 굽는다 */
+const EN = process.argv.includes("--en");
+const OUT = EN ? "assets/store/en" : "assets/store";
 
 /* ───────────── 로고 ─────────────
  * 글자 모양은 게임 제목과 같은 Jua(SIL OFL 1.1, web/fonts.css에 들어 있는 것)의 윤곽선이다. 글자마다 가운데가 (0, 0), 높이 약 160.
@@ -20,15 +24,41 @@ const GLYPH = {
 };
 /** 로고 (가운데 0, 0). 폭 약 640, 높이 약 270. deco=false면 작은 장식을 뺀다 (아주 작은 캡슐용) */
 const LOGO = { w: 640, h: 272 };
+/** 영어 로고의 글자 배치: 낱말 사이를 띄우고 색 셋을 돌려 칠한다. 폭은 한글 로고(약 560)에 맞춘다 */
+function latinLetters() {
+  const colors = [
+    { c: ["#ffd6ee", "#ff7ac3", "#e2409a"], side: "#8a1c66" },
+    { c: ["#fffbd0", "#ffe14d", "#ffab1f"], side: "#a85208" },
+    { c: ["#dcfaff", "#7ee8ff", "#35a4e8"], side: "#1a4f9c" },
+  ];
+  const word = "Pop Club";
+  const gap = 12;
+  const space = 46;
+  const widths = [...word].map((ch) => (ch === " " ? space : LATIN[ch].w + gap));
+  const total = widths.reduce((a, b) => a + b, 0);
+  const k = 600 / total;
+  let at = -total / 2;
+  let n = 0;
+  return [...word].flatMap((ch, i) => {
+    const x = (at + widths[i] / 2) * k;
+    at += widths[i];
+    if (ch === " ") return [];
+    const col = colors[n % 3];
+    const rot = n % 2 ? 4 : -5;
+    n++;
+    return [{ g: `en${i}`, d: LATIN[ch].d, x, y: n % 2 ? 4 : -2, rot, k: k * 1.04, ...col }];
+  });
+}
 function logoArt(deco = true) {
-  const L = [
+  const hangul = [
     { g: "pang", x: -196, y: 4, rot: -7, k: 1.16, c: ["#ffd6ee", "#ff7ac3", "#e2409a"], side: "#8a1c66" },
     { g: "keul", x: 0, y: -2, rot: 4, k: 1.16, c: ["#fffbd0", "#ffe14d", "#ffab1f"], side: "#a85208" },
     { g: "reop", x: 192, y: 4, rot: -4, k: 1.16, c: ["#dcfaff", "#7ee8ff", "#35a4e8"], side: "#1a4f9c" },
   ];
-  const put = (l, dy, attrs) => `<g transform="translate(${l.x} ${l.y + dy}) rotate(${l.rot}) scale(${l.k})"><path d="${GLYPH[l.g]}" stroke-linejoin="round" ${attrs}/></g>`;
+  const L = EN ? latinLetters() : hangul.map((l) => ({ ...l, d: GLYPH[l.g] }));
+  const put = (l, dy, attrs) => `<g transform="translate(${l.x} ${l.y + dy}) rotate(${l.rot}) scale(${l.k})"><path d="${l.d}" stroke-linejoin="round" ${attrs}/></g>`;
   let s = "<defs>";
-  for (const l of L) s += lin(`lg-${l.g}`, [[0, l.c[0]], [0.42, l.c[1]], [1, l.c[2]]]) + `<clipPath id="lc-${l.g}"><path d="${GLYPH[l.g]}"/></clipPath>`;
+  for (const l of L) s += lin(`lg-${l.g}`, [[0, l.c[0]], [0.42, l.c[1]], [1, l.c[2]]]) + `<clipPath id="lc-${l.g}"><path d="${l.d}"/></clipPath>`;
   s += "</defs>";
   // 바깥 남색 덩어리 → 옆면(색이 있는 입체) → 남색 테 → 글자
   s += L.map((l) => put(l, 15, `fill="${INK}" stroke="${INK}" stroke-width="40"`)).join("") + L.map((l) => put(l, 0, `fill="${INK}" stroke="${INK}" stroke-width="40"`)).join("");
@@ -257,6 +287,9 @@ const FEATS = {
   META_FULL: () => badge("#7ad080", "#1f4a7c", "#f0ffa8", `<path d="M112 222L118 150H138L144 222Z" fill="#a8683c" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/><path d="M128 52C152 52 164 68 162 84C188 82 208 100 202 124C222 140 210 172 180 170C166 188 142 184 128 172C114 184 90 188 76 170C46 172 34 140 54 124C48 100 68 82 94 84C92 68 104 52 128 52Z" fill="url(#up)" stroke="${INK}" stroke-width="10" stroke-linejoin="round"/>${[[94, 112], [162, 112], [128, 104], [72, 146], [184, 146], [109, 148], [147, 148]].map(([x, y]) => goldStar(x, y, 17, 5)).join("")}${goldStar(128, 50, 31)}${sparks([[46, 76, 15], [212, 70, 15]])}`),
   ALL_WIN: () => badge("#5a7cf8", "#4a1f8c", "#ffd43b", `${friends(30, [102, 0.32], [180, 0.35])}${sparks([[128, 32, 11]])}`),
   ALL_HARD_WIN: () => badge("#e0453a", "#3c0f4c", "#ffb04a", `${flame(98, 58, 0.74)}${flame(158, 58, 0.74, -1)}${flame(128, 50, 0.8)}<g transform="translate(128 66) scale(0.78)">${crown}</g>${friends(30, [140, 0.27], [203, 0.29])}`),
+  // 끝없는 밤: 20스테이지는 잠들지 않는 초승달, 25스테이지는 언덕 위로 뜨는 해
+  ENDLESS_20: () => badge("#4a3fb8", "#140f46", "#c8b8ff", `<circle cx="120" cy="134" r="84" fill="#ffe27a" fill-opacity="0.35" filter="url(#b20)"/><path d="M150 46C96 46 52 88 52 140C52 192 96 226 146 222C178 220 202 204 214 182C164 196 112 170 112 122C112 88 126 62 150 46Z" fill="#ffe27a" stroke="${INK}" stroke-width="10" stroke-linejoin="round"/><circle cx="84" cy="138" r="14" fill="#fff" stroke="${INK}" stroke-width="6"/><circle cx="87" cy="140" r="6" fill="${INK}"/><path d="M84 176Q96 186 110 182" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>${goldStar(180, 76, 27)}${goldStar(196, 132, 17)}${sparks([[52, 56, 15], [214, 46, 12], [160, 128, 9]])}`),
+  ENDLESS_25: () => badge("#ff9a6a", "#5a2a8c", "#fff0a0", `<circle cx="128" cy="150" r="90" fill="#fff3b0" fill-opacity="0.55" filter="url(#b20)"/>${[-72, -36, 0, 36, 72].map((a) => `<path d="M128 82V44" transform="rotate(${a} 128 152)" stroke="${INK}" stroke-width="17" stroke-linecap="round"/><path d="M128 82V44" transform="rotate(${a} 128 152)" stroke="#ffe27a" stroke-width="7" stroke-linecap="round"/>`).join("")}<circle cx="128" cy="158" r="62" fill="#ffd43b" stroke="${INK}" stroke-width="10"/><path d="M100 148Q108 138 116 148M140 148Q148 138 156 148M112 166Q128 182 144 166" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M20 214Q70 160 128 196Q186 160 236 214V236H20Z" fill="#4ac0a0" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/>${sparks([[44, 56, 16], [212, 70, 13]])}`),
 };
 const ACHIEVEMENTS = { WIN_RUN: winRun(), WIN_HARD: winHard(), UNLOCK_SHEPHERD: unlock("shepherd"), UNLOCK_CUE: unlock("cue"), UNLOCK_PALE: unlock("pale"), UNLOCK_FROST: unlock("frost"), UNLOCK_BOOMER: unlock("boomer"), UNLOCK_BREEZE: unlock("breeze"), ...Object.fromEntries(Object.entries(FEATS).map(([id, draw]) => [id, draw()])) };
 
@@ -274,10 +307,13 @@ const jobs = [
     [`achievements/${id}_locked.png`, src, 256, 256, "grayscale(1) brightness(0.5) contrast(0.85)"],
   ]),
 ];
-const only = process.argv.slice(2);
+const only = process.argv.slice(2).filter((a) => a !== "--en");
+/** 영어판은 글자가 들어가는 것만 (대표 그림·배경·아이콘은 같은 그림을 쓴다) */
+const TEXTED = /^(logo|library_logo|library_capsule|library_header|capsule_)/;
 const browser = await chromium.launch();
 const page = await browser.newPage();
 for (const [name, src, w, h, filter] of jobs) {
+  if (EN && !TEXTED.test(name)) continue;
   if (only.length && !only.some((o) => name.startsWith(o))) continue;
   const png = name.endsWith(".png");
   const buf = await bake(page, src, w, h, 0.93, png ? "image/png" : "image/jpeg", filter);

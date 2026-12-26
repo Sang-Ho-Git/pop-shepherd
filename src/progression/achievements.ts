@@ -19,6 +19,9 @@ export const THRESHOLD = {
   popped: 50_000,
   elites: 100,
   bossStage: 5,
+  /** 끝없는 밤 업적 두 개 (넘긴 스테이지 수) */
+  endlessFirst: 20,
+  endlessSecond: 25,
 } as const;
 
 /** 판 안에서만 알 수 있어 세이브에 따로 남기는 기록 (옛 세이브에는 없어 0·빈 값) */
@@ -51,6 +54,8 @@ export interface Live {
   noHit?: boolean;
   boss?: boolean;
   evolved?: string[];
+  /** 끝없는 밤에서 지금까지 넘긴 스테이지 수 */
+  endlessReached?: number;
 }
 
 export function addFeats(f: Feats, l: Live): Feats {
@@ -72,6 +77,7 @@ export function withLive(save: SaveData, l: Live): SaveData {
     totals: { ...save.totals, poppedEnemies: save.totals.poppedEnemies + Math.max(0, l.popped ?? 0) },
     bests: { ...save.bests, maxChain: Math.max(save.bests.maxChain, l.maxChain ?? 0) },
     feats: addFeats(save.feats, l),
+    endlessBest: Math.max(save.endlessBest, l.endlessReached ?? 0),
   };
 }
 
@@ -95,6 +101,9 @@ export const ACHIEVEMENTS: Achievement[] = [
   unlock("frost", "꽁꽁"),
   unlock("boomer", "펑펑"),
   unlock("breeze", "살랑"),
+  unlock("spark", "파직"),
+  unlock("sprout", "새록"),
+  unlock("yoyo", "빙글"),
   { id: "CHAIN_6", name: "팡팡 연쇄", desc: `연쇄 ×${THRESHOLD.chainEasy}을 만든다`, met: (s) => s.bests.maxChain >= THRESHOLD.chainEasy },
   { id: "CHAIN_12", name: "연쇄 장인", desc: `연쇄 ×${THRESHOLD.chainHard}를 만든다`, met: (s) => s.bests.maxChain >= THRESHOLD.chainHard },
   { id: "LEVEL_40", name: "레벨 부자", desc: `한 판에서 레벨 ${THRESHOLD.level}이 된다`, met: (s) => s.feats.level >= THRESHOLD.level },
@@ -102,13 +111,18 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "FIRST_EVOLVE", name: "반짝 진화", desc: "무기를 진화시킨다", met: (s) => s.feats.evolved.length > 0 },
   { id: "FIRST_BOSS", name: "첫 대장 처치", desc: `${THRESHOLD.bossStage}스테이지 보스를 쓰러뜨린다`, met: (s) => s.feats.boss > 0 || s.bestStage >= THRESHOLD.bossStage },
   { id: "MISSION_3", name: "도전왕", desc: `한 판에서 도전에 ${THRESHOLD.missions}번 성공한다`, met: (s) => s.feats.missions >= THRESHOLD.missions },
-  { id: "POP_50000", name: "방울 5만 팡", desc: `방울을 모두 합쳐 ${THRESHOLD.popped.toLocaleString("ko-KR")}개 터뜨린다`, met: (s) => s.totals.poppedEnemies >= THRESHOLD.popped },
+  { id: "POP_50000", name: "방울 5만 팡", desc: `방울을 모두 합쳐 ${THRESHOLD.popped.toLocaleString("ko-KR")}마리 터뜨린다`, met: (s) => s.totals.poppedEnemies >= THRESHOLD.popped },
   { id: "ELITE_100", name: "엘리트 해결사", desc: `엘리트를 모두 합쳐 ${THRESHOLD.elites}마리 쓰러뜨린다`, met: (s) => s.feats.elites >= THRESHOLD.elites },
   { id: "ALL_EVOLVE", name: "진화 도감", desc: `무기 ${Object.keys(WEAPONS).length}종을 모두 한 번씩 진화시킨다`, met: (s) => Object.keys(WEAPONS).every((id) => s.feats.evolved.includes(id)) },
   { id: "META_FULL", name: "끝까지 키웠다", desc: "한 캐릭터의 영구 강화를 100% 채운다", met: (s) => chars().some((c) => treeProgress(s, c) >= 1) },
-  { id: "ALL_WIN", name: "일곱 친구의 밤", desc: "일곱 캐릭터 모두로 완주한다", met: (s) => chars().every((c) => (s.characters[c]?.wins ?? 0) > 0) },
-  { id: "ALL_HARD_WIN", name: "일곱 친구의 매운 밤", desc: "일곱 캐릭터 모두로 하드를 완주한다", met: (s) => chars().every((c) => s.feats.hardWinners.includes(c)) },
+  { id: "ALL_WIN", name: "열 친구의 밤", desc: "열 캐릭터 모두로 완주한다", met: (s) => chars().every((c) => (s.characters[c]?.wins ?? 0) > 0) },
+  { id: "ALL_HARD_WIN", name: "열 친구의 매운 밤", desc: "열 캐릭터 모두로 하드를 완주한다", met: (s) => chars().every((c) => s.feats.hardWinners.includes(c)) },
 ];
+
+ACHIEVEMENTS.push(
+  { id: "ENDLESS_20", name: "잠 못 드는 밤", desc: `끝없는 밤에서 ${THRESHOLD.endlessFirst}스테이지를 넘긴다`, met: (s) => s.endlessBest >= THRESHOLD.endlessFirst },
+  { id: "ENDLESS_25", name: "새벽이 올 때까지", desc: `끝없는 밤에서 ${THRESHOLD.endlessSecond}스테이지를 넘긴다`, met: (s) => s.endlessBest >= THRESHOLD.endlessSecond },
+);
 
 /** 이 세이브의 기록이 채우는 업적 id */
 export function earned(save: SaveData): string[] {

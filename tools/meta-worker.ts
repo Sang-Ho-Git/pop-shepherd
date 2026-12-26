@@ -96,7 +96,7 @@ parentPort!.on("message", (job: Job) => {
   for (let i = 0; i < job.maxRuns; i++) {
     const ch = job.chars[(job.seq + i) % job.chars.length] as string;
     const r = runCampaign(job.seq * 1000 + i, ch, CAMPAIGN, { meta: profileOf(save, ch), ballMode });
-    save = botSpend(recordRun(save, r), ch);
+    save = botSpend(recordRun(save, { ...r, firstGift: true }), ch);
     earned += r.coins;
     const trees = Object.fromEntries(job.chars.map((c) => [c, treeProgress(save, c)]));
     rows.push({ character: ch, ...rowOf(r), trees, earned });

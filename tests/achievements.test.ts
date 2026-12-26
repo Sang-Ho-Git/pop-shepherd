@@ -24,6 +24,9 @@ const CASES: Record<string, [SaveData, SaveData]> = {
   UNLOCK_FROST: [unlocked("frost"), base],
   UNLOCK_BOOMER: [unlocked("boomer"), base],
   UNLOCK_BREEZE: [unlocked("breeze"), base],
+  UNLOCK_SPARK: [unlocked("spark"), base],
+  UNLOCK_SPROUT: [unlocked("sprout"), base],
+  UNLOCK_YOYO: [unlocked("yoyo"), base],
   CHAIN_6: [best(6), best(5)],
   CHAIN_12: [best(12), best(11)],
   LEVEL_40: [feats({ level: 40 }), feats({ level: 39 })],
@@ -37,6 +40,8 @@ const CASES: Record<string, [SaveData, SaveData]> = {
   META_FULL: [fullTree("olly"), { ...base, meta: { olly: { [META.nodes[0]!.id]: 1 } } }],
   ALL_WIN: [winners(chars), winners(chars.slice(1))],
   ALL_HARD_WIN: [feats({ hardWinners: chars }), feats({ hardWinners: chars.slice(1) })],
+  ENDLESS_20: [{ ...base, endlessBest: 20 }, { ...base, endlessBest: 19 }],
+  ENDLESS_25: [{ ...base, endlessBest: 25 }, { ...base, endlessBest: 24 }],
 };
 
 describe("업적", () => {
