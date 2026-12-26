@@ -73,21 +73,21 @@
       ]
     }
   ],
-  "clear": "elites",
+  "clear": "boss",
   "elites": [
     {
       "at": 20,
       "kind": "chief_jelly"
     },
     {
-      "at": 60,
+      "at": 55,
       "kind": "chameleon"
-    },
-    {
-      "at": 100,
-      "kind": "armored"
     }
   ],
+  "boss": {
+    "at": 90,
+    "kind": "moon_bubble"
+  },
   "pairs": [
     3,
     5
