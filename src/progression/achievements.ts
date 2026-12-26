@@ -1,6 +1,7 @@
 import { CHARACTERS, WEAPONS } from "../data/index.ts";
 import type { SaveData } from "./save.ts";
 import { treeProgress } from "./save.ts";
+import { FULL_STARS, SHINE_STARS, starCount } from "./mastery.ts";
 
 /**
  * 스팀 업적. 달성 판정은 세이브만 보는 순수 함수(earned)다.
@@ -36,12 +37,16 @@ export interface Feats {
   boss: number;
   /** 한 번이라도 진화시킨 무기 */
   evolved: string[];
+  /** 진화 누적 횟수 (판마다 진화한 무기 수의 합. 없던 세이브는 진화해 본 종류 수) */
+  evolutions: number;
+  /** 진화시켜 본 "무기:갈래" (솜씨 별: 시작 무기의 두 갈래) */
+  evoBranches: string[];
   /** 하드로 완주한 캐릭터 */
   hardWinners: string[];
 }
 
 export function emptyFeats(): Feats {
-  return { elites: 0, level: 0, missions: 0, noHit: 0, boss: 0, evolved: [], hardWinners: [] };
+  return { elites: 0, level: 0, missions: 0, noHit: 0, boss: 0, evolved: [], evolutions: 0, evoBranches: [], hardWinners: [] };
 }
 
 /** 지금 하고 있는 판에서 아직 세이브에 안 적힌 것 */
@@ -54,6 +59,8 @@ export interface Live {
   noHit?: boolean;
   boss?: boolean;
   evolved?: string[];
+  /** 진화한 무기의 "무기:갈래" */
+  evoBranches?: string[];
   /** 끝없는 밤에서 지금까지 넘긴 스테이지 수 */
   endlessReached?: number;
 }
@@ -66,6 +73,8 @@ export function addFeats(f: Feats, l: Live): Feats {
     missions: Math.max(f.missions, l.missions ?? 0),
     noHit: f.noHit || l.noHit ? 1 : 0,
     boss: f.boss || l.boss ? 1 : 0,
+    evolutions: f.evolutions + (l.evolved?.length ?? 0),
+    evoBranches: [...new Set([...f.evoBranches, ...(l.evoBranches ?? [])])].sort(),
     evolved: [...new Set([...f.evolved, ...(l.evolved ?? [])])].sort(),
   };
 }
@@ -117,6 +126,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "META_FULL", name: "끝까지 키웠다", desc: "한 캐릭터의 영구 강화를 100% 채운다", met: (s) => chars().some((c) => treeProgress(s, c) >= 1) },
   { id: "ALL_WIN", name: "열 친구의 밤", desc: "열 캐릭터 모두로 완주한다", met: (s) => chars().every((c) => (s.characters[c]?.wins ?? 0) > 0) },
   { id: "ALL_HARD_WIN", name: "열 친구의 매운 밤", desc: "열 캐릭터 모두로 하드를 완주한다", met: (s) => chars().every((c) => s.feats.hardWinners.includes(c)) },
+  { id: "STAR_FIVE", name: "별 다섯 친구", desc: "한 캐릭터의 솜씨 별 다섯을 모두 채운다", met: (s) => chars().some((c) => starCount(s, c) >= FULL_STARS) },
+  { id: "STAR_ALL", name: "모두의 별 셋", desc: "모든 캐릭터의 솜씨 별을 셋 이상 채운다", met: (s) => chars().every((c) => starCount(s, c) >= SHINE_STARS) },
 ];
 
 ACHIEVEMENTS.push(

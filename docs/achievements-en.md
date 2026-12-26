@@ -28,5 +28,7 @@ API names match `docs/achievements.md`. Generated from `src/i18n/en.ts`; hidden 
 | META_FULL | Fully Grown | Max one character's upgrades |
 | ALL_WIN | Ten Friends | Win with all ten characters |
 | ALL_HARD_WIN | Ten Spicy Friends | Win Hard with all ten characters |
+| STAR_FIVE | Five-Star Friend | Earn all five mastery stars with one character |
+| STAR_ALL | Three Stars for Everyone | Earn at least three mastery stars with every character |
 | ENDLESS_20 | Sleepless Night | Pass stage 20 in Endless Night |
 | ENDLESS_25 | Until Dawn | Pass stage 25 in Endless Night |

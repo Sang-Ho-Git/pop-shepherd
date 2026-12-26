@@ -230,38 +230,37 @@ describe("요요", () => {
 describe("해금", () => {
   const r = (ch: string, extra: Record<string, unknown> = {}) => ({ character: ch, reached: 15, won: true, coins: 0, ...extra });
 
-  it("파직: 서로 다른 무기 6종 진화 (몇 판을 해도 진화가 모자라면 잠겨 있다)", () => {
+  it("파직: 진화 누적 100번 (판 수로는 열리지 않는다)", () => {
     let s = newSave();
-    for (let i = 0; i < 30; i++) s = recordRun(s, { character: "olly", reached: 3, won: false, coins: 0 });
-    s = recordRun(s, r("olly", { evolved: ["kick", "lasso", "herd_dog", "shockwave", "whirlwind"] }));
+    for (let i = 0; i < 32; i++) s = recordRun(s, { character: "olly", reached: 3, won: false, coins: 0, evolved: ["kick", "lasso", "herd_dog"] });
+    expect(statValue(s, "total", "evolutions")).toBe(96);
     expect(s.unlocked).not.toContain("spark");
-    expect(statValue(s, "total", "evolved")).toBe(5);
     const before = s;
-    s = recordRun(s, r("olly", { evolved: ["kick", "magnet_totem"] }));
+    s = recordRun(s, r("olly", { evolved: ["kick", "lasso", "herd_dog", "shockwave"] }));
     expect(newlyUnlocked(before, s)).toContain("spark");
   });
 
-  it("새록: 서로 다른 캐릭터 넷으로 완주 (같은 캐릭터의 완주는 한 번으로 센다)", () => {
+  it("새록: 넘긴 스테이지 누적 480", () => {
     let s = newSave();
-    for (const ch of ["olly", "olly", "olly", "olly", "shepherd", "cue"]) s = recordRun(s, r(ch));
-    expect(statValue(s, "total", "winChars")).toBe(3);
+    for (let i = 0; i < 31; i++) s = recordRun(s, r("olly"));
+    expect(s.totals.reached).toBe(465);
     expect(s.unlocked).not.toContain("sprout");
-    s = recordRun(s, r("pale"));
+    s = recordRun(s, r("olly"));
     expect(s.unlocked).toContain("sprout");
   });
 
-  it("빙글: 하드 완주", () => {
-    let s = recordRun(newSave(), r("olly"));
+  it("빙글: 하드 완주 두 번", () => {
+    let s = recordRun(newSave(), r("olly", { hard: true }));
     expect(s.unlocked).not.toContain("yoyo");
     s = recordRun(s, r("olly", { hard: true }));
     expect(s.unlocked).toContain("yoyo");
   });
 
-  it("옛 세이브도 남은 기록으로 판정한다 (진화 기록이 없으면 0)", () => {
-    const old = { version: 2, coins: 0, runs: 9, wins: 5, hardWins: 1, unlocked: ["olly"], characters: Object.fromEntries(["olly", "shepherd", "cue", "pale"].map((c) => [c, { runs: 2, wins: 1, bestStage: 15 }])) };
+  it("옛 세이브도 남은 기록으로 판정하고, 이미 열린 캐릭터는 다시 잠기지 않는다", () => {
+    const old = { version: 2, coins: 0, runs: 9, wins: 5, hardWins: 2, unlocked: ["olly", "sprout", "boomer"], totals: { reached: 100 } };
     const p = parseSave(JSON.stringify(old));
     if (!p.ok) throw new Error(p.error);
-    expect(p.save.unlocked).toEqual(expect.arrayContaining(["sprout", "yoyo"]));
+    expect(p.save.unlocked).toEqual(expect.arrayContaining(["sprout", "boomer", "yoyo", "frost"]));
     expect(p.save.unlocked).not.toContain("spark");
   });
 });

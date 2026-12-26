@@ -69,6 +69,8 @@ export interface CharacterRecord {
   bestStage: number;
   /** 끝없는 밤에서 가장 멀리 넘긴 스테이지 (안 해 봤으면 없다) */
   endlessBest?: number;
+  /** 이 캐릭터의 한 판 최고 기록 (솜씨 별의 캐릭터별 과제. 없던 세이브는 0) */
+  bests?: RunStats;
 }
 
 export interface SaveData {
@@ -102,7 +104,7 @@ export interface SaveData {
 }
 
 /** 런 결과 중 세이브에 필요한 것 (시뮬의 CampaignReport와 같은 이름). 런 기록이 없으면 0으로 본다. */
-export interface RunResult extends Partial<RunStats>, Pick<Live, "elites" | "level" | "missions" | "noHit" | "boss" | "evolved"> {
+export interface RunResult extends Partial<RunStats>, Pick<Live, "elites" | "level" | "missions" | "noHit" | "boss" | "evolved" | "evoBranches"> {
   character: string;
   /** 클리어한 스테이지 수 */
   reached: number;
@@ -167,7 +169,7 @@ export function recordRun(save: SaveData, r: RunResult): SaveData {
     endlessBest: r.endless ? Math.max(save.endlessBest, r.reached) : save.endlessBest,
     characters: {
       ...save.characters,
-      [r.character]: { ...prev, runs: prev.runs + 1, wins: prev.wins + (won ? 1 : 0), bestStage: Math.max(prev.bestStage, normal), ...(r.endless ? { endlessBest: Math.max(prev.endlessBest ?? 0, r.reached) } : {}) },
+      [r.character]: { ...prev, bests: Object.fromEntries(RUN_STAT_KEYS.map((k) => [k, Math.max(prev.bests?.[k] ?? 0, r[k] ?? 0)])) as unknown as RunStats, runs: prev.runs + 1, wins: prev.wins + (won ? 1 : 0), bestStage: Math.max(prev.bestStage, normal), ...(r.endless ? { endlessBest: Math.max(prev.endlessBest ?? 0, r.reached) } : {}) },
     },
   };
   return { ...next, unlocked: refreshUnlocks(next) };
@@ -295,7 +297,7 @@ export function parseSave(text: string): ParseResult {
   if (o.characters && typeof o.characters === "object") {
     for (const [id, c] of Object.entries(o.characters as Record<string, unknown>)) {
       const r = (c ?? {}) as Record<string, unknown>;
-      characters[id] = { ...r, runs: count(r.runs), wins: count(r.wins), bestStage: Math.min(CAMPAIGN.length, count(r.bestStage)), ...(r.endlessBest !== undefined ? { endlessBest: count(r.endlessBest) } : {}) };
+      characters[id] = { ...r, runs: count(r.runs), wins: count(r.wins), bestStage: Math.min(CAMPAIGN.length, count(r.bestStage)), ...(r.endlessBest !== undefined ? { endlessBest: count(r.endlessBest) } : {}), ...(r.bests !== undefined ? { bests: { ...record(r.bests), ...readStats(r.bests) } as RunStats } : {}) };
     }
   }
   const save: SaveData = {
@@ -334,7 +336,7 @@ function strings(v: unknown): string[] {
 
 function readFeats(v: unknown): Feats {
   const r = record(v);
-  return { ...r, elites: count(r.elites), level: count(r.level), missions: count(r.missions), noHit: count(r.noHit) > 0 ? 1 : 0, boss: count(r.boss) > 0 ? 1 : 0, evolved: strings(r.evolved), hardWinners: strings(r.hardWinners) };
+  return { ...r, elites: count(r.elites), level: count(r.level), missions: count(r.missions), noHit: count(r.noHit) > 0 ? 1 : 0, boss: count(r.boss) > 0 ? 1 : 0, evolved: strings(r.evolved), evolutions: Math.max(count(r.evolutions), strings(r.evolved).length), evoBranches: strings(r.evoBranches), hardWinners: strings(r.hardWinners) };
 }
 
 function readStats(v: unknown): RunStats {
