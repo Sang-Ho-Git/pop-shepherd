@@ -412,6 +412,10 @@ export interface StageDef {
   boss?: { at: number; kind: string; /** 끝없는 밤: 다른 보스에게서 빌려 와 섞는 공격 */ extra?: string[] };
   /** 정해진 시각의 짧은 사건: 화면 밖 사방에서 같은 종류의 방울이 pairs쌍 몰려온다 (시각 순) */
   events?: { at: number; enemy: string; pairs: number; name: string; sub: string }[];
+  /** 끝없는 밤의 깊은 밤 (1: 30부터, 2: 40부터, 3: 50부터). 바닥 색이 달라진다 */
+  night?: number;
+  /** 함께 오는 두 번째 보스. 둘 다 터뜨려야 클리어 */
+  twin?: string;
   /** 스테이지 시작 알림에 덧붙이는 글 (새 방울 소개) */
   note?: string;
   spawn: SpawnPhase[];

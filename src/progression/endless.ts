@@ -21,6 +21,22 @@ const GIMMICKS = ["fog", "stream", "wind", "blocks", "bumpers"] as const;
 type Gimmick = (typeof GIMMICKS)[number];
 const GIMMICK_NAME: Record<Gimmick, string> = { fog: "안개", stream: "소다 개울", wind: "돌풍", blocks: "블록", bumpers: "꽃 범퍼" };
 
+/**
+ * 깊은 밤: 30·40·50스테이지부터 이름·바닥 색이 바뀌고 새 방울 떼가 지나가며, 10의 배수에는 보스 둘이 함께 온다.
+ * 20대까지는 이 값이 쓰이지 않는다.
+ */
+export const NIGHTS = [
+  { from: 30, name: "보라색 한밤", events: [{ enemy: "umbrella", name: "우산 나들이", sub: "우산부터 접고 터뜨리자" }] },
+  { from: 40, name: "분홍 새벽", events: [{ enemy: "twin", name: "쌍둥이 잔치", sub: "터지면 작은 방울 둘이 남는다" }] },
+  { from: 50, name: "별바다", events: [{ enemy: "squirt", name: "물총 소동", sub: "멀리서 쏘는 방울부터" }, { enemy: "twin", name: "쌍둥이 잔치", sub: "터지면 작은 방울 둘이 남는다" }] },
+] as const;
+
+export const nightOf = (n: number): number => NIGHTS.filter((x) => n >= x.from).length;
+
+/** 둘이 함께 올 때 하나의 체력 몫 (합은 1.2) */
+const TWIN_HP = 0.6;
+const BOSS_CYCLE = ["rainbow_shepherd", "wool_giant", "moon_bubble"] as const;
+
 /** 1~15: 캠페인 스테이지를 짧게 */
 function shortStage(st: StageDef): StageDef {
   const k = ENDLESS.timeScale;
@@ -81,10 +97,21 @@ export function endlessStage(n: number, seed: number): StageDef {
         { at: 32, kind: eliteKinds[(e0 + 1) % 3]! },
       ];
   // 보스는 셋이 돌아가며 온다 (20: 거인, 25: 보름달, 30: 대왕 …)
-  const kindOfBoss = ["rainbow_shepherd", "wool_giant", "moon_bubble"][(n / ENDLESS.bossEvery) % 3]!;
+  const kindOfBoss = BOSS_CYCLE[(n / ENDLESS.bossEvery) % 3]!;
+  const night = nightOf(n);
+  const theme = NIGHTS[night - 1];
+  const twin = boss && night > 0 && n % 10 === 0 ? BOSS_CYCLE[(n / ENDLESS.bossEvery + 1) % 3]! : undefined;
+  // 깊은 밤의 첫 스테이지에서 한 번 알린다
+  const note = theme && theme.from === n ? `${theme.name}: 바닥 색이 바뀌고 새 방울 떼가 지나간다` : undefined;
+  // 보스 판에는 방울 떼가 없다 (화면이 이미 가득하다)
+  const events = theme && !boss ? theme.events.map((e, i) => ({ at: 20 + i * 28, enemy: e.enemy, pairs: 4, name: e.name, sub: e.sub })) : undefined;
   return {
     id,
-    name: `끝없는 밤 · ${picked.map((x) => GIMMICK_NAME[x]).join("와 ")}`,
+    name: `끝없는 밤 · ${theme ? `${theme.name} · ` : ""}${picked.map((x) => GIMMICK_NAME[x]).join("와 ")}`,
+    ...(night ? { night } : {}),
+    ...(twin ? { twin, bossHpMul: TWIN_HP } : {}),
+    ...(note ? { note } : {}),
+    ...(events ? { events } : {}),
     endless: true,
     xpMul: ENDLESS.xpMul,
     duration,

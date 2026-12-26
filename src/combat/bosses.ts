@@ -68,7 +68,22 @@ export function spawnScheduled(g: Game): void {
     g.stats.bossSpawned = 1;
     g.events.push({ type: "boss-spawn", kind: st.boss.kind, id: e.id });
   }
+  // 둘이 함께 오는 보스: 첫 보스가 나오고 조금 뒤에
+  if (st.boss && st.twin && g.stats.bossSpawned === 1 && g.time >= st.boss.at + TWIN_DELAY) {
+    const at = spawnPoint(g);
+    const color = stageColors(g)[g.rng.int(0, stageColors(g).length - 1)] as MatchColor;
+    const e = spawnEnemy(g, st.twin, color, at.x, at.y);
+    if (st.bossHpMul) {
+      e.hp *= st.bossHpMul;
+      e.maxHp = e.hp;
+    }
+    g.stats.bossSpawned = 2;
+    g.events.push({ type: "boss-spawn", kind: st.twin, id: e.id });
+  }
 }
+
+/** 두 번째 보스가 따라오기까지 (s) */
+const TWIN_DELAY = 8;
 
 /** (x, y) 둘레에 졸개를 고르게 세운다. colors를 차례로 돌려 쓴다. */
 function summonRing(g: Game, x: number, y: number, r: number, count: number, colors: MatchColor[]): void {
