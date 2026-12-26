@@ -16,14 +16,14 @@ API names match `docs/achievements.md`. Generated from `src/i18n/en.ts`; hidden 
 | UNLOCK_SPROUT | Sprouty joins | Unlock Sprouty |
 | UNLOCK_YOYO | Twirly joins | Unlock Twirly |
 | CHAIN_6 | Pop Pop Chain | Make a ×6 chain |
-| CHAIN_12 | Chain Artisan | Make a ×12 chain |
-| LEVEL_40 | Level Rich | Reach level 40 in one run |
+| CHAIN_12 | Chain Artist | Make a ×12 chain |
+| LEVEL_40 | Level Legend | Reach level 40 in one run |
 | NO_HIT_STAGE | Untouchable | Clear a stage (from 3 on) without being hit |
 | FIRST_EVOLVE | Shiny Evolution | Evolve a weapon |
 | FIRST_BOSS | First Boss Down | Defeat the stage 5 boss |
 | MISSION_3 | Goal Getter | Complete 3 goals in one run |
 | POP_50000 | 50,000 Pops | Pop 50,000 bubbles in total |
-| ELITE_100 | Elite Solver | Defeat 100 elites in total |
+| ELITE_100 | Elite Buster | Defeat 100 elites in total |
 | ALL_EVOLVE | Evolution Album | Evolve all 17 weapons |
 | META_FULL | Fully Grown | Max one character's upgrades |
 | ALL_WIN | Ten Friends | Win with all ten characters |
@@ -32,7 +32,7 @@ API names match `docs/achievements.md`. Generated from `src/i18n/en.ts`; hidden 
 | STAR_ALL | Three Stars for Everyone | Earn at least three mastery stars with every character |
 | ENDLESS_20 | Sleepless Night | Pass stage 20 in Endless Night |
 | ENDLESS_25 | Until Dawn | Pass stage 25 in Endless Night |
-| PRANK_3 | Little Rascal | Win with 3 or more mischief rules |
-| PRANK_ALL | Master of Mischief | Win with every mischief rule on |
+| PRANK_3 | Little Rascal | Win with 3 or more pranks on |
+| PRANK_ALL | Master Prankster | Win with every prank on |
 | DAILY_FIRST | Daily Pop | Finish one Daily Challenge |
-| DAILY_7 | Seven Todays | Finish the Daily Challenge on 7 different days |
+| DAILY_7 | A Week of Dailies | Finish the Daily Challenge on 7 different days |

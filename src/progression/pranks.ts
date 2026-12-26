@@ -14,7 +14,7 @@ export const PRANK_TEXT: Record<PrankId, { name: string; desc: string }> = {
   swift: { name: "날쌘 방울", desc: "방울이 빨라진다" },
   prickly: { name: "따끔따끔", desc: "방울에 닿으면 훨씬 아프다" },
   echo: { name: "작은 메아리", desc: "터질 때의 충격파가 작아진다" },
-  dry: { name: "우유 없는 밤", desc: "방울에서 우유가 나오지 않는다" },
+  dry: { name: "체리 없는 밤", desc: "방울에서 체리가 나오지 않는다" },
   pockets: { name: "작은 주머니", desc: "무기를 셋까지만 든다" },
   bigshot: { name: "배부른 대장", desc: "엘리트와 보스의 체력이 는다" },
 };

@@ -1260,6 +1260,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
         ctx.arc(x + Math.cos(a) * t.radius * 0.35 * v.scale, y + Math.sin(a) * t.radius * 0.35 * v.scale, t.radius * 0.14 * v.scale, 0, Math.PI * 2);
         ctx.stroke();
       }
+      // 어느 색으로 물드는지: 가운데 모양 표식
+      glyph(ctx, t.color, x, y, Math.max(10, t.radius * 0.3) * v.scale);
       continue;
     }
     // 자석 막대사탕: 크림색 막대 위에 색 사탕 (남색 외곽선)
@@ -1374,6 +1376,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     ctx.beginPath();
     ctx.arc(x, y, 7.5 * u, 0, Math.PI * 2);
     ctx.stroke();
+    // 색 띠만으로는 어느 색인지 알기 어려워 모양 표식도 얹는다
+    glyph(ctx, b.color, x, y, 13 * u);
     ctx.fillStyle = Math.floor(time * 10) % 2 ? "#ffe14d" : "#ff9f43";
     ctx.beginPath();
     ctx.arc(x + 14 * u, y - 15 * u, (2.8 + Math.sin(time * 20)) * u, 0, Math.PI * 2);
