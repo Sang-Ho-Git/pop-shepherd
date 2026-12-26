@@ -89,8 +89,9 @@
   ],
   "eliteHpMul": 2.5,
   "mix": {
-    "spiky": 0.18,
-    "runner": 0.15
+    "spiky": 0.17,
+    "runner": 0.15,
+    "stone": 0.08
   },
   "streams": [
     {

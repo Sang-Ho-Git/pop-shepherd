@@ -94,8 +94,10 @@
   ],
   "eliteHpMul": 3,
   "mix": {
-    "spiky": 0.18,
-    "runner": 0.18
+    "spiky": 0.16,
+    "runner": 0.16,
+    "umbrella": 0.06,
+    "twin": 0.08
   },
   "fog": true,
   "rocks": [
@@ -129,5 +131,6 @@
       "r": 34,
       "bumper": true
     }
-  ]
+  ],
+  "note": "우산 방울: 곁의 방울이 안 터진다. 공을 직접 맞혀 우산을 접어라"
 }

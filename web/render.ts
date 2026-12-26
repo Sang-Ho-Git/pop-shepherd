@@ -408,6 +408,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: numbe
       ctx.stroke();
     }
   }
+  drawTrait(ctx, v, e, x, y, r, time);
   if (e.wetT > 0) {
     ctx.strokeStyle = "rgba(255,143,216,0.8)";
     ctx.setLineDash([3 * v.scale, 3 * v.scale]);
@@ -498,6 +499,115 @@ function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: numbe
       ctx.fillStyle = "#f1e3b5";
       ctx.fillRect(x - w / 2, y - r - 12 * v.scale - lift, (w * Math.max(0, e.hp)) / e.maxHp, 5 * v.scale);
     }
+  }
+}
+
+/** 새 방울의 장식: 돌(금 간 무늬), 쌍둥이(가운데 금과 더듬이 둘), 아기(꼭지), 우산(우산과 덮는 범위), 물총(주둥이와 조준선) */
+function drawTrait(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, y: number, r: number, time: number): void {
+  const line = Math.max(1, 2 * v.scale);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = line;
+  if (e.trait === "heavy") {
+    // 두꺼운 돌 테두리와 금
+    ctx.lineWidth = line * 2;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = line;
+    ctx.beginPath();
+    ctx.moveTo(x - r * 0.75, y - r * 0.55);
+    ctx.lineTo(x - r * 0.4, y - r * 0.4);
+    ctx.lineTo(x - r * 0.45, y - r * 0.05);
+    ctx.moveTo(x + r * 0.55, y + r * 0.75);
+    ctx.lineTo(x + r * 0.45, y + r * 0.4);
+    ctx.lineTo(x + r * 0.8, y + r * 0.2);
+    ctx.stroke();
+  } else if (e.trait === "split") {
+    ctx.setLineDash([3 * v.scale, 3 * v.scale]);
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.lineTo(x, y + r);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (const s of [-1, 1]) {
+      const tx = x + s * r * 0.55;
+      const ty = y - r * 1.35 + Math.sin(time * 6 + s) * r * 0.08;
+      ctx.beginPath();
+      ctx.moveTo(x + s * r * 0.4, y - r * 0.85);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(tx, ty, r * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  } else if (e.kind === "baby") {
+    ctx.beginPath();
+    ctx.arc(x + r * 0.25, y - r * 1.15, r * 0.3, Math.PI * 0.6, Math.PI * 2);
+    ctx.stroke();
+  } else if (e.trait === "guard") {
+    if (!e.broken) {
+      // 덮는 범위
+      ctx.strokeStyle = "rgba(255,255,255,0.5)";
+      ctx.fillStyle = "rgba(210,235,255,0.09)";
+      ctx.setLineDash([7 * v.scale, 6 * v.scale]);
+      ctx.beginPath();
+      ctx.arc(x, y, RULES.traits.guardRadius * v.scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = INK;
+    }
+    // 우산: 멀쩡하면 흰 지붕, 접히면 살만 남는다
+    const uy = y - r * 0.95;
+    ctx.beginPath();
+    ctx.moveTo(x, uy - r * 0.55);
+    ctx.lineTo(x, y - r * 0.55);
+    ctx.stroke();
+    if (!e.broken) {
+      ctx.fillStyle = "#fff8e7";
+      ctx.beginPath();
+      ctx.arc(x, uy, r * 1.15, Math.PI, Math.PI * 2);
+      ctx.quadraticCurveTo(x + r * 0.75, uy - r * 0.3, x + r * 0.38, uy);
+      ctx.quadraticCurveTo(x, uy - r * 0.3, x - r * 0.38, uy);
+      ctx.quadraticCurveTo(x - r * 0.75, uy - r * 0.3, x - r * 1.15, uy);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      for (const s of [-1, 0.2, 1]) {
+        ctx.moveTo(x, uy - r * 0.5);
+        ctx.lineTo(x + s * r, uy + r * 0.1);
+      }
+      ctx.stroke();
+    }
+  } else if (e.trait === "sniper") {
+    const aiming = (e.aimT ?? 0) > 0;
+    const a = aiming ? e.aimAng! : Math.atan2(e.vy, e.vx);
+    if (aiming) {
+      // 조준선: 탄이 지나갈 길 (깜빡이며 진해진다)
+      const len = RULES.traits.shotSpeed * RULES.traits.shotLife * v.scale;
+      ctx.strokeStyle = `rgba(255,255,255,${0.35 + 0.4 * (1 - e.aimT! / RULES.traits.sniperAim)})`;
+      ctx.lineWidth = Math.max(2, 3 * v.scale);
+      ctx.setLineDash([10 * v.scale, 8 * v.scale]);
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(a) * r * 1.6, y + Math.sin(a) * r * 1.6);
+      ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = line;
+    }
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    ctx.fillStyle = "#dfe9f5";
+    ctx.beginPath();
+    ctx.rect(r * 0.75, -r * 0.25, r * (aiming ? 0.95 : 0.7), r * 0.5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
   }
 }
 

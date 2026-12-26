@@ -90,8 +90,9 @@
   ],
   "eliteHpMul": 3,
   "mix": {
-    "spiky": 0.18,
-    "runner": 0.18
+    "spiky": 0.14,
+    "runner": 0.18,
+    "squirt": 0.07
   },
   "rocks": [
     {
@@ -128,5 +129,9 @@
   "wind": {
     "every": 14,
     "duration": 4
-  }
+  },
+  "note": "물총 방울: 조준선이 뜨면 비켜라",
+  "events": [
+    {"at": 70, "enemy": "squirt", "pairs": 3, "name": "물총 놀이", "sub": "사방에서 겨눈다"}
+  ]
 }

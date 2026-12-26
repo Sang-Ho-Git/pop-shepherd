@@ -95,7 +95,8 @@
   "eliteHpMul": 3,
   "mix": {
     "spiky": 0.18,
-    "runner": 0.18
+    "runner": 0.12,
+    "stone": 0.22
   },
   "rocks": [
     {
@@ -132,5 +133,9 @@
   "wind": {
     "every": 12,
     "duration": 4
-  }
+  },
+  "events": [
+    {"at": 45, "enemy": "stone", "pairs": 8, "name": "돌방울 사태", "sub": "크게 터뜨릴 기회"},
+    {"at": 95, "enemy": "stone", "pairs": 8, "name": "돌방울 사태", "sub": "크게 터뜨릴 기회"}
+  ]
 }
