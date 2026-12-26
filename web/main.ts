@@ -52,7 +52,7 @@ import { defaultLang, LANG_LABEL, LANGS, translate } from "../src/i18n/translate
 import type { CharacterDef, StageDef } from "../src/core/types.ts";
 import { icon, portrait, skinFilter } from "./art.ts";
 import { installUiIcons, uiIcon, type UiIcon } from "./ui-icons.ts";
-import { computeView, drawBubble, drawMenuBackdrop, drawWorld, PALETTE, setColorAssist, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
+import { computeView, drawBubble, drawMenuBackdrop, drawWorld, setTextZones, PALETTE, setColorAssist, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, unlock } from "./audio.ts";
@@ -1805,6 +1805,25 @@ function waitingForChain(game: Game): boolean {
 /** 생존형 스테이지 끝 카운트다운 (남은 5초부터 큰 숫자 5·4·3·2·1, 보스·엘리트형은 해당 없음) */
 const COUNTDOWN_FROM = 5;
 let lastCount = 0;
+/**
+ * 화면 위쪽에 함께 뜨는 글의 자리를 위에서 아래로 나눈다: HUD(스테이지·시계·보스 체력) → 연쇄 총합 → 배너.
+ * 세로 화면처럼 HUD와 배너 사이가 좁으면 연쇄 총합은 배너 아래로 간다. 판 위의 글(CHAIN 등)은 이 띠들을 비켜 뜬다.
+ */
+function topZones(scale: number): { bannerY: number; summaryY: number; all: [number, number][] } {
+  const hudEnd = hudTop * (canvas.width / innerWidth) + 6 * scale;
+  const tall = canvas.height > canvas.width;
+  // 끝 카운트다운 숫자(위쪽)가 떠 있으면 배너는 그 아래로
+  const bannerY = Math.max(hudEnd + 54 * scale, canvas.height * (tall ? 0.16 : lastCount > 0 ? 0.42 : 0.3));
+  const band: [number, number] | null = banner && screen === "play" ? [bannerY - 50 * scale, bannerY + (banner.sub ? (tall ? 76 : 46) : 16) * scale] : null;
+  const half = (chainSummary?.big ? 26 : 21) * scale;
+  let summaryY = Math.max(hudEnd + half, canvas.height * 0.14);
+  if (band && summaryY + half > band[0]) summaryY = band[1] + half + 4 * scale;
+  const all: [number, number][] = [[-1e9, hudEnd]];
+  if (chainSummary) all.push([summaryY - half, summaryY + half]);
+  if (band) all.push(band);
+  return { bannerY, summaryY, all: all.sort((a, b) => a[0] - b[0]) };
+}
+
 function drawCountdown(game: Game, scale: number): void {
   const st = game.stage;
   const left = st ? st.duration - game.time : Infinity;
@@ -3182,6 +3201,8 @@ interface HudRefs {
   next: HTMLElement | null;
 }
 let hudRefs: HudRefs | null = null;
+/** 위쪽 HUD의 아래 끝 (CSS 픽셀). 판 위의 글이 이 아래에서 뜬다 */
+let hudTop = 0;
 let hudTick = 0;
 function renderHud(game: Game): void {
   hudTick++;
@@ -3256,6 +3277,7 @@ function renderHud(game: Game): void {
     bottom.append(ws);
     hud.replaceChildren(top, bottom);
     hudRefs = { sig, hp, goal: goalEl, gold: goldEl, chests: chestsEl, boss: bossBar, lv, whistle, cur, next };
+    hudTop = top.getBoundingClientRect().bottom;
     // 터치 버튼(입바람·바꾸기)은 아래 HUD 위에 놓는다 (보스 막대·무기 두 줄이면 입바람 버튼이 보스 막대를 가리던 것)
     document.documentElement.style.setProperty("--hud-bottom", `${Math.ceil(innerHeight - bottom.getBoundingClientRect().top)}px`);
   }
@@ -3467,6 +3489,8 @@ function frame(now: number): void {
         aimCache.cushions = cue ? 3 : 1;
       }
     } else aimCache = null;
+    const zones = topZones(v.scale);
+    setTextZones(zones.all);
     const d0 = performance.now();
     drawWorld(ctx, g, sv, fx, clock, aimCache);
     tDraw = performance.now() - d0;
@@ -3502,7 +3526,7 @@ function frame(now: number): void {
       ctx.globalAlpha = Math.min(1, banner.t * 2);
       // 세로 화면(휴대폰)은 플레이어가 화면 가운데라 배너를 더 위로 (첫 공격 예고를 가리지 않게)
       // 끝 카운트다운 숫자(위쪽)가 떠 있으면 그 아래로 내린다 (돌풍 배너가 숫자에 가렸다)
-      const cy = canvas.height * (canvas.height > canvas.width ? 0.16 : lastCount > 0 ? 0.42 : 0.3);
+      const cy = zones.bannerY;
       const subFont = `${Math.round(22 * v.scale)}px "Gowun Dodum", sans-serif`;
       ctx.font = subFont;
       // 영어는 통째로 옮긴 뒤에 나눈다 (한국어를 먼저 나누면 " · "이 든 문구가 표와 안 맞았다)
@@ -3566,7 +3590,7 @@ function frame(now: number): void {
         ctx.lineJoin = "round";
         ctx.lineWidth = 8 * v.scale;
         ctx.strokeStyle = "rgba(23,15,58,0.95)";
-        const cy = canvas.height * 0.14;
+        const cy = zones.summaryY;
         ctx.strokeText(chainSummary.text, canvas.width / 2, cy);
         ctx.fillStyle = chainSummary.big ? "#ff7ac3" : "#ffe14d";
         ctx.fillText(chainSummary.text, canvas.width / 2, cy);

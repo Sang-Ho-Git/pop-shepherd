@@ -454,6 +454,8 @@
   #hud .goal { font-family: var(--display); font-size: clamp(22px, 3.2vw, 34px); color: var(--cream); text-shadow: var(--outline); font-variant-numeric: tabular-nums; }
   #hud .mid { text-align: center; line-height: 1.05; }
   #hud .stage-tag { font-family: var(--display); font-size: 13px; letter-spacing: .08em; color: var(--cream); opacity: .9; text-shadow: var(--outline); }
+  /* 경기장 위 끝에서는 분홍 울타리가 뒤로 지나간다: 어두운 바탕을 깔아 읽히게 */
+  #hud .stage-tag { width: fit-content; margin-inline: auto; padding: 1px 10px; border-radius: 999px; background: rgba(16,12,48,0.72); }
   #hud .stage-tag.hard { color: var(--pink); opacity: 1; }
   #hud .stage-tag .news { color: #ffe14d; }
   #hud .stage-tag .dare { color: #ff9d5c; }
