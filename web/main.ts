@@ -2859,6 +2859,9 @@ function renderHud(game: Game): void {
   setBar(r.lv, lvFrac, `Lv${p.level} `);
   setText(r.whistle, whistleText);
   if (game.ball && r.cur && r.next) {
+    // 색만으로 알리지 않게 점 안에 모양 표식 (● ■ ▲ ◆, web/index.html)
+    if (r.cur.dataset.c !== game.ball.current) r.cur.dataset.c = game.ball.current;
+    if (r.next.dataset.c !== game.ball.next) r.next.dataset.c = game.ball.next;
     const c = PALETTE[game.ball.current as keyof typeof PALETTE];
     const n = PALETTE[game.ball.next as keyof typeof PALETTE];
     if (r.cur.style.getPropertyValue("--c") !== c) r.cur.style.setProperty("--c", c);

@@ -351,7 +351,12 @@
   .weapons .w .ico.evo { margin-right: 3px; }
   .weapons .whistle-cd { color: var(--sky); }
   .weapons .balls { display: inline-flex; align-items: center; gap: 6px; }
-  .weapons .dot { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.85) 0 16%, transparent 34%), var(--c); border: 2px solid #fff; display: inline-block; }
+  .weapons .dot { position: relative; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.85) 0 16%, transparent 34%), var(--c); border: 2px solid #fff; display: inline-block; }
+  /* 색약: 공 색마다 방울과 같은 모양 표식 */
+  .weapons .dot[data-c]::after { content: ""; position: absolute; left: 3px; top: 3px; width: 8px; height: 8px; background: var(--ink); }
+  .weapons .dot[data-c="red"]::after { border-radius: 50%; }
+  .weapons .dot[data-c="yellow"]::after { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .weapons .dot[data-c="green"]::after { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
   .toggle { font-size: 16px !important; }
   .waiting { outline: 3px solid #ffe14d; }
   .set-row { align-items: center; justify-content: center; gap: 12px; }
