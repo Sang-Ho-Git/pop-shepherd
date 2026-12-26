@@ -2,6 +2,7 @@
 // 빌드할 때 한 파일(html) 안에 같이 들어간다.
 import block from "./art/block.webp";
 import bomb from "./art/bomb.webp";
+import bossMoon from "./art/boss-moon_bubble.webp";
 import bossRainbow from "./art/boss-rainbow_shepherd.webp";
 import bossWoolGiant from "./art/boss-wool_giant.webp";
 import bumper from "./art/bumper.webp";
@@ -85,7 +86,7 @@ export const ART = {
   cotton: load(cotton),
   drop: load(drop),
   /** 보스·엘리트의 장식과 얼굴 (몸 색은 없다: render.ts가 PALETTE로 칠한 몸 위에 얹는다) */
-  foes: { wool_giant: load(bossWoolGiant), rainbow_shepherd: load(bossRainbow), chief_jelly: load(eliteChief), chameleon: load(eliteChameleon), armored: load(eliteArmored) } as Record<string, HTMLImageElement | null>,
+  foes: { wool_giant: load(bossWoolGiant), moon_bubble: load(bossMoon), rainbow_shepherd: load(bossRainbow), chief_jelly: load(eliteChief), chameleon: load(eliteChameleon), armored: load(eliteArmored) } as Record<string, HTMLImageElement | null>,
 };
 
 /** 캐릭터 선택 화면 초상 (주소: <img>에 바로 쓴다) */

@@ -414,7 +414,6 @@ function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: numbe
     }
   }
   drawTrait(ctx, v, e, x, y, r, time);
-  if (e.kind === "moon_bubble") drawMoonDress(ctx, v, x, y, r, time);
   if (e.wetT > 0) {
     ctx.strokeStyle = "rgba(255,143,216,0.8)";
     ctx.setLineDash([3 * v.scale, 3 * v.scale]);
@@ -586,42 +585,6 @@ function drawAltar(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number
 /** 장식 그림(web/art/charm-*)의 몸 반지름과 몸 가운데 (폭·높이에 대한 비율). tools/build-art.mjs의 charmSvg와 맞물린다 */
 const CHARM_ART = { r: 48 / 160, cx: 80 / 160, cy: 102 / 160 };
 const GUN_ART = { r: 98 / 160, cx: -34 / 160, cy: 60 / 132 };
-/** 보름달 방울의 임시 장식: 머리의 초승달 관, 둘레를 도는 별 셋, 나비넥타이 (그림 파일이 생기면 ART.foes로 바꾼다) */
-function drawMoonDress(ctx: CanvasRenderingContext2D, v: View, x: number, y: number, r: number, time: number): void {
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = Math.max(1, 2 * v.scale);
-  const cy = y - r * 1.12;
-  ctx.fillStyle = "#ffe9a6";
-  ctx.beginPath();
-  ctx.arc(x, cy, r * 0.46, Math.PI * 0.15, Math.PI * 1.35);
-  ctx.quadraticCurveTo(x - r * 0.05, cy + r * 0.02, x + r * 0.41, cy + r * 0.21);
-  ctx.fill();
-  ctx.stroke();
-  for (let k = 0; k < 3; k++) {
-    const a = time * 1.3 + (k * Math.PI * 2) / 3;
-    const sx = x + Math.cos(a) * r * 1.35;
-    const sy = y + Math.sin(a) * r * 1.1;
-    ctx.fillStyle = "#fff6b0";
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const q = (i * Math.PI) / 4;
-      const len = i % 2 ? r * 0.07 : r * 0.18;
-      ctx.lineTo(sx + Math.cos(q) * len, sy + Math.sin(q) * len);
-    }
-    ctx.fill();
-  }
-  ctx.fillStyle = "#ff7ac3";
-  ctx.beginPath();
-  for (const s of [-1, 1]) {
-    ctx.moveTo(x, y + r * 0.78);
-    ctx.lineTo(x + s * r * 0.36, y + r * 0.62);
-    ctx.lineTo(x + s * r * 0.36, y + r * 0.96);
-    ctx.closePath();
-  }
-  ctx.fill();
-  ctx.stroke();
-}
-
 /** 새 방울의 장식: 돌(바위 투구), 쌍둥이(꿰맨 자국과 구슬 둘), 아기(주름 모자), 우산(우산과 덮는 범위), 물총(물총과 조준선) */
 function drawTrait(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, y: number, r: number, time: number): void {
   const charm = (name: string, dy = 0): void => sprite(ctx, ART.charms[name] ?? null, x, y + dy, r / CHARM_ART.r, CHARM_ART.cx, CHARM_ART.cy);
