@@ -48,6 +48,8 @@ export interface DailyRecord {
   time: number;
   pops: number;
   character: string;
+  /** 조준 도움을 켜고 한 기록 */
+  assist?: boolean;
 }
 
 export interface DailySave {
@@ -133,7 +135,7 @@ export function readRecords(v: unknown): DailyRecord[] {
   const str = (x: unknown): string => (typeof x === "string" ? x : "");
   return (Array.isArray(v) ? v : [])
     .filter((x): x is Record<string, unknown> => !!x && typeof x === "object" && /^\d{4}-\d\d-\d\d$/.test(str((x as Record<string, unknown>).date)))
-    .map((x) => ({ date: str(x.date), reached: Math.min(15, num(x.reached)), won: x.won === true, time: num(x.time), pops: num(x.pops), character: str(x.character) }))
+    .map((x) => ({ date: str(x.date), reached: Math.min(15, num(x.reached)), won: x.won === true, time: num(x.time), pops: num(x.pops), character: str(x.character), ...(x.assist === true ? { assist: true } : {}) }))
     .slice(0, HISTORY);
 }
 
