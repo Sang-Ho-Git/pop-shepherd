@@ -89,7 +89,7 @@ export interface EnemyDef {
   rank?: EnemyRank;
   /** 일반 적의 기믹: spiky(무기로 밀리지 않음), runner(가까이 오면 도망) */
   trait?: string;
-  /** 엘리트·보스의 행동 (summoner, chameleon, armored, wool_giant, rainbow) */
+  /** 엘리트·보스의 행동 (summoner, chameleon, armored, wool_giant, waltz, rainbow) */
   ai?: string;
   params?: Record<string, number>;
 }
@@ -617,6 +617,9 @@ export interface Stats {
   rootPops: number;
   /** 색 폭탄으로 일어난 팝 (매치가 아니며 rootPops에도 들어 있다) */
   bombPops: number;
+  /** 큰 팝(RULES.record.bigPop마리 이상) 수, 연쇄가 RULES.record.longChain단계에 닿은 횟수 */
+  bigPops: number;
+  longChains: number;
   /** 이번 스테이지에 떨어진 색 폭탄 수 (스테이지당 상한) */
   bombDrops: number;
   /** 마무리 시간에 터뜨린 적 수 */

@@ -39,6 +39,7 @@ function recordPop(g: Game, size: number, depth: number): void {
   if (depth === 0) s.rootPops++;
   s.poppedEnemies += size;
   s.maxChain = Math.max(s.maxChain, depth + 1);
+  if (depth + 1 === RULES.record.longChain) s.longChains++;
   s.stallTimer = 0;
 }
 
@@ -104,6 +105,7 @@ export function popCluster(g: Game, indices: number[], trigger: Enemy, color: Ma
   g.stats.xp += xp;
   dropGold(g, cx, cy, n * SHOP.goldPerPop * (1 + g.player.stats.gold_find) * bonus * mul * stageXpMul(g), n);
   recordPop(g, n, depth);
+  if (n >= RULES.record.bigPop) g.stats.bigPops++;
   g.stats.popsBy[by] = (g.stats.popsBy[by] ?? 0) + n;
   g.events.push({ type: "pop", ids, size: n, color, chainDepth: depth, xp, cushion, cushions, x: cx, y: cy, by });
 
@@ -202,6 +204,9 @@ export function hitSpecials(g: Game, cx: number, cy: number, radius: number, n: 
     // popMul: 보스별 팝 피해 배율 (그로기 없이도 곁의 팝으로 꾸준히 깎이게)
     let dmg = n * RULES.boss.popDamagePerEnemy * chainMultiplier(depth) * (e.boss?.params.popMul ?? 1);
     if (color === e.color) dmg *= RULES.boss.weakMul;
+    // 보름달 방울: 연쇄로 터진 팝은 크게, 첫 팝은 작게 (연쇄를 시험하는 보스)
+    const chain = depth >= 1 ? e.boss?.params.chainMul : e.boss?.params.plainMul;
+    if (chain !== undefined) dmg *= chain;
     const prm = e.boss?.params;
     if (prm?.frontHalfDeg !== undefined && d > 1e-9 && !(e.boss!.groggy > 0)) {
       const px = g.player.x - e.x;

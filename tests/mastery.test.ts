@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { CHARACTERS, weapon } from "../src/data/index.ts";
 import { FULL_STARS, MASTERY, starCount, starsOf } from "../src/progression/mastery.ts";
+import { nextGoal } from "../src/progression/goal.ts";
 import { newSave, parseSave, recordRun, serializeSave } from "../src/progression/save.ts";
 import { nextUnlock, UNLOCKS } from "../src/progression/unlocks.ts";
 
@@ -50,20 +51,30 @@ describe("솜씨 별", () => {
 });
 
 describe("다음 해금 안내 (열 명)", () => {
-  it("아홉 모두에 조건이 있고, 잠긴 것 중 가장 많이 채운 것을 가리킨다", () => {
+  it("아홉 모두에 조건과 예상 판수가 있고, 남은 판이 가장 적어 보이는 것을 가리킨다", () => {
     expect(Object.keys(UNLOCKS.characters)).toHaveLength(9);
+    for (const rule of Object.values(UNLOCKS.characters)) expect(rule.at).toBeGreaterThan(0);
     const s = newSave();
     s.unlocked = ["olly", "shepherd", "cue", "frost"];
-    s.runs = 9;
-    s.wins = 5;
-    s.totals.poppedEnemies = 80_000;
+    s.totals.bombPops = 125;
+    s.hardWins = 1;
+    // 색 폭탄 절반(남은 약 7판)이 하드 1/2(남은 약 20판)보다 가깝다
     expect(nextUnlock(s)?.id).toBe("pale");
-    s.unlocked.push("pale");
-    s.feats.elites = 290;
-    expect(nextUnlock(s)?.id).toBe("boomer");
+    s.totals.cleanStages = 39;
+    expect(nextUnlock(s)?.id).toBe("breeze");
     s.unlocked = chars.filter((c) => c !== "yoyo");
     expect(nextUnlock(s)?.id).toBe("yoyo");
     s.unlocked = chars;
     expect(nextUnlock(s)).toBeNull();
+  });
+});
+
+describe("다음 목표 한 줄", () => {
+  it("첫 판 전에는 없고, 잠긴 캐릭터가 있으면 해금, 다 열리면 가장 가까운 별", () => {
+    expect(nextGoal(newSave())).toBeNull();
+    let s = recordRun(newSave(), r("olly", { won: false, reached: 3 }));
+    expect(nextGoal(s)?.kind).toBe("unlock");
+    s = { ...s, unlocked: chars, characters: { cue: { runs: 1, wins: 0, bestStage: 14 } } };
+    expect(nextGoal(s)).toMatchObject({ kind: "star", char: "cue", text: "15스테이지 완주" });
   });
 });

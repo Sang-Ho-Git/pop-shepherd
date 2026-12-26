@@ -12,6 +12,7 @@ import { CAMPAIGN, character, ENEMIES, stage, weapon } from "../data/index.ts";
 import { recomputeStats } from "../progression/passives.ts";
 import { makeWeapon } from "../weapons/weapons.ts";
 import { hardStage } from "../progression/hard.ts";
+import { stageExtras } from "../progression/unlocks.ts";
 import { rollIncident } from "../combat/incidents.ts";
 import { endlessCoins, endlessStage } from "../progression/endless.ts";
 import { botInput } from "./bot.ts";
@@ -58,6 +59,8 @@ export interface StageResult {
   /** 쿠션을 거쳐 터뜨린 팝 수, 그중 3쿠션 이상 (색 공 규칙에서만 센다) */
   cushionPops: number;
   threeCushions: number;
+  /** 해금 과제용 기록 (unlocks.ts stageExtras) */
+  extras: ReturnType<typeof stageExtras>;
   /** 스테이지가 끝났을 때 골드, 이 스테이지에서 번 골드 */
   gold: number;
   goldEarned: number;
@@ -106,6 +109,11 @@ export interface CampaignReport {
   cushionPops: number;
   threeCushions: number;
   maxChain: number;
+  bombPops: number;
+  bigPops: number;
+  longChains: number;
+  cherries: number;
+  cleanStages: number;
 }
 
 export interface CampaignOptions {
@@ -264,6 +272,7 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
       popped: s.poppedEnemies,
       cushionPops: s.cushionPops,
       threeCushions: s.threeCushions,
+      extras: stageExtras(s, g.phase === "cleared"),
       gold: g.player.gold,
       goldEarned: g.player.gold - goldStart,
       bought: [],
@@ -319,6 +328,11 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
     poppedEnemies,
     cushionPops: out.reduce((a, r) => a + r.cushionPops, 0),
     threeCushions: out.reduce((a, r) => a + r.threeCushions, 0),
+    bombPops: out.reduce((a, r) => a + r.extras.bombPops, 0),
+    bigPops: out.reduce((a, r) => a + r.extras.bigPops, 0),
+    longChains: out.reduce((a, r) => a + r.extras.longChains, 0),
+    cherries: out.reduce((a, r) => a + r.extras.cherries, 0),
+    cleanStages: out.reduce((a, r) => a + r.extras.cleanStages, 0),
     maxChain: out.reduce((a, r) => Math.max(a, r.maxChain), 0),
   };
 }

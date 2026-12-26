@@ -16,6 +16,8 @@ import type { FxMode } from "./quality.ts";
 import { runOutcome } from "../src/progression/outcome.ts";
 import { ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked } from "../src/progression/endless.ts";
 import { surgeMax } from "../src/progression/levelup.ts";
+import { addStage, contributions, emptyStory, LOW_HP, storyLines } from "../src/progression/story.ts";
+import type { RunStory } from "../src/progression/story.ts";
 import { BOONS, DAILY_BONUS, dailyChallenge, dailyKey, dailyMeta, isDailyUnlocked, recordDaily } from "../src/progression/daily.ts";
 import type { DailyChallenge, DailyRecord } from "../src/progression/daily.ts";
 import { activeCombos, combosWith } from "../src/progression/combos.ts";
@@ -26,7 +28,8 @@ import type { Live } from "../src/progression/achievements.ts";
 import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { FULL_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
-import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, nextUnlock, statValue, UNLOCKS } from "../src/progression/unlocks.ts";
+import { nextGoal } from "../src/progression/goal.ts";
+import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, nextUnlock, stageExtras, statValue, UNLOCKS } from "../src/progression/unlocks.ts";
 import { dexHasNews, emptyDex, knownDex, markDexViewed, mergeDex, percent } from "../src/progression/dex.ts";
 import type { Dex } from "../src/progression/dex.ts";
 import { renderDex, stepDexTab } from "./dex.ts";
@@ -377,6 +380,8 @@ interface Run {
   bestChain: number;
   cushionPops: number;
   threeCushions: number;
+  /** 해금 과제용 기록 (스테이지마다 더한다) */
+  extras: ReturnType<typeof stageExtras>;
   seed: number;
   /** 시험 진입로(#stageN)로 시작한 판: 기록·코인에 넣지 않는다 */
   dev?: boolean;
@@ -388,6 +393,9 @@ interface Run {
   daily?: DailyChallenge;
   /** 켠 오늘의 장난 */
   pranks?: PrankId[];
+  /** 판 끝의 '이번 판 한마디'에 쓰는 기록 (없으면 아직 빈 것), 지금 스테이지에서 체력이 바닥이었던 시간 */
+  story?: RunStory;
+  lowTime?: number;
   locked?: string[];
   /** 업적용: 끝난 스테이지까지의 엘리트 처치, 성공한 도전 수, 무피해·보스·진화 */
   elites: number;
@@ -448,7 +456,7 @@ const isLastStage = (): boolean => !!run && !run.endless && run.stageIndex >= CA
 function startRun(characterId: string, dev = false, force: { hard?: boolean; lock?: boolean; endless?: boolean; pranks?: PrankId[]; daily?: DailyChallenge } = {}): void {
   // 영구 강화는 캐릭터별 트리: 이 캐릭터가 산 노드만 적용. 오늘의 도전은 모두 같은 표준 강화
   const meta = force.daily ? dailyMeta(force.daily) : applyMeta(CHARACTERS[characterId]!, profileOf(save, characterId));
-  run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, elites: 0, missions: 0, noHit: false, boss: false, evolved: [], dex: emptyDex(), seed: Math.floor(Math.random() * 1_000_000), endless: force.endless === true, hard: !force.endless && (force.hard ?? (!dev && hardMode && isHardUnlocked(save))), locked: dev && !force.lock ? [] : lockedWeapons(save), pranks: force.endless ? [] : (force.pranks ?? (!dev && isPranksUnlocked(save) ? chosenPranks() : [])) };
+  run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, extras: { bombPops: 0, bigPops: 0, longChains: 0, cherries: 0, cleanStages: 0 }, elites: 0, missions: 0, noHit: false, boss: false, evolved: [], dex: emptyDex(), seed: Math.floor(Math.random() * 1_000_000), endless: force.endless === true, hard: !force.endless && (force.hard ?? (!dev && hardMode && isHardUnlocked(save))), locked: dev && !force.lock ? [] : lockedWeapons(save), pranks: force.endless ? [] : (force.pranks ?? (!dev && isPranksUnlocked(save) ? chosenPranks() : [])) };
   if (force.daily) Object.assign(run, { daily: force.daily, seed: force.daily.seed, hard: false, locked: [], pranks: force.daily.pranks });
   weaponNameShown = {};
   praisedChain = false;
@@ -585,9 +593,12 @@ function beginStage(): void {
 /** 스테이지 하나의 기록을 런 기록에 더한다 */
 function addRunStats(): void {
   if (!run || !g) return;
+  run.story = addStage(run.story ?? emptyStory(), run.stageIndex + 1, g.weapons, g.stats.maxChain, run.lowTime ?? 0);
+  run.lowTime = 0;
   run.bestChain = Math.max(run.bestChain, g.stats.maxChain);
   run.cushionPops += g.stats.cushionPops;
   run.threeCushions += g.stats.threeCushions;
+  for (const [k, v] of Object.entries(stageExtras(g.stats, g.phase === "cleared"))) run.extras[k as keyof typeof run.extras] += v;
   run.elites += g.stats.elitesKilled;
   run.dex = mergeDex(run.dex, { defeated: g.stats.defeated, playSeconds: g.time });
   noteDex();
@@ -834,12 +845,37 @@ function finishDaily(won: boolean): null {
     el("h1", "", rec.won ? "방울 나라를 지켰다!" : "GAME OVER"),
     el("p", "lede", `${CHAR_NAME[rec.character] ?? rec.character} · Lv${g.player.level} · 클리어 ${rec.reached}/${CAMPAIGN.length} · ${clockText(rec.time)} · 터뜨린 방울 ${rec.pops}`),
     ...(res.best && rec.reached > 0 ? [el("p", "unlock-new", "오늘의 최고 기록!")] : []),
+    ...storyNodes(run.story ?? emptyStory(), []),
     ...(res.bonus > 0 ? [el("p", "coins", `코인 +${res.bonus}`), el("p", "small", `오늘 첫 완료 덤 ${DAILY_BONUS.base} + 스테이지당 ${DAILY_BONUS.perStage}`)] : []),
     ...(desktop && got.fresh.length > 0 ? [el("p", "unlock-new", `업적 달성: ${got.fresh.map(achievementName).join(", ")}`)] : []),
     row([button("다시 도전", startDaily), button("처음으로", () => renderTitle(), "btn ghost")]),
   ], botOnly() ? "panel" : "panel result-in");
   run = null;
   return null;
+}
+
+/** 결과 화면의 '이번 판 한마디'와 접어 둔 무기별 기여 막대 */
+function storyNodes(story: RunStory, firsts: string[]): HTMLElement[] {
+  const lines = storyLines(story, firsts);
+  const list = contributions(story);
+  const out: HTMLElement[] = [];
+  if (lines.length > 0) {
+    const box = el("div", "story");
+    box.append(el("strong", "", "이번 판 한마디"), ...lines.map((t) => el("span", "", t)));
+    out.push(box);
+  }
+  if (list.length > 0) {
+    const d = el("details", "contrib");
+    d.append(el("summary", "", "무기마다 맞힌 방울"));
+    const max = list[0]!.hits;
+    for (const c of list) {
+      const bar = el("span", "tbar");
+      bar.style.setProperty("--p", `${Math.round((100 * c.hits) / max)}%`);
+      d.append(row([el("span", "", c.name), bar, el("span", "n", String(c.hits))], "contrib-row"));
+    }
+    out.push(d);
+  }
+  return out;
 }
 
 function finishRun(won: boolean): RunNews | null {
@@ -858,6 +894,7 @@ function finishRun(won: boolean): RunNews | null {
   won = out.won;
   // 남은 인게임 골드도 코인으로 바뀐다 (완주·실패 모두)
   const goldLeft = g.player.gold;
+  const beforeRun = save;
   const rc = runCoins(Math.min(reached, CAMPAIGN.length), run.popped, goldLeft);
   const ec = endless ? endlessCoins(reached, run.popped, goldLeft) : null;
   const coins0 = ec ? ec.total : rc.total;
@@ -891,6 +928,7 @@ function finishRun(won: boolean): RunNews | null {
       cushionPops: run.cushionPops,
       threeCushions: run.threeCushions,
       maxChain: run.bestChain,
+      ...run.extras,
       hard: run.hard,
       endless,
       pranks: run.pranks?.length ?? 0,
@@ -909,6 +947,8 @@ function finishRun(won: boolean): RunNews | null {
     extras = newlyUnlockedExtras(before, save);
   }
   screen = "result";
+  // 이 판에서 처음 해낸 것 (세이브에 적기 전과 견준다)
+  const firsts = run.dev ? [] : [...(won && beforeRun.wins === 0 ? ["15스테이지를 완주했다"] : []), ...(reached >= 5 && beforeRun.bestStage < 5 ? ["솜사탕 거인을 쓰러뜨렸다"] : []), ...(reached >= 10 && beforeRun.bestStage < 10 ? ["보름달 방울을 쓰러뜨렸다"] : [])];
   // 코인은 0에서 세어 올라간다 (결과 창이 멈춘 그림 같았다). 자동 판은 바로 최종 값.
   const coinLine = el("p", "coins coins-count", run.dev ? "시험 판이라 기록과 코인에 넣지 않았다" : `코인 +${botOnly() ? coins : 0}`);
   if (!run.dev && !botOnly() && coins > 0) {
@@ -930,6 +970,7 @@ function finishRun(won: boolean): RunNews | null {
     el("p", "eyebrow", `${run.hard ? "HARD · " : ""}${endless ? "끝없는 밤 · " : ""}${won ? "ALL CLEAR · 15스테이지 완주" : `STAGE ${run.stageIndex + 1}에서 쓰러짐`}`),
     el("h1", "", won ? "방울 나라를 지켰다!" : endless ? `STAGE ${reached} 돌파` : "GAME OVER"),
     el("p", "lede", `${CHAR_NAME[played] ?? played} · Lv${g.player.level} · 클리어 ${reached}${endless ? "" : `/${CAMPAIGN.length}`} · 터뜨린 방울 ${run.popped}`),
+    ...storyNodes(run.story ?? emptyStory(), firsts),
     ...(endless && !run.dev ? [el("p", "small", `끝없는 밤 최고 · ${CHAR_NAME[played] ?? played} ${save.characters[played]?.endlessBest ?? 0}스테이지 · 전체 ${save.endlessBest}스테이지`)] : []),
     el("p", "small", `가장 긴 연쇄 ${run.bestChain}${g.ball ? ` · 쿠션 팝 ${run.cushionPops} · 3쿠션 이상 ${run.threeCushions}` : ""}`),
     ...(found.length > 0 ? [el("p", "unlock-new", `도감에 새로: ${found.slice(0, 6).join(", ")}${found.length > 6 ? ` 외 ${found.length - 6}개` : ""}`)] : []),
@@ -1097,6 +1138,7 @@ function renderTitle(): void {
       el("p", "eyebrow", "색깔 방울 서바이벌"),
       logoEl(currentLang() === "en" ? translate(GAME_TITLE) : GAME_TITLE),
       el("p", "lede", "같은 색 방울 셋이 모이면 팡! 날리고, 모으고, 연쇄로 방울 나라의 밤을 버텨라."),
+      ...goalLine(),
       row([button("시작", () => renderSelect(), "btn start")]),
       row([
         endlessOpen ? button("끝없는 밤", () => renderSelect(true), "btn ghost night") : locked("끝없는 밤"),
@@ -1106,7 +1148,7 @@ function renderTitle(): void {
               renderTitle();
             }, "btn ghost")
           : locked("하드 모드"),
-        isDailyUnlocked(save) ? button("오늘의 도전", renderDaily, "btn ghost") : locked("오늘의 도전"),
+        isDailyUnlocked(save) ? button("오늘의 도전", renderDaily, "btn ghost daily") : locked("오늘의 도전"),
       ], "row title-modes"),
       ...(note ? [el("p", "small", note)] : []),
       row([
@@ -1128,6 +1170,11 @@ const STAT_LABEL: Record<string, string> = {
   reached: "클리어 스테이지",
   cushionPops: "쿠션 팝",
   threeCushions: "3쿠션 팝",
+  bombPops: "터뜨린 색 폭탄",
+  bigPops: "큰 팝",
+  longChains: "긴 연쇄",
+  cherries: "주운 체리",
+  cleanStages: "안 맞고 넘긴 스테이지",
   poppedEnemies: "터뜨린 방울",
   maxChain: "연쇄",
   runs: "판",
@@ -1275,6 +1322,7 @@ function renderSelect(endless = false): void {
   show([
     el("p", "eyebrow", endless ? "캐릭터 · 끝없는 밤" : hardMode && isHardUnlocked(save) ? "캐릭터 · HARD MODE" : "캐릭터"),
     el("h2", "", "누구로 터뜨릴까"),
+    ...goalLine(),
     ...(endless ? [el("p", "small", `스테이지가 짧게 지나가고 15스테이지 뒤에도 밤이 이어진다. ${ENDLESS.bossEvery}스테이지마다 대장이 더 세져 돌아온다. 쓰러질 때까지의 스테이지가 기록이다.`)] : []),
     ...(!endless && isPranksUnlocked(save) ? [prankPicker()] : []),
     cards,
@@ -1389,6 +1437,15 @@ function restartRun(): void {
 }
 
 /** 아직 잠긴 캐릭터 중 가장 가까이 온 것 한 줄 */
+/** 제목·선택 화면의 '다음 목표' 한 줄 (goal.ts) */
+function goalLine(): HTMLElement[] {
+  const goal = nextGoal(save);
+  if (!goal) return [];
+  const name = CHAR_NAME[goal.char] ?? goal.char;
+  const text = goal.kind === "unlock" ? `다음 목표 · ${name} 열기: ${conditionText(goal.cond)}` : `다음 목표 · ${name} 별: ${goal.text}${goal.goal !== undefined ? ` ${goal.value}/${goal.goal}` : ""}`;
+  return [el("p", "small goal-line", text)];
+}
+
 function nextUnlockLine(): HTMLElement[] {
   const near = nextUnlock(save);
   return near ? [el("p", "small", `다음에 열리는 캐릭터 · ${CHAR_NAME[near.id] ?? near.id}: ${conditionText(near.cond)}`)] : [];
@@ -2445,6 +2502,8 @@ function handleEvents(game: Game): void {
         const bossName = game.enemyDefs[bossKind]?.name ?? "보스";
         banner = bossKind === "wool_giant"
           ? { text: `BOSS · ${bossName}`, sub: "빨간 바닥을 피하고, 머리 위 색 공을 맞혀라 · 돌진은 블록으로 유인", t: 3.5, mood: "boss" }
+          : bossKind === "moon_bubble"
+          ? { text: `BOSS · ${bossName}`, sub: "연쇄로 터뜨려야 크게 아프다 · 원의 틈으로, 달빛 줄 사이로 비켜라", t: 3.5, mood: "boss" }
           : { text: `BOSS · ${bossName}`, sub: "머리 위 색 공을 맞혀라 · 보호막은 쿠션 공으로 깬다", t: 3.5, mood: "boss" };
         break;
       }
@@ -2844,6 +2903,7 @@ function frame(now: number): void {
       while (acc >= DT && n < maxSteps) {
         prevEnemies = g.enemies;
         step(g, readInput());
+        if (run && !g.player.dead && g.player.hp < g.player.maxHp * LOW_HP) run.lowTime = (run.lowTime ?? 0) + DT;
         handleEvents(g);
         acc -= DT;
         n++;

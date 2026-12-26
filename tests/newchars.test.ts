@@ -135,35 +135,26 @@ describe("부채 바람", () => {
 describe("해금·세이브", () => {
   const r = (ch: string, reached: number, extra: Record<string, number> = {}) => ({ character: ch, reached, won: reached >= 15, coins: 0, ...extra });
 
-  it("꽁꽁: 모두 5번 완주 또는 10판", () => {
+  it("꽁꽁: 엘리트 누적, 펑펑: 큰 팝 누적, 살랑: 안 맞고 넘긴 스테이지 누적 (판 수로는 열리지 않는다)", () => {
     let s = newSave();
-    for (let i = 0; i < 4; i++) s = recordRun(s, r("olly", 15));
-    expect(s.unlocked).not.toContain("frost");
-    const before = s;
-    s = recordRun(s, r("cue", 15));
-    expect(newlyUnlocked(before, s)).toContain("frost");
-    let t = newSave();
-    for (let i = 0; i < 10; i++) t = recordRun(t, r("olly", 2));
-    expect(t.unlocked).toContain("frost");
+    for (let i = 0; i < 40; i++) s = recordRun(s, r("olly", 2));
+    for (const id of ["frost", "boomer", "breeze"]) expect(s.unlocked).not.toContain(id);
+    for (const [id, stat] of [["frost", "elites"], ["boomer", "bigPops"], ["breeze", "cleanStages"]] as const) {
+      const need = UNLOCKS.characters[id]!.any[0]!.n;
+      s = recordRun(s, r("olly", 3, { [stat]: need - 1 }));
+      expect(s.unlocked, id).not.toContain(id);
+      const before = s;
+      s = recordRun(s, r("olly", 3, { [stat]: 1 }));
+      expect(newlyUnlocked(before, s), id).toContain(id);
+    }
   });
 
-  it("펑펑: 엘리트 누적 300, 살랑: 완주 12번", () => {
-    let s = recordRun(newSave(), r("olly", 3, { elites: 299 }));
-    expect(s.unlocked).not.toContain("boomer");
-    s = recordRun(s, r("olly", 3, { elites: 1 }));
-    expect(s.unlocked).toContain("boomer");
-    for (let i = 0; i < 11; i++) s = recordRun(s, r("olly", 15));
-    expect(s.unlocked).not.toContain("breeze");
-    s = recordRun(s, r("cue", 15));
-    expect(s.unlocked).toContain("breeze");
-  });
-
-  it("옛 세이브(새 캐릭터 없음)를 읽어도 깨지지 않고, 기록이 조건을 채우면 열린다", () => {
-    const old = { ...newSave(), runs: 5, wins: 5, unlocked: ["olly", "shepherd"], characters: { olly: { runs: 5, wins: 5, bestStage: 15 } }, meta: { olly: { sturdy: 1 } } };
+  it("옛 세이브(새 캐릭터 없음)를 읽어도 깨지지 않고, 새 기록이 없으면 잠긴 채이며 열린 것은 그대로다", () => {
+    const old = { ...newSave(), runs: 5, wins: 5, unlocked: ["olly", "shepherd", "frost"], characters: { olly: { runs: 5, wins: 5, bestStage: 15 } }, meta: { olly: { sturdy: 1 } } };
     const p = parseSave(JSON.stringify(old));
     if (!p.ok) throw new Error(p.error);
     expect(p.save.unlocked).toEqual(expect.arrayContaining(["olly", "shepherd", "frost"]));
-    expect(p.save.unlocked).not.toContain("boomer");
+    for (const id of ["boomer", "breeze"]) expect(p.save.unlocked).not.toContain(id);
     expect(p.save.meta.olly).toEqual({ sturdy: 1 });
     expect(p.dropped).toEqual([]);
     expect(parseSave(serializeSave(p.save)).ok).toBe(true);

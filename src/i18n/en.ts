@@ -733,7 +733,7 @@ export const EN: Record<string, string> = {
   없음: "None",
   "장난 {0}개 · 코인 ×{1}": "Mischief {0} · coins ×{1}",
   "장난 {0}개 ·": "Mischief {0} · ",
-  "장난 {0}개 켜고 완주": "Won with {0} mischief",
+  "장난 {0}개 완주": "Mischief win: {0}",
   장난꾸러기: "Little Rascal",
   "오늘의 장난을 {0}개 이상 켜고 완주한다": "Win with {0} or more mischief rules",
   "장난의 달인": "Master of Mischief",
@@ -957,6 +957,24 @@ export const EN: Record<string, string> = {
   "무지개 소풍": "Rainbow parade",
   "어느 색과도 이어지는 방울이 지나간다": "Bubbles that match any color drift by",
 
+  "터뜨린 색 폭탄": "Color bombs popped",
+  "큰 팝": "Big pops",
+  "긴 연쇄": "Long chains",
+  "주운 체리": "Cherries picked up",
+  "안 맞고 넘긴 스테이지": "Stages cleared unhit",
+
+  "쿠션 팝 누적 150번": "150 bank pops in total",
+  "엘리트 방울 누적 160마리 쓰러뜨리기": "Defeat 160 elite bubbles in total",
+  "색 폭탄 누적 250번 터뜨리기": "Pop 250 color bombs in total",
+  "한 번에 8마리 이상 터뜨리기 2200번": "Pop 8+ bubbles at once 2,200 times",
+  "한 번도 안 맞고 스테이지 40번 넘기기": "Clear 40 stages without being hit",
+  "연쇄 ×8까지 잇기 280번": "Reach a ×8 chain 280 times",
+  "서로 다른 캐릭터 8명으로 완주": "Win with 8 different characters",
+
+  /* ── 다음 목표 ── */
+  "다음 목표 · {0} 열기: {1}": "Next goal · Unlock {0}: {1}",
+  "다음 목표 · {0} 별: {1}": "Next goal · {0} star: {1}",
+
   /* ── 솜씨 별 ── */
   "하드 모드 완주": "Win in Hard mode",
   "시작 무기를 두 갈래 모두 진화": "Evolve your starting weapon down both paths",
@@ -1023,4 +1041,28 @@ export const EN: Record<string, string> = {
   "쓰러져도 한 번 일어난다": "Get back up once",
   "튼튼한 방울막": "Sturdy bubble",
   "최대 체력이 20% 많다": "20% more max HP",
+  /* ── 보름달 방울 ── */
+  "보름달 방울": "Full Moon Bubble",
+  "10스테이지의 보스. 연쇄로 터뜨려야 크게 아프다. 틈이 하나 있는 원과 엇갈리는 달빛 줄을 피하자.": "Boss of stage 10. Chains hurt it most. Slip through the gap in its ring and between its moonbeams.",
+  "연쇄로 터뜨려야 크게 아프다 · 원의 틈으로, 달빛 줄 사이로 비켜라": "Chains hurt it most · slip through the ring's gap, dodge between the beams",
+  /* ── 6~9 스테이지의 얼굴 ── */
+  "꽃 범퍼: 닿은 방울이 튕겨 다닌다": "Flower bumpers: bubbles bounce off them",
+  "블록 고개: 블록에 튕긴 공은 쿠션 보너스": "Block Pass: bank shots off blocks earn a bonus",
+  "겁쟁이 대이동": "Scaredy migration",
+  "도망치는 방울을 몰아 터뜨리자": "Corner the runners and pop them",
+  "소다 둑: 개울에서는 걸음이 느려진다": "Soda Dam: the stream slows your steps",
+  "둑이 무너졌다": "The dam broke",
+  "돌방울이 굴러온다": "Rock bubbles roll in",
+  /* ── 판 끝의 이야기 ── */
+  "색 폭탄": "Color bomb",
+  "색 공": "Color ball",
+  "처음으로 {0}": "First time: {0}",
+  "체력 10% 아래에서 {0}초 동안 살아남았다": "Survived {0}s below 10% HP",
+  "STAGE {0}에서 ×{1} 연쇄가 터졌다": "A ×{1} chain erupted on STAGE {0}",
+  "이번 판 한마디": "This run",
+  "15스테이지를 완주했다": "cleared all 15 stages",
+  "솜사탕 거인을 쓰러뜨렸다": "beat the Cotton Candy Giant",
+  "보름달 방울을 쓰러뜨렸다": "beat the Full Moon Bubble",
+  "가장 많이 맞힌 무기는 {0} ({1}번 맞힘)": "Busiest weapon: {0} ({1} hits)",
+  "무기마다 맞힌 방울": "Hits by weapon",
 };
