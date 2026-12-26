@@ -23,6 +23,9 @@ import icons from "./art/icons.webp";
 import heroFrost from "./art/hero-frost.webp";
 import heroBoomer from "./art/hero-boomer.webp";
 import heroBreeze from "./art/hero-breeze.webp";
+import heroSpark from "./art/hero-spark.webp";
+import heroSprout from "./art/hero-sprout.webp";
+import heroYoyo from "./art/hero-yoyo.webp";
 import ice from "./art/ice.webp";
 import keg from "./art/keg.webp";
 import menu from "./art/menu.webp";
@@ -33,6 +36,9 @@ import portraitPale from "./art/portrait-pale.webp";
 import portraitFrost from "./art/portrait-frost.webp";
 import portraitBoomer from "./art/portrait-boomer.webp";
 import portraitBreeze from "./art/portrait-breeze.webp";
+import portraitSpark from "./art/portrait-spark.webp";
+import portraitSprout from "./art/portrait-sprout.webp";
+import portraitYoyo from "./art/portrait-yoyo.webp";
 import post from "./art/post.webp";
 import shadow from "./art/shadow.webp";
 
@@ -55,7 +61,7 @@ export const ART = {
   chestBoss: load(chestBoss),
   post: load(post),
   /** 판 안 주인공 (얼굴은 비어 있다: render.ts가 바라보는 쪽으로 그린다) */
-  heroes: { shepherd: load(heroShepherd), cue: load(heroCue), olly: load(heroOlly), pale: load(heroPale), frost: load(heroFrost), boomer: load(heroBoomer), breeze: load(heroBreeze) } as Record<string, HTMLImageElement | null>,
+  heroes: { shepherd: load(heroShepherd), cue: load(heroCue), olly: load(heroOlly), pale: load(heroPale), frost: load(heroFrost), boomer: load(heroBoomer), breeze: load(heroBreeze), spark: load(heroSpark), sprout: load(heroSprout), yoyo: load(heroYoyo) } as Record<string, HTMLImageElement | null>,
   shadow: load(shadow),
   /** 무기 효과: 폭죽 통, 언 방울의 얼음 껍질 */
   keg: load(keg),
@@ -65,7 +71,7 @@ export const ART = {
 };
 
 /** 캐릭터 선택 화면 초상 (주소: <img>에 바로 쓴다) */
-export const PORTRAITS: Record<string, string> = { shepherd: portraitShepherd, cue: portraitCue, olly: portraitOlly, pale: portraitPale, frost: portraitFrost, boomer: portraitBoomer, breeze: portraitBreeze };
+export const PORTRAITS: Record<string, string> = { shepherd: portraitShepherd, cue: portraitCue, olly: portraitOlly, pale: portraitPale, frost: portraitFrost, boomer: portraitBoomer, breeze: portraitBreeze, spark: portraitSpark, sprout: portraitSprout, yoyo: portraitYoyo };
 
 /**
  * 아직 그림이 없는 주인공의 임시 표시: 다른 주인공 그림에 색만 돌려 쓴다.
@@ -88,9 +94,9 @@ export function portrait(id: string): { src: string; filter: string } | null {
 }
 
 /**
- * 아이콘 시트(8×10칸)의 차례. tools/build-art.mjs의 ICON_ORDER와 맞물린다.
+ * 아이콘 시트(8×11칸)의 차례. tools/build-art.mjs의 ICON_ORDER와 맞물린다.
  * 앞의 11칸은 무기, 다음 11칸은 패시브(data의 id 그대로), 그다음은 도전 카드 둘, 그다음은 회복·골드·한계 돌파 같은 그 밖의 것,
- * 그다음은 영구 강화 항목(data/meta_tree.json의 id), 끝은 나중에 더한 캐릭터 셋의 무기와 강화.
+ * 그다음은 영구 강화 항목(data/meta_tree.json의 id), 끝은 나중에 더한 캐릭터 여섯의 무기와 강화.
  */
 const ICONS = [
   "break_shot", "color_puddle", "herd_dog", "hurdle", "kick", "lasso", "magnet_totem", "paint_gun",
@@ -104,6 +110,9 @@ const ICONS = [
   "frost_breath", "firework_keg", "fan_wind",
   "frost_coat", "frost_air", "frost_core", "boom_powder", "boom_apron", "boom_finale", "breeze_fan", "breeze_step",
   "breeze_tail",
+  "spark_wire", "seed_pot", "yoyo",
+  "spark_boots", "spark_coil", "spark_core", "sprout_bark", "sprout_sun", "sprout_rain", "yoyo_glove", "yoyo_string",
+  "yoyo_bead",
 ];
 /** 시트 주소는 한 번만 넣는다 (아이콘마다 넣으면 긴 데이터 주소가 되풀이된다) */
 if (typeof document !== "undefined") {
@@ -135,7 +144,7 @@ export function icon(id: string, evo = false): HTMLElement | null {
   const e = document.createElement("i");
   e.className = evo ? "ico evo" : "ico";
   e.setAttribute("aria-hidden", "true");
-  e.style.backgroundPosition = `${((k % 8) / 7) * 100}% ${(Math.floor(k / 8) / 9) * 100}%`;
+  e.style.backgroundPosition = `${((k % 8) / 7) * 100}% ${(Math.floor(k / 8) / 10) * 100}%`;
   return e;
 }
 

@@ -809,7 +809,7 @@ function drawFlowers(ctx: CanvasRenderingContext2D, g: Game, v: View, time: numb
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2 * u;
     if (bloom) {
-      ctx.fillStyle = "#fff3d6";
+      ctx.fillStyle = "#ffc9e4";
       for (let k = 0; k < 6; k++) {
         const a = (k / 6) * Math.PI * 2 + time * 0.3;
         ctx.beginPath();
@@ -867,7 +867,11 @@ function drawWires(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number
       ctx.lineTo(x, y);
     });
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 5 * u;
+    ctx.lineWidth = 8.5 * u;
+    ctx.stroke();
+    // 노란 줄에 보라 빛 테 (파직의 전선 색)
+    ctx.strokeStyle = "#9a6bff";
+    ctx.lineWidth = 5.5 * u;
     ctx.stroke();
     ctx.strokeStyle = "#ffe14d";
     ctx.lineWidth = 2.5 * u;
@@ -892,7 +896,7 @@ function drawWires(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number
   }
 }
 
-/** 요요: 손에서 알까지 곧게 당긴 줄, 알은 도는 원판 (소용돌이 무늬) */
+/** 요요: 손에서 알까지 곧게 당긴 줄, 알은 도는 원판 (바람개비 무늬) */
 function drawYoyos(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
   const u = v.scale;
   const [px, py] = toScreen(v, g.player.x, g.player.y);
@@ -911,22 +915,31 @@ function drawYoyos(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number
       ctx.strokeStyle = "#fff3d6";
       ctx.lineWidth = 2.5 * u;
       ctx.stroke();
-      ctx.fillStyle = "#ff5d8f";
+      // 청록 테, 주황 바람개비 무늬, 금 단추 (빙글이 든 요요와 같은 모양)
+      const disc = (d: number, fill: string, line: number) => {
+        ctx.beginPath();
+        ctx.arc(x, yy, d, 0, Math.PI * 2);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (line > 0) {
+          ctx.lineWidth = line * u;
+          ctx.stroke();
+        }
+      };
       ctx.strokeStyle = INK;
-      ctx.lineWidth = 3 * u;
-      ctx.beginPath();
-      ctx.arc(x, yy, R, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.strokeStyle = "#fff3d6";
-      ctx.lineWidth = 3 * u;
-      ctx.beginPath();
-      for (let q = 0; q <= 20; q++) {
-        const a = time * 14 + q * 0.55;
-        const d = (q / 20) * R * 0.72;
-        ctx.lineTo(x + Math.cos(a) * d, yy + Math.sin(a) * d);
+      disc(R, "#2fd3c6", 3);
+      disc(R * 0.76, "#fff3d6", 0);
+      ctx.fillStyle = "#ff8a3c";
+      for (let k = 0; k < 4; k++) {
+        const a = time * 14 + (k * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(x, yy);
+        ctx.quadraticCurveTo(x + Math.cos(a) * R * 0.45, yy + Math.sin(a) * R * 0.45, x + Math.cos(a + 0.6) * R * 0.76, yy + Math.sin(a + 0.6) * R * 0.76);
+        ctx.arc(x, yy, R * 0.76, a + 0.6, a + 0.6 + Math.PI / 4);
+        ctx.quadraticCurveTo(x + Math.cos(a + 0.8) * R * 0.45, yy + Math.sin(a + 0.8) * R * 0.45, x, yy);
+        ctx.fill();
       }
-      ctx.stroke();
+      disc(R * 0.24, "#ffd43b", 2);
     }
   }
 }
