@@ -843,6 +843,8 @@ export const EN: Record<string, string> = {
   "큰 입바람": "Big puff",
   "둘레의 방울을 크게 밀어낸다": "Blows nearby bubbles far away",
   "바로 팡": "Instant",
+  "켠 장난": "Pranks on",
+  "이번 판": "This run",
   "월식 끝": "Eclipse over",
   "다시 때릴 수 있다": "You can hit it again",
   "{0} 코인 · 잠김": "{0} coins · locked",

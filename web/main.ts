@@ -1870,6 +1870,7 @@ function renderPause(): void {
   // 지금 빌드: 폰에서는 HUD의 무기 목록을 짧게 줄였으므로 갈래와 패시브는 여기서 본다
   const build = g
     ? [
+        ...(run ? [el("p", "small", `${CHAR_NAME[run.character] ?? run.character} · ${CHAR_LINE[run.character] ?? ""}`)] : []),
         iconLine("무기 · ", g.weapons.map((w) => ({ id: w.def.id, text: `${ownedName(w)} ${lvText(w.level.lv)}`, evo: w.level.lv === "evo" }))),
         ...(Object.keys(g.player.passives).length > 0 ? [iconLine("패시브 · ", Object.entries(g.player.passives).map(([id, lv]) => ({ id, text: `${PASSIVES[id]?.name ?? id} Lv${lv}` })))] : []),
         ...(activeCombos(g.weapons.map((w) => w.def.id)).length > 0 ? [el("p", "small", `짝 효과 · ${activeCombos(g.weapons.map((w) => w.def.id)).map((p) => `${p.name}: ${p.desc}`).join(" / ")}`)] : []),
@@ -1878,6 +1879,11 @@ function renderPause(): void {
         ...(Object.values(g.player.surge).some((n) => (n ?? 0) > 0)
           ? [el("p", "small", `한계 돌파 · ${(Object.entries(g.player.surge) as [keyof typeof SURGE_NAMES, number][]).map(([k, n]) => `${SURGE_NAMES[k]} ×${n}`).join(" / ")}`)]
           : []),
+        ...(run?.pranks?.length ? [el("p", "small", `켠 장난 · ${run.pranks.map((id) => PRANK_TEXT[id].name).join(" / ")}`)] : []),
+        // 이번 판 기록: 지금 스테이지 몫까지 (스테이지를 넘긴 것은 run에 더해져 있다)
+        ...(run ? [el("p", "small", `이번 판 · 가장 긴 연쇄 ${Math.max(run.bestChain, g.stats.maxChain)} · 터뜨린 방울 ${run.popped + (stageClosed ? 0 : g.stats.poppedEnemies)} · 쿠션 팝 ${run.cushionPops + (stageClosed ? 0 : g.stats.cushionPops)}`)] : []),
+        el("p", "small keys", keyHint()),
+        el("p", "small keys", PAD_HINT),
       ]
     : [];
   show([el("p", "eyebrow", run ? `일시정지 · ${run.daily ? "오늘의 도전 · " : ""}${run.hard ? "HARD · " : ""}${run.endless ? "끝없는 밤 · " : ""}${run.pranks?.length ? `장난 ${run.pranks.length}개 · ` : ""}STAGE ${run.stageIndex + 1}` : "일시정지"), el("h2", "", "PAUSE"), ...build, row([button("계속", () => resume()), button("설정", () => renderSettings(() => renderPause()), "btn ghost"), ...(run && !run.dev ? [button("접고 다시 하기", () => restartRun(), "btn ghost")] : []), button("포기하고 결과로", () => finishRun(false), "btn ghost")])]);
@@ -1953,6 +1959,14 @@ function languageLabel(): HTMLElement {
   s.dataset.noTranslate = "";
   return s;
 }
+
+/** 조작 안내 (설정·일시정지). 키를 바꿨으면 바꾼 키로 */
+function keyHint(): string {
+  return COARSE
+    ? "이동 누르고 끌기 · 던지기 톡 · 공 바꾸기 '바꾸기' 버튼 · 입바람 '후!' 버튼"
+    : `이동 ${keyLabel(binds.up)}${keyLabel(binds.left)}${keyLabel(binds.down)}${keyLabel(binds.right)}/방향키 · 조준 마우스 · 던지기 클릭/${keyLabel(binds.throw)} · 공 바꾸기 오른쪽 클릭/${keyLabel(binds.swap)} · 입바람 ${keyLabel(binds.whistle)} · 일시정지 Esc · 카드 1/2/3`;
+}
+const PAD_HINT = "게임패드: 왼쪽 스틱 이동 · 오른쪽 스틱 조준 · RT/A 던지기 · LB/X 공 바꾸기 · RB/B 입바람 · Start 일시정지 · 메뉴는 방향 패드와 A";
 
 function renderSettings(back: () => void): void {
   const again = (): void => renderSettings(back);
@@ -2053,10 +2067,8 @@ function renderSettings(back: () => void): void {
       }, "btn ghost toggle"),
     ], "row set-row"),
     row([el("span", "set-label", "키보드"), button("키 설정", () => renderKeys(again), "btn ghost toggle")], "row set-row"),
-    el("p", "small keys", COARSE
-      ? "이동 누르고 끌기 · 던지기 톡 · 공 바꾸기 '바꾸기' 버튼 · 입바람 '후!' 버튼"
-      : `이동 ${keyLabel(binds.up)}${keyLabel(binds.left)}${keyLabel(binds.down)}${keyLabel(binds.right)}/방향키 · 조준 마우스 · 던지기 클릭/${keyLabel(binds.throw)} · 공 바꾸기 오른쪽 클릭/${keyLabel(binds.swap)} · 입바람 ${keyLabel(binds.whistle)} · 일시정지 Esc · 카드 1/2/3`),
-    el("p", "small", "게임패드: 왼쪽 스틱 이동 · 오른쪽 스틱 조준 · RT/A 던지기 · LB/X 공 바꾸기 · RB/B 입바람 · Start 일시정지 · 메뉴는 방향 패드와 A"),
+    el("p", "small keys", keyHint()),
+    el("p", "small", PAD_HINT),
     row([button("뒤로", back)]),
     // 개발용 (세이브를 바꾸는 화면이 있다): 웹판에서만, 맨 아래 작게
     ...(desktop ? [] : [row([button(`개발자 도구: ${devTools ? "켜짐" : "꺼짐"}`, () => {
