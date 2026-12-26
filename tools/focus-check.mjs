@@ -12,6 +12,9 @@ const page = fileURLToPath(new URL("../dist/pop-shepherd.html", import.meta.url)
 const save = JSON.parse(readFileSync(fileURLToPath(new URL("./saves/meta2500.json", import.meta.url)), "utf8"));
 save.wins = Math.max(1, save.wins ?? 0);
 save.bestStage = 15;
+// 솜씨 별 셋 (완주·하드·끝없는 밤 20): 캐릭터 카드에 '새 옷' 단추가 붙는다
+save.characters.olly = { ...save.characters.olly, runs: 9, wins: 2, bestStage: 15, endlessBest: 25 };
+save.feats = { ...save.feats, hardWinners: ["olly"] };
 
 const click = (re) => async (p) => {
   await p.locator("#overlay button, #overlay summary", { hasText: re }).first().click();
@@ -35,11 +38,13 @@ const dex = (tab) => [click(/도감/), async (p) => { await p.locator(`[data-dex
 const SCREENS = [
   ["제목", []],
   ["캐릭터 선택", [click(/^시작$/)]],
+  ["새 옷 단추", [click(/^시작$/), async (p) => { if ((await p.locator(".skin-btn").count()) === 0) throw new Error("새 옷 단추가 없다"); }]],
   ["장난 펼침", [click(/^시작$/), click(/오늘의 장난/)]],
   ["끝없는 밤 선택", [click(/끝없는 밤/)]],
   ["오늘의 도전", [click(/오늘의 도전/)]],
   ...["characters", "weapons", "enemies", "achievements", "records"].map((t) => [`도감 ${t}`, dex(t)]),
   ["설정", [click(/^설정$/)]],
+  ["세이브", [click(/^설정$/), click(/내보내기/)]],
   ["키 설정", [click(/^설정$/), click(/키 설정/)]],
   ["영구 강화", [click(/^영구 강화$/)]],
   ["꾸미기", [click(/^꾸미기$/)]],
@@ -114,6 +119,19 @@ for (const [name, steps] of SCREENS) {
     console.log(`${bad.length ? "✗" : "✓"} ${name} (${way}) ${reached.size}/${total}${bad.length ? `: ${bad.slice(0, 4).join(" / ")}` : ""}`);
     await ctx.close();
   }
+}
+// 패드 A로 옷을 갈아입으면 초점이 그 단추에 남는다
+{
+  const { ctx, p, errors } = await open([click(/^시작$/)], true);
+  await p.evaluate(() => (window.__pad.connected = true));
+  await press(p, 13);
+  await p.locator(".skin-btn").first().focus();
+  await press(p, 0);
+  const kept = await p.evaluate(() => [document.activeElement?.className, document.activeElement?.textContent]);
+  const ok = kept[0] === "skin-btn" && kept[1] === "기본 옷" && errors.length === 0;
+  if (!ok) problems++;
+  console.log(`${ok ? "✓" : "✗"} 옷 갈아입기 뒤 초점 (패드) ${kept.join(" ")}`);
+  await ctx.close();
 }
 await browser.close();
 console.log(problems ? `문제 ${problems}건` : "모두 통과");

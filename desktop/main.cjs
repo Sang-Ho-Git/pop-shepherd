@@ -2,11 +2,18 @@
 const { app, BrowserWindow, ipcMain } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
-const { readSave, writeSave } = require("./savefile.cjs");
+const { readSave, writeSave, migrateSave } = require("./savefile.cjs");
 
 const SMOKE = process.argv.includes("--smoke"); // 점검: 화면·세이브·일시정지를 확인하고 종료 버튼으로 끝낸다 (smoke.cjs가 부른다)
 // 점검은 진짜 세이브를 건드리지 않게 따로 준 폴더를 쓴다
+if (SMOKE && process.env.SMOKE_APP_DATA) app.setPath("appData", process.env.SMOKE_APP_DATA);
 if (SMOKE && process.env.SMOKE_USER_DATA) app.setPath("userData", process.env.SMOKE_USER_DATA);
+else {
+  // 저장 폴더는 영문으로 (스팀 클라우드 경로에 한글을 쓰지 않게). 제품 이름·창 제목은 한글 그대로다
+  const dir = path.join(app.getPath("appData"), "PopClub");
+  migrateSave(fs, path, path.join(app.getPath("appData"), app.getName()), dir);
+  app.setPath("userData", dir);
+}
 const saveFile = () => path.join(app.getPath("userData"), "save.json");
 
 // 스팀: steam_appid.txt(앱 ID 한 줄)가 있고 steamworks.js가 깔려 있고 스팀이 켜져 있을 때만 붙는다. 없으면 그냥 논다.
@@ -80,6 +87,8 @@ app.whenReady().then(() => {
   // --dev 또는 POP_DEV: 개발용 단추(스테이지 시험·테스트 설정)를 보인다
   const dev = process.argv.includes("--dev") || !!process.env.POP_DEV;
   void win.loadFile(path.join(__dirname, "game.html"), dev ? { query: { dev: "1" } } : undefined);
+  // 화면 점검은 판이 실제로 돌아야 해서 창을 띄운다 (숨긴 창은 프레임이 돌지 않는다)
+  if (SMOKE && process.env.SMOKE_SCREENS) win.showInactive();
   if (SMOKE) smoke(win);
 });
 
@@ -93,19 +102,46 @@ function smoke(win) {
   setTimeout(() => {
     console.log("SMOKE 시간 초과", JSON.stringify(errors));
     app.exit(2);
-  }, 30000);
+  }, process.env.SMOKE_SCREENS ? 60000 : 30000);
   win.webContents.once("did-finish-load", async () => {
     try {
       const title = await run(`await wait(800);
-        for (const id of ["WIN_RUN", "WIN_HARD", "UNLOCK_SHEPHERD", "UNLOCK_CUE", "UNLOCK_PALE", "UNLOCK_FROST", "UNLOCK_BOOMER", "UNLOCK_BREEZE", "UNLOCK_SPARK", "UNLOCK_SPROUT", "UNLOCK_YOYO", "CHAIN_6", "CHAIN_12", "LEVEL_40", "NO_HIT_STAGE", "FIRST_EVOLVE", "FIRST_BOSS", "MISSION_3", "POP_50000", "ELITE_100", "ALL_EVOLVE", "META_FULL", "ALL_WIN", "ALL_HARD_WIN", "STAR_FIVE", "STAR_ALL", "ENDLESS_20", "ENDLESS_25", "PRANK_3", "PRANK_ALL", "DAILY_FIRST", "DAILY_7"]) window.popDesktop.achieve(id);
+        for (const id of ["WIN_RUN", "WIN_HARD", "UNLOCK_SHEPHERD", "UNLOCK_CUE", "UNLOCK_PALE", "UNLOCK_FROST", "UNLOCK_BOOMER", "UNLOCK_BREEZE", "UNLOCK_SPARK", "UNLOCK_SPROUT", "UNLOCK_YOYO", "UNLOCK_TWINKLE", "UNLOCK_PRANK", "CHAIN_6", "CHAIN_12", "LEVEL_40", "NO_HIT_STAGE", "FIRST_EVOLVE", "FIRST_BOSS", "MISSION_3", "POP_50000", "ELITE_100", "ALL_EVOLVE", "META_FULL", "ALL_WIN", "ALL_HARD_WIN", "STAR_FIVE", "STAR_ALL", "ENDLESS_20", "ENDLESS_25", "PRANK_3", "PRANK_ALL", "DAILY_FIRST", "DAILY_7"]) window.popDesktop.achieve(id);
         return { title: document.title, buttons: [...document.querySelectorAll("#overlay button")].map((b) => b.textContent), runs: JSON.parse(localStorage.getItem("pop-shepherd-save-v1") ?? "null")?.runs ?? null };`);
       // 판을 시작한 뒤 창이 포커스를 잃으면 멈춰야 한다
       await run(`button("시작").click(); await wait(200); button("몽글").click(); await wait(500);`);
       win.emit("blur");
       const paused = await run(`await wait(300); return document.querySelector("#overlay").textContent.includes("PAUSE");`);
+      // 새 화면들: 화면마다 다시 불러 눌러 가며 열고, 보여야 할 글이 있는지 본다
+      const screens = {};
+      if (process.env.SMOKE_SCREENS) {
+        for (const [name, steps, want] of require("./smoke-screens.cjs")) {
+          await new Promise((done) => {
+            win.webContents.once("did-finish-load", done);
+            win.webContents.reload();
+          });
+          screens[name] = await run(`await wait(600);
+            const press = (t) => { const b = [...document.querySelectorAll("#overlay button")].find((x) => x.textContent.includes(t) && !x.disabled); if (!b) throw new Error("단추 없음: " + t); b.click(); };
+            try {
+              for (const s of ${JSON.stringify(steps)}) {
+                if (s === "@esc") dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", key: "Escape" }));
+                else press(s);
+                await wait(500);
+              }
+              // @play: 오버레이가 닫히고 HUD에 스테이지 표시가 있어야 한다
+              if (${JSON.stringify(want)} === "@play") {
+                await wait(900);
+                const tag = document.querySelector("#hud .stage-tag")?.textContent ?? "";
+                return document.querySelector("#overlay").hidden && tag.includes("STAGE") ? "ok" : "판이 아님: " + tag;
+              }
+              const text = (document.querySelector("#overlay").textContent + " " + document.querySelector("#hud").textContent);
+              return text.includes(${JSON.stringify(want)}) ? "ok" : "글 없음: " + text.slice(0, 80);
+            } catch (e) { return String(e.message || e); }`);
+        }
+      }
       const file = fs.existsSync(saveFile()) ? fs.readFileSync(saveFile(), "utf8") : null;
       const broken = path.join(app.getPath("userData"), "save.broken.json");
-      console.log("SMOKE", JSON.stringify({ ...title, paused, errors, fileRuns: file === null ? null : (safeRuns(file) ?? "깨짐"), broken: fs.existsSync(broken) ? fs.readFileSync(broken, "utf8") : null }));
+      console.log("SMOKE", JSON.stringify({ ...title, paused, screens, errors, fileRuns: file === null ? null : (safeRuns(file) ?? "깨짐"), broken: fs.existsSync(broken) ? fs.readFileSync(broken, "utf8") : null }));
       // 제목 화면으로 다시 열고 종료 버튼으로 앱이 닫히는지 본다 (안 닫히면 위의 시간 초과)
       win.webContents.once("did-finish-load", () => void run(`await wait(500); button("종료").click();`).catch(() => {}));
       win.webContents.reload();

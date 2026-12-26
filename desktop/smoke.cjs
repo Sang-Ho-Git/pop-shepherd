@@ -10,8 +10,8 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pangclub-smoke-"));
 const file = (name) => path.join(dir, name);
 let failed = 0;
 
-function launch(label) {
-  const r = spawnSync(electron, [__dirname, "--smoke", "--no-sandbox", "--lang=ko"], { env: { ...process.env, SMOKE_USER_DATA: dir }, encoding: "utf8", timeout: 60000 });
+function launch(label, env = { SMOKE_USER_DATA: dir }) {
+  const r = spawnSync(electron, [__dirname, "--smoke", "--no-sandbox", "--lang=ko"], { env: { ...process.env, ...env }, encoding: "utf8", timeout: 90000 });
   const line = (r.stdout ?? "").split("\n").find((l) => l.startsWith("SMOKE {"));
   check(`${label}: 종료 버튼으로 정상 종료`, r.status === 0, `status ${r.status}\n${r.stdout}\n${r.stderr}`);
   return line ? JSON.parse(line.slice(6)) : {};
@@ -48,6 +48,27 @@ fs.writeFileSync(file("save.json.tmp"), fs.readFileSync(path.join(__dirname, "..
 fs.writeFileSync(file("save.json"), JSON.stringify({ ...JSON.parse(fs.readFileSync(file("save.json.tmp"), "utf8")), runs: 1 }));
 fs.utimesSync(file("save.json"), new Date(Date.now() - 60000), new Date(Date.now() - 60000));
 check("임시 파일이 더 새것이면 그것을 읽는다", launch("임시 파일").runs === runs);
+
+// 새 화면들이 오류 없이 열린다 (완주한 적 있는 세이브라야 끝없는 밤·오늘의 도전·꾸미기가 보인다)
+fs.rmSync(file("save.json.tmp"), { force: true });
+fs.copyFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json"), file("save.json"));
+const shown = launch("새 화면", { SMOKE_USER_DATA: dir, SMOKE_SCREENS: "1" });
+for (const [name, result] of Object.entries(shown.screens ?? {})) check(`화면: ${name}`, result === "ok", result);
+check("화면 여덟 곳을 모두 열었고 콘솔 오류가 없다", Object.keys(shown.screens ?? {}).length === 8 && shown.errors?.length === 0, JSON.stringify(shown.errors));
+check("--dev 없이는 화면 어디에도 개발 단추가 없다", !shown.buttons?.some((b) => /개발자 도구|스테이지 시험|테스트 설정/.test(b)), JSON.stringify(shown.buttons));
+
+// 옛 한글 폴더의 세이브는 새 영문 폴더로 옮겨 오고, 옛 것은 남는다
+const appData = fs.mkdtempSync(path.join(os.tmpdir(), "pangclub-appdata-"));
+const oldFile = path.join(appData, "팡클럽", "save.json");
+const newFile = path.join(appData, "PopClub", "save.json");
+fs.mkdirSync(path.dirname(oldFile), { recursive: true });
+fs.copyFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json"), oldFile);
+const moved = launch("옛 폴더에서 옮기기", { SMOKE_APP_DATA: appData });
+check("옛 폴더의 세이브를 영문 폴더로 옮겨 읽고 옛 것은 남긴다", moved.runs === runs && fs.existsSync(newFile) && fs.existsSync(oldFile), JSON.stringify(moved));
+// 새 폴더에 이미 있으면 옛 것으로 덮지 않는다
+fs.writeFileSync(oldFile, JSON.stringify({ ...JSON.parse(fs.readFileSync(oldFile, "utf8")), runs: 99 }));
+check("새 폴더 세이브가 있으면 옛 것으로 덮지 않는다", launch("다시 실행", { SMOKE_APP_DATA: appData }).runs === runs);
+fs.rmSync(appData, { recursive: true, force: true });
 
 fs.rmSync(dir, { recursive: true, force: true });
 process.exit(failed ? 1 : 0);

@@ -51,8 +51,8 @@ describe("솜씨 별", () => {
 });
 
 describe("다음 해금 안내 (열 명)", () => {
-  it("아홉 모두에 조건과 예상 판수가 있고, 남은 판이 가장 적어 보이는 것을 가리킨다", () => {
-    expect(Object.keys(UNLOCKS.characters)).toHaveLength(9);
+  it("열하나 모두에 조건과 예상 판수가 있고, 남은 판이 가장 적어 보이는 것을 가리킨다", () => {
+    expect(Object.keys(UNLOCKS.characters)).toHaveLength(11);
     for (const rule of Object.values(UNLOCKS.characters)) expect(rule.at).toBeGreaterThan(0);
     const s = newSave();
     s.unlocked = ["olly", "shepherd", "cue", "frost"];

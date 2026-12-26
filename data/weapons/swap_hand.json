@@ -1,0 +1,24 @@
+{
+  "id": "swap_hand",
+  "name": "바꿔치기",
+  "behavior": "pull",
+  "tags": ["control",
+  "swap"],
+  "evolvesWith": "mirror_shard",
+  "chars": ["prank"],
+  "implemented": true,
+  "levels": [
+    {"lv": 1, "branch": null, "knock": 300, "support": 0, "targets": 9.58, "aim": 0.8, "cooldown": 4.6, "damage": 1, "params": {"swap": 1, "swaps": 1, "range": 330, "stun": 0.5, "surprise": 0}, "note": "기본: 같은 색 둘 옆의 다른 색 방울을 멀리 있는 같은 색과 자리를 바꿔 셋을 만든다"},
+    {"lv": 2, "branch": null, "knock": 300, "support": 0, "targets": 10.83, "aim": 0.8, "cooldown": 4.0, "damage": 1, "params": {"swap": 1, "swaps": 1, "range": 370, "stun": 0.6, "surprise": 0}, "note": "더 멀리서 데려오고 자주 바꾼다"},
+    {"lv": 3, "branch": null, "knock": 320, "support": 0, "targets": 12.5, "aim": 0.8, "cooldown": 4.0, "damage": 2, "params": {"swap": 1, "swaps": 2, "range": 370, "stun": 0.6, "surprise": 0}, "note": "한 번에 두 곳"},
+    {"lv": 4, "branch": "A", "knock": 320, "support": 0, "targets": 15.62, "aim": 0.8, "cooldown": 4.0, "damage": 2, "params": {"swap": 1, "swaps": 3, "range": 420, "stun": 0.6, "surprise": 0}, "note": "뒤죽박죽: 한 번에 세 곳"},
+    {"lv": 4, "branch": "B", "knock": 420, "support": 0, "targets": 11.9, "aim": 0.8, "cooldown": 4.0, "damage": 5, "params": {"swap": 1, "swaps": 2, "range": 370, "stun": 1.2, "surprise": 70}, "note": "깜짝: 밀려난 방울이 큰 피해를 입고, 자리에 충격파가 인다"},
+    {"lv": 5, "branch": "A", "knock": 320, "support": 0, "targets": 15.94, "aim": 0.8, "cooldown": 3.4, "damage": 2, "params": {"swap": 1, "swaps": 3, "range": 420, "stun": 0.7, "surprise": 0}, "note": "쿨다운 ↓"},
+    {"lv": 5, "branch": "B", "knock": 460, "support": 0, "targets": 11.09, "aim": 0.8, "cooldown": 3.4, "damage": 6, "params": {"swap": 1, "swaps": 2, "range": 370, "stun": 1.2, "surprise": 85}, "note": "피해 ↑, 쿨다운 ↓"},
+    {"lv": 6, "branch": "A", "knock": 340, "support": 0, "targets": 18.12, "aim": 0.8, "cooldown": 3.4, "damage": 3, "params": {"swap": 1, "swaps": 4, "range": 460, "stun": 0.8, "surprise": 0}, "note": "바꾸는 곳 ↑"},
+    {"lv": 6, "branch": "B", "knock": 500, "support": 0, "targets": 12.32, "aim": 0.8, "cooldown": 3.4, "damage": 7, "params": {"swap": 1, "swaps": 3, "range": 400, "stun": 1.3, "surprise": 95}, "note": "바꾸는 곳 ↑"},
+    {"lv": 7, "branch": "A", "knock": 340, "support": 0, "targets": 18.75, "aim": 0.8, "cooldown": 3.0, "damage": 3, "params": {"swap": 1, "swaps": 5, "range": 500, "stun": 0.9, "surprise": 0}, "note": "완성: 한 번에 다섯 곳"},
+    {"lv": 7, "branch": "B", "knock": 600, "support": 0, "targets": 12.04, "aim": 0.8, "cooldown": 3.4, "damage": 9, "params": {"swap": 1, "swaps": 3, "range": 420, "stun": 1.6, "surprise": 120}, "note": "완성: 깜짝 충격파가 아주 크다"},
+    {"lv": "evo", "branch": null, "knock": 600, "support": 0, "targets": 14.58, "aim": 0.8, "cooldown": 2.8, "damage": 9, "params": {"swap": 1, "swaps": 6, "range": 540, "stun": 1.4, "surprise": 110}, "note": "대소동 (Lv7 + 거울 조각): 화면 곳곳에서 자리를 바꿔 셋씩 모아 준다"}
+  ]
+}

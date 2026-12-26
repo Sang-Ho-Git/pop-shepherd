@@ -103,6 +103,28 @@
       ],
       "text": "하드 모드로 두 번 완주",
       "at": 34
+    },
+    "twinkle": {
+      "any": [
+        {
+          "kind": "total",
+          "stat": "endlessBest",
+          "n": 25
+        }
+      ],
+      "text": "끝없는 밤에서 25스테이지 넘기기",
+      "at": 35
+    },
+    "prank": {
+      "any": [
+        {
+          "kind": "total",
+          "stat": "prankKinds",
+          "n": 4
+        }
+      ],
+      "text": "서로 다른 장난 4가지로 완주 (오늘의 도전도 하나로 친다)",
+      "at": 47
     }
   },
   "weapons": {
