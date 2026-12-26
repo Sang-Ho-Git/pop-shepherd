@@ -22,6 +22,7 @@ import { addStage, contributions, emptyStory, LOW_HP, rookieTip, storyLines } fr
 import type { RunStory } from "../src/progression/story.ts";
 import { BOONS, DAILY_BONUS, dailyChallenge, dailyKey, dailyMeta, isDailyUnlocked, recordDaily } from "../src/progression/daily.ts";
 import type { DailyChallenge, DailyRecord } from "../src/progression/daily.ts";
+import { recordWeekly, STAMPS, stampsOf, weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
 import { activeCombos, combosWith } from "../src/progression/combos.ts";
 import { interruptedToast, restartNotices, tutorialMayShow } from "./notices.ts";
 import type { Notice, RunNews } from "./notices.ts";
@@ -659,7 +660,7 @@ function beginStage(): void {
   stageNews = g.news ? (STAGE_NEWS[g.news] ?? null) : null;
   if (stageNews && auto) dbg.log.push(`소식 s${run.stageIndex + 1} ${stageNews.name}`);
   mission = run.stageIndex >= MISSION.from && run.stageIndex <= MISSION.to && st.clear !== "boss" ? (run.character === "cue" && ballMode ? { need: MISSION.cushionNeed[run.stageIndex - MISSION.from] ?? 30, got: 0, done: false, cushion: true } : { need: MISSION.need[run.stageIndex - MISSION.from] ?? 2, got: 0, done: false, cushion: false }) : null;
-  banner = { text: `${run.daily ? "오늘의 도전 · " : ""}${run.hard ? "HARD · " : ""}${run.endless ? "끝없는 밤 · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${st.note ? ` · ${st.note}` : ""}${stageNews ? ` · 소식: ${stageNews.name} (${stageNews.text})` : ""}${mission ? ` · 도전: ${missionGoal()} (골드 +${MISSION.gold})` : ""}${stageDare ? ` · 도전 카드: ${DARES[stageDare].name} (${DARES[stageDare].risk})` : ""}`, t: stageNews || mission || stageDare || st.note ? 4.5 : 3 };
+  banner = { text: `${run.daily ? `${challengeName(run.daily)} · ` : ""}${run.hard ? "HARD · " : ""}${run.endless ? "끝없는 밤 · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${st.note ? ` · ${st.note}` : ""}${stageNews ? ` · 소식: ${stageNews.name} (${stageNews.text})` : ""}${mission ? ` · 도전: ${missionGoal()} (골드 +${MISSION.gold})` : ""}${stageDare ? ` · 도전 카드: ${DARES[stageDare].name} (${DARES[stageDare].risk})` : ""}`, t: stageNews || mission || stageDare || st.note ? 4.5 : 3 };
   // 클리어 순간에 뜬 업적 알림은 상점에 가려 다 못 봤을 수 있다: 다음 스테이지에서 다시
   const unread = interruptedToast(hint);
   if (unread) toasts.unshift(unread);
@@ -883,9 +884,13 @@ function newlyFound(before: SaveData, after: SaveData): string[] {
   ];
 }
 
-/** 오늘의 도전 시작: 날짜가 바뀌었으면 새 날의 조건으로 */
-function startDaily(): void {
-  const c = dailyChallenge(dailyKey(new Date()));
+/** 판이 도전이면 그 이름 */
+const challengeName = (c: DailyChallenge): string => (c.week ? "주간 도전" : "오늘의 도전");
+const challengeNow = (week: boolean): DailyChallenge => (week ? weeklyChallenge(weekKey(new Date())) : dailyChallenge(dailyKey(new Date())));
+
+/** 도전 시작: 날짜(주)가 바뀌었으면 새 조건으로 */
+function startDaily(week = false): void {
+  const c = challengeNow(week);
   startRun(c.character, false, { daily: c });
   sfx.dailyStart();
 }
@@ -904,15 +909,17 @@ const dailyRow = (r: DailyRecord, title = r.date.slice(5).replace("-", "/")): HT
   return line;
 };
 
-function renderDaily(): void {
+function renderDaily(week = false): void {
   screen = "select";
-  const c = dailyChallenge(dailyKey(new Date()));
+  const c = challengeNow(week);
   const pic = faceImg(c.character, "daily-pic");
-  const today = save.daily.history.find((r) => r.date === c.date);
-  const past = save.daily.history.filter((r) => r.date !== c.date);
+  const log = (week ? save.weekly : save.daily).history;
+  const today = log.find((r) => r.date === c.date);
+  const past = log.filter((r) => r.date !== c.date);
+  const who = CHAR_NAME[c.character] ?? c.character;
   show([
-    el("p", "eyebrow", `오늘의 도전 · ${c.date}`),
-    el("h2", "", `오늘은 ${CHAR_NAME[c.character] ?? c.character}`),
+    el("p", "eyebrow", `${challengeName(c)} · ${c.date}`),
+    el("h2", "", week ? `이번 주는 ${who}` : `오늘은 ${who}`),
     row([
       ...(pic ? [pic] : []),
       row([
@@ -920,12 +927,18 @@ function renderDaily(): void {
         ...c.pranks.map((id) => el("p", "lede", `장난 · ${PRANK_TEXT[id].name}: ${PRANK_TEXT[id].desc}`)),
       ], "daily-rules"),
     ], "daily-top"),
-    el("p", "small", "영구 강화는 모두 같은 표준 상태다. 내 기록과 해금에는 들어가지 않고, 하루 첫 완료에 코인 덤이 있다."),
+    el("p", "small", week
+      ? "한 주 동안 같은 판이다. 영구 강화는 표준 상태이고, 도장은 주마다 새로 받는다."
+      : "영구 강화는 모두 같은 표준 상태다. 내 기록과 해금에는 들어가지 않고, 하루 첫 완료에 코인 덤이 있다."),
+    ...(week ? [row(STAMPS.map((s, i) => {
+      const got = stampsOf(today) > i;
+      return el("span", got ? "stamp got" : "stamp", `${s.name} · ${s.stage}스테이지 · +${s.coins}`);
+    }), "stamp-row")] : []),
     row([
-      ...(today ? [dailyRow(today, "오늘 최고")] : [el("p", "small", "오늘은 아직 기록이 없다")]),
+      ...(today ? [dailyRow(today, week ? "이번 주 최고" : "오늘 최고")] : [el("p", "small", week ? "이번 주는 아직 기록이 없다" : "오늘은 아직 기록이 없다")]),
       ...past.map((r) => dailyRow(r)),
     ], `daily-log${today ? " has-today" : ""}`),
-    row([button("도전 시작", startDaily), button("처음으로", () => renderTitle(), "btn ghost")]),
+    row([button("도전 시작", () => startDaily(week)), button("처음으로", () => renderTitle(), "btn ghost")]),
   ], "panel title daily");
 }
 
@@ -943,7 +956,9 @@ function finishDaily(won: boolean): null {
   lastOutcome = out;
   const rec: DailyRecord = { date: run.daily.date, reached: out.reached, won: out.won, time: Math.round(run.dex.playSeconds), pops: run.popped, character: run.character };
   const before = save;
-  const res = botOnly() ? { save, bonus: 0, best: false } : recordDaily(save, rec);
+  const week = run.daily.week === true;
+  const name = challengeName(run.daily);
+  const res = botOnly() ? { save, bonus: 0, best: false, gained: [] as number[] } : week ? recordWeekly(save, rec) : { ...recordDaily(save, rec), gained: [] as number[] };
   save = res.save;
   const got = botOnly() ? { save, fresh: [] } : grant(save);
   save = got.save;
@@ -951,19 +966,20 @@ function finishDaily(won: boolean): null {
   if (desktop) for (const id of got.fresh) desktop.achieve(id);
   screen = "result";
   show([
-    resultHead(rec.character, `오늘의 도전 · ${rec.date}`, rec.won ? "방울 나라를 지켰다!" : "GAME OVER", rec.won),
+    resultHead(rec.character, `${name} · ${rec.date}`, rec.won ? "방울 나라를 지켰다!" : "GAME OVER", rec.won),
     row([
       stat("level", "레벨", g.player.level),
       stat("flag", "클리어", `${rec.reached}/${CAMPAIGN.length}`),
       stat("clock", "걸린 시간", clockText(rec.time)),
       stat("bubble", "터뜨린 방울", rec.pops),
     ], "stat-row"),
-    ...(res.best && rec.reached > 0 ? [el("p", "unlock-new", "오늘의 최고 기록!")] : []),
+    ...(res.best && rec.reached > 0 ? [el("p", "unlock-new", week ? "이번 주 최고 기록!" : "오늘의 최고 기록!")] : []),
     ...storyNodes(run.story ?? emptyStory(), []),
-    ...(res.bonus > 0 ? [el("p", "coins", `코인 +${res.bonus}`), el("p", "small", `오늘 첫 완료 덤 ${DAILY_BONUS.base} + 스테이지당 ${DAILY_BONUS.perStage}`)] : []),
+    ...res.gained.map((i) => el("p", "unlock-new", `${STAMPS[i]!.name}을 받았다!`)),
+    ...(res.bonus > 0 ? [el("p", "coins", `코인 +${res.bonus}`), ...(week ? [] : [el("p", "small", `오늘 첫 완료 덤 ${DAILY_BONUS.base} + 스테이지당 ${DAILY_BONUS.perStage}`)])] : []),
     ...(desktop && got.fresh.length > 0 ? [el("p", "unlock-new", `업적 달성: ${got.fresh.map(achievementName).join(", ")}`)] : []),
     ...(newlyUnlocked(before, save).length > 0 ? [row(newlyUnlocked(before, save).map(unlockedCard), "row unlock-row")] : []),
-    row([button("다시 도전", startDaily), button("처음으로", () => renderTitle(), "btn ghost")]),
+    row([button("다시 도전", () => startDaily(week)), button("처음으로", () => renderTitle(), "btn ghost")]),
   ], botOnly() ? "panel" : "panel result-in");
   if (!botOnly()) {
     if (rec.won) sfx.win();
@@ -1302,7 +1318,8 @@ function renderTitle(): void {
               renderTitle();
             }, "btn ghost")
           : locked("하드 모드"),
-        isDailyUnlocked(save) ? button("오늘의 도전", renderDaily, "btn ghost daily") : locked("오늘의 도전"),
+        isDailyUnlocked(save) ? button("오늘의 도전", () => renderDaily(), "btn ghost daily") : locked("오늘의 도전"),
+        ...(isDailyUnlocked(save) ? [button("주간 도전", () => renderDaily(true), "btn ghost daily")] : []),
       ], "row title-modes"),
       ...(note ? [el("p", "small", note)] : []),
       row([
@@ -1658,8 +1675,9 @@ function resultButtons(played: string, hard: boolean, dev: boolean, unlockedNew:
 function restartRun(): void {
   if (!run) return;
   if (run.daily) {
+    const week = run.daily.week === true;
     finishRun(false);
-    return startDaily();
+    return startDaily(week);
   }
   const { character } = run;
   const hard = run.hard === true;
@@ -1676,8 +1694,8 @@ function restartRun(): void {
 function goalLine(): HTMLElement[] {
   const goal = nextGoal(save);
   if (!goal) return [];
-  const name = CHAR_NAME[goal.char] ?? goal.char;
-  const text = goal.kind === "unlock" ? `다음 목표 · ${name} 열기: ${conditionText(goal.cond)}` : `다음 목표 · ${name} 별: ${goal.text}${goal.goal !== undefined ? ` ${goal.value}/${goal.goal}` : ""}`;
+  const name = goal.kind === "weekly" ? "" : (CHAR_NAME[goal.char] ?? goal.char);
+  const text = goal.kind === "weekly" ? "다음 목표 · 이번 주 도전 도장" : goal.kind === "unlock" ? `다음 목표 · ${name} 열기: ${conditionText(goal.cond)}` : `다음 목표 · ${name} 별: ${goal.text}${goal.goal !== undefined ? ` ${goal.value}/${goal.goal}` : ""}`;
   return [el("p", "small goal-line", text)];
 }
 
@@ -1999,7 +2017,7 @@ function renderPause(): void {
   const pic = run ? faceImg(run.character, "pause-face") : null;
   const words = el("div", "");
   words.append(
-    el("p", "eyebrow", run ? `일시정지 · ${run.daily ? "오늘의 도전 · " : ""}${run.hard ? "HARD · " : ""}${run.endless ? "끝없는 밤 · " : ""}${run.pranks?.length ? `장난 ${run.pranks.length}개 · ` : ""}STAGE ${run.stageIndex + 1}` : "일시정지"),
+    el("p", "eyebrow", run ? `일시정지 · ${run.daily ? `${challengeName(run.daily)} · ` : ""}${run.hard ? "HARD · " : ""}${run.endless ? "끝없는 밤 · " : ""}${run.pranks?.length ? `장난 ${run.pranks.length}개 · ` : ""}STAGE ${run.stageIndex + 1}` : "일시정지"),
     el("h2", "", "PAUSE"),
     ...(run ? [el("p", "small", `${CHAR_NAME[run.character] ?? run.character} · ${CHAR_LINE[run.character] ?? ""}`)] : []),
   );
@@ -3281,7 +3299,7 @@ function renderHud(game: Game): void {
     right.append(chestsEl, goldEl);
     // 지금 몇 스테이지인지 (하드 모드면 HARD도) 목표 위에 작게 보여 준다
     const mid = el("div", "mid");
-    const tag = el("div", run?.hard ? "stage-tag hard" : "stage-tag", `${run?.daily ? "오늘의 도전 · " : ""}${run?.hard ? "HARD · " : ""}${run?.endless ? "끝없는 밤 · " : ""}STAGE ${(run?.stageIndex ?? 0) + 1}`);
+    const tag = el("div", run?.hard ? "stage-tag hard" : "stage-tag", `${run?.daily ? `${challengeName(run.daily)} · ` : ""}${run?.hard ? "HARD · " : ""}${run?.endless ? "끝없는 밤 · " : ""}STAGE ${(run?.stageIndex ?? 0) + 1}`);
     if (stageNews) tag.append(el("span", "news", ` · ${stageNews.name}`));
     if (stageDare) tag.append(el("span", "dare", ` · ${DARES[stageDare].name}`));
     missionEl = el("span", "news", missionText());
