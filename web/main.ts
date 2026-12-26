@@ -2402,7 +2402,12 @@ addEventListener("keydown", (e) => {
     return;
   }
   keys.add(e.code);
-  if (e.code === binds.swap && !e.repeat) swapTap = true;
+  // 누름과 뗌이 한 프레임 안에 끝나도 한 번은 먹게 눌린 순간을 적어 둔다 (판 중에만: 메뉴에서 누른 것이 판에 튀지 않게)
+  if (!e.repeat && screen === "play" && overlay.hidden) {
+    if (e.code === binds.swap) swapTap = true;
+    if (e.code === binds.throw) mouseTap = true;
+    if (e.code === binds.whistle) whistleTap = true;
+  }
   if (e.code === binds.mute) {
     setMuted(!isMuted());
     if (screen === "title") renderTitle();
@@ -2753,6 +2758,7 @@ function handleEvents(game: Game): void {
         }
         break;
       case "whistle": {
+        dbg.whistles = (dbg.whistles ?? 0) + 1;
         // 입바람(코드 이름 whistle)은 밀기 전용: 하늘색 고리와 퍼지는 물방울, "후-" 소리 (팝 충격파와 구별). 날아간 적은 회색 꼬리.
         // 12/4: 아래쪽에 같은 case가 하나 더 있어 소리와 물방울이 한 번도 나오지 않던 것을 합쳤다
         const p = game.player;
@@ -2866,6 +2872,7 @@ function handleEvents(game: Game): void {
         break;
       }
       case "ball-throw":
+        dbg.throws = (dbg.throws ?? 0) + 1;
         sfx.throwBall();
         break;
       case "chest-pickup": {
@@ -2972,6 +2979,7 @@ function handleEvents(game: Game): void {
         break;
       }
       case "ball-swap":
+        dbg.ballSwaps = (dbg.ballSwaps ?? 0) + 1;
         sfx.stick();
         aimCache = null;
         break;
@@ -3712,6 +3720,10 @@ interface PopDebug {
   bombs?: number;
   /** 점검용(스크린샷 시점): 바꿔치기가 일어난 횟수 */
   swaps?: number;
+  /** 점검용(tools/input-check.mjs): 받아들여진 던지기·공 바꾸기·입바람 횟수 */
+  throws?: number;
+  ballSwaps?: number;
+  whistles?: number;
   /** 점검용(영상 시점): 월식이 시작된 횟수 */
   eclipses?: number;
   /** 점검용: 언 방울 수, 도화선이 타는 폭죽 통 수, 부채 바람을 부친 횟수 */
