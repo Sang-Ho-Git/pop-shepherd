@@ -49,6 +49,17 @@ fs.writeFileSync(file("save.json"), JSON.stringify({ ...JSON.parse(fs.readFileSy
 fs.utimesSync(file("save.json"), new Date(Date.now() - 60000), new Date(Date.now() - 60000));
 check("임시 파일이 더 새것이면 그것을 읽는다", launch("임시 파일").runs === runs);
 
+// 직접 덮어쓰다 끊긴 본 파일: 임시 파일보다 새것이어도 깨졌으면 임시 파일을 읽는다
+fs.writeFileSync(file("save.json.tmp"), fs.readFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json")));
+fs.utimesSync(file("save.json.tmp"), new Date(Date.now() - 60000), new Date(Date.now() - 60000));
+fs.writeFileSync(file("save.json"), '{"version":');
+check("잘린 본 파일 대신 온전한 임시 파일을 읽는다", launch("잘린 파일").runs === runs);
+
+// 두 번째 실행과 창 크기·전체 화면
+const win = launch("두 번 실행", { SMOKE_USER_DATA: dir, SMOKE_SECOND: "1" });
+check("두 번째 실행은 화면 없이 바로 끝나고 먼저 창에 알려진다", win.second?.status === 0 && !win.second.ran && win.second.seen, JSON.stringify(win.second));
+check("창 크기·전체 화면을 바꿔도 화면이 창을 채운다", win.sizes?.length === 4 && win.sizes.every(([w, h, cw, ch, over]) => w >= 960 && h >= 540 && cw === w && ch === h && over === 0) && win.errors?.length === 0, JSON.stringify([win.sizes, win.errors]));
+
 // 새 화면들이 오류 없이 열린다 (완주한 적 있는 세이브라야 끝없는 밤·오늘의 도전·꾸미기가 보인다)
 fs.rmSync(file("save.json.tmp"), { force: true });
 fs.copyFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json"), file("save.json"));
