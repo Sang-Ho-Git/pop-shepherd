@@ -18,7 +18,7 @@ const browser = await chromium.launch();
 const state = (p) => p.evaluate(() => ({ ...globalThis.__pop, log: [] }));
 
 async function open(hash) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const ctx = await browser.newContext({ locale: "ko-KR", viewport: { width: 1280, height: 720 } });
   const p = await ctx.newPage();
   const errors = [];
   p.on("pageerror", (e) => errors.push(String(e)));

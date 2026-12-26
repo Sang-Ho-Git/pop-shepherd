@@ -3,6 +3,7 @@ import { buyNode, canBuyNode, costFor, isUnlocked, metaNode, nextCost, nodeForCh
 import type { MetaBook, MetaProfile } from "./meta.ts";
 import { emptyRunStats, emptyTotals, refreshUnlocks, RUN_STAT_KEYS } from "./unlocks.ts";
 import type { RunStats, RunTotals } from "./unlocks.ts";
+import type { Lang } from "../i18n/translate.ts";
 import { emptyDex, mergeDex, readDex } from "./dex.ts";
 import type { Dex } from "./dex.ts";
 import { addFeats, emptyFeats } from "./achievements.ts";
@@ -96,6 +97,8 @@ export interface SaveData {
   achieved: string[];
   /** 도감 기록 (dex.ts. 옛 세이브는 빈 값) */
   dex: Dex;
+  /** 고른 화면 언어. 없으면 기기 언어 */
+  lang?: Lang;
 }
 
 /** 런 결과 중 세이브에 필요한 것 (시뮬의 CampaignReport와 같은 이름). 런 기록이 없으면 0으로 본다. */
@@ -315,6 +318,7 @@ export function parseSave(text: string): ParseResult {
     feats: readFeats(o.feats),
     achieved: strings(o.achieved),
     dex: readDex(o.dex),
+    lang: o.lang === "ko" || o.lang === "en" ? o.lang : undefined,
   };
   // 예전 세이브(unlocked 없음)도, 해금 규칙이 바뀐 경우도 같은 규칙으로: 기록으로 열릴 것은 열고, 없는 캐릭터는 버린다
   return { ok: true, dropped, save: { ...save, unlocked: refreshUnlocks(save) } };
