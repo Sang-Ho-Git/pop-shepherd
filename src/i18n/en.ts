@@ -847,7 +847,7 @@ export const EN: Record<string, string> = {
   "내보내기 · 가져오기": "Export · Import",
   "세이브 글": "Save text",
   "읽을 수 없는 세이브다. 지금 세이브는 그대로다.": "That save cannot be read. Your current save is unchanged.",
-  "다른 컴퓨터로 옮기거나 따로 남겨 둘 때. 아래 글이 지금 세이브다.": "To move to another computer or keep a copy. The text below is your current save.",
+  "다른 기기로 옮기거나 따로 남겨 둘 때. 아래 글이 지금 세이브다.": "To move to another computer or keep a copy. The text below is your current save.",
   "복사": "Copy",
   "복사했다 (안 되면 글 상자를 길게 눌러 복사)": "Copied (if not, long-press the box and copy)",
   "파일로 저장": "Save to file",
