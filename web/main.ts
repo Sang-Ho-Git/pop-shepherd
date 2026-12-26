@@ -1653,6 +1653,9 @@ function renderSelect(endless = false): void {
     ...(locked > 0 && !(rookieSelect() && nextUnlock(save)) ? [el("p", "small lock-note", !devTools ? "잠긴 캐릭터는 판 기록으로 열린다." : "잠긴 캐릭터는 판 기록으로 열린다. 스테이지 시험에서는 모든 캐릭터를 써 볼 수 있다 (기록에 남지 않음).")] : []),
     row([button("뒤로", () => renderTitle(), "btn ghost")]),
   ], rookieSelect() ? "panel select rookie" : "panel select");
+  // 처음 초점은 장난 단추 같은 카드 밖에 갈 수 있다: 설명 줄이 비지 않게 첫 열린 캐릭터를 펼쳐 둔다
+  const first = all.find((id) => isCharacterUnlocked(save, id));
+  if (first && !detail.hasChildNodes()) showDetail(first);
 }
 
 /** 상점에서 산 품목의 글 (살 때의 이름·설명) */
