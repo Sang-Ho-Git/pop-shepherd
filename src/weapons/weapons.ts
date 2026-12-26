@@ -840,10 +840,10 @@ export function fireWeapons(g: Game): void {
         hits = w.level.params.garden ? fireSeed(g, w, buf) : w.level.params.paint ? firePuddle(g, w, buf) : fireZone(g, w, buf);
         break;
       case "pull":
-        hits = w.level.params.swap ? fireSwap(g, w, buf) : firePull(g, w, buf);
+        hits = w.level.params.swap ? fireSwap(g, w, buf) : w.level.params.gulp ? fireGulp(g, w, buf) : firePull(g, w, buf);
         break;
       case "projectile":
-        hits = w.level.params.stardust ? fireStars(g, w, buf) : w.level.params.wire ? fireWire(g, w, buf) : w.level.params.bank ? fireBank(g, w) : fireProjectile(g, w, buf);
+        hits = w.level.params.echo ? fireEcho(g, w) : w.level.params.stardust ? fireStars(g, w, buf) : w.level.params.wire ? fireWire(g, w, buf) : w.level.params.bank ? fireBank(g, w) : fireProjectile(g, w, buf);
         break;
       case "wall":
         hits = fireWall(g, w, buf);
@@ -940,6 +940,10 @@ export function tickEffects(g: Game): void {
       landStar(g, f, buf);
     } else if (f.kind === "cracker") {
       explodeKeg(g, f, buf);
+    } else if (f.kind === "echo") {
+      const lv = f.weapon.level;
+      launchAuxBall(g, f.ang, f.color, f.weapon.def.id, lv.params.xpMul ?? 1, lv.params.steer ?? 0);
+      g.events.push({ type: "echo", x: g.player.x, y: g.player.y });
     } else if (f.kind === "fan") {
       const n = gust(g, f.weapon, buf);
       f.weapon.hits += n;
@@ -1833,6 +1837,84 @@ function fireSwap(g: Game, w: WeaponInstance, buf: number[]): number {
     made++;
   }
   if (made === 0) return -1;
+  firedIds = ids;
+  return ids.length;
+}
+
+/** 메아리 나팔: 쿨다운이 끝난 뒤에 던진 색 공을 따라 echoes번, spread도씩 번갈아 벌려 다시 쏜다 */
+const ECHO_DELAY = 0.3;
+const ECHO_GAP = 0.16;
+function fireEcho(g: Game, w: WeaponInstance): number {
+  const last = g.ball?.lastThrow;
+  if (!last || g.time - last.t > 0.1) return -1;
+  const lv = w.level;
+  const n = Math.round(param(lv, "echoes"));
+  const spread = (param(lv, "spread") * Math.PI) / 180;
+  for (let k = 0; k < n; k++) {
+    // 0, +1, -1, +2 … 순서로 벌린다 (첫 메아리는 던진 쪽 그대로)
+    const side = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2);
+    g.effects.push({ kind: "echo", t: ECHO_DELAY + k * ECHO_GAP, weapon: w, ang: last.ang + side * spread, color: last.color });
+  }
+  firedIds = [];
+  return n;
+}
+
+/** 볼주머니가 뿜은 방울이 겨눈 자리에 닿을 때의 빠르기, 한 마리씩 벌려 놓는 간격 */
+const SPIT_ARRIVE = 90;
+/**
+ * 볼주머니 (pull 모듈 재사용): suck 안의 같은 색 방울을 mouth마리까지 삼켜, range 안에서 가장 큰 같은 색 무리 쪽으로 쏟아 낸다.
+ * 뿜은 방울은 날아가는 방울이라 무리에 닿아 붙는다 (터뜨리는 것은 내 색 공). 삼킬 색은 지금 공 색을 먼저 본다.
+ */
+function fireGulp(g: Game, w: WeaponInstance, buf: number[]): number {
+  const p = g.player;
+  const lv = w.level;
+  const suck = param(lv, "suck") * p.stats.area;
+  const range = param(lv, "range") * p.stats.area;
+  const near = enemiesWithin(g, p.x, p.y, range, buf).filter((e) => matchable(e) && e.rank === "normal" && e.state === "walk");
+  const dist = (e: Enemy): number => Math.hypot(e.x - p.x, e.y - p.y);
+  const slack = RULES.physics.contactSlack;
+  let best: { food: Enemy[]; at: Enemy; score: number } | null = null;
+  for (const color of MATCH_COLORS) {
+    const same = near.filter((e) => e.color === color);
+    const food = same.filter((e) => dist(e) <= suck).sort((a, b) => dist(a) - dist(b) || a.id - b.id).slice(0, Math.round(param(lv, "mouth")));
+    if (food.length === 0) continue;
+    const eaten = new Set(food);
+    let at: Enemy | null = null;
+    let size = 0;
+    for (const e of same) {
+      if (eaten.has(e)) continue;
+      const group = touchingGroup(same.filter((o) => !eaten.has(o)), [e], slack).length;
+      // 무리가 크고, 같으면 멀수록 (가까운 위협을 멀리 보낸다)
+      if (group > size || (group === size && at && dist(e) > dist(at))) {
+        at = e;
+        size = group;
+      }
+    }
+    if (!at) continue;
+    const score = food.length + size + (color === g.ball?.current ? 1.5 : 0);
+    if (!best || score > best.score) best = { food, at, score };
+  }
+  if (!best) return -1;
+  const { food, at } = best;
+  const from = food.map((e) => ({ x: e.x, y: e.y }));
+  const dx = at.x - p.x;
+  const dy = at.y - p.y;
+  const d = Math.hypot(dx, dy) || 1;
+  const ux = dx / d;
+  const uy = dy / d;
+  const ids: number[] = [];
+  food.forEach((e, k) => {
+    // 입 앞에 한 줄로 내놓고 차례로 뿜는다 (겹쳐 놓으면 서로 밀어낸다)
+    const lead = p.radius + e.radius + 4 + k * (e.radius * 2 + 2);
+    e.x = p.x + ux * lead;
+    e.y = p.y + uy * lead;
+    const gap = Math.max(20, d - lead - e.radius - at.radius);
+    launch(e, ux, uy, Math.min(knockOf(g, lv), speedToArrive(gap, SPIT_ARRIVE)) * e.mass, src(lv));
+    markCause(e, w.def.id);
+    damage(g, e, lv.damage);
+    ids.push(e.id);
+  });
+  g.events.push({ type: "gulp", from, x: at.x, y: at.y });
   firedIds = ids;
   return ids.length;
 }

@@ -42,6 +42,10 @@ import portraitSprout from "./art/portrait-sprout.webp";
 import portraitYoyo from "./art/portrait-yoyo.webp";
 import heroTwinkle from "./art/hero-twinkle.webp";
 import heroPrank from "./art/hero-prank.webp";
+import heroGulp from "./art/hero-gulp.webp";
+import heroEcho from "./art/hero-echo.webp";
+import portraitGulp from "./art/portrait-gulp.webp";
+import portraitEcho from "./art/portrait-echo.webp";
 import portraitTwinkle from "./art/portrait-twinkle.webp";
 import portraitPrank from "./art/portrait-prank.webp";
 import glove from "./art/glove.webp";
@@ -78,7 +82,7 @@ export const ART = {
   chestBoss: load(chestBoss),
   post: load(post),
   /** 판 안 주인공 (얼굴은 비어 있다: render.ts가 바라보는 쪽으로 그린다) */
-  heroes: { shepherd: load(heroShepherd), cue: load(heroCue), olly: load(heroOlly), pale: load(heroPale), frost: load(heroFrost), boomer: load(heroBoomer), breeze: load(heroBreeze), spark: load(heroSpark), sprout: load(heroSprout), yoyo: load(heroYoyo), twinkle: load(heroTwinkle), prank: load(heroPrank) } as Record<string, HTMLImageElement | null>,
+  heroes: { shepherd: load(heroShepherd), cue: load(heroCue), olly: load(heroOlly), pale: load(heroPale), frost: load(heroFrost), boomer: load(heroBoomer), breeze: load(heroBreeze), spark: load(heroSpark), sprout: load(heroSprout), yoyo: load(heroYoyo), twinkle: load(heroTwinkle), prank: load(heroPrank), gulp: load(heroGulp), echo: load(heroEcho) } as Record<string, HTMLImageElement | null>,
   shadow: load(shadow),
   /** 무기 효과: 폭죽 통, 언 방울의 얼음 껍질 */
   keg: load(keg),
@@ -97,7 +101,7 @@ export const ART = {
 };
 
 /** 캐릭터 선택 화면 초상 (주소: <img>에 바로 쓴다) */
-export const PORTRAITS: Record<string, string> = { shepherd: portraitShepherd, cue: portraitCue, olly: portraitOlly, pale: portraitPale, frost: portraitFrost, boomer: portraitBoomer, breeze: portraitBreeze, spark: portraitSpark, sprout: portraitSprout, yoyo: portraitYoyo, twinkle: portraitTwinkle, prank: portraitPrank };
+export const PORTRAITS: Record<string, string> = { shepherd: portraitShepherd, cue: portraitCue, olly: portraitOlly, pale: portraitPale, frost: portraitFrost, boomer: portraitBoomer, breeze: portraitBreeze, spark: portraitSpark, sprout: portraitSprout, yoyo: portraitYoyo, twinkle: portraitTwinkle, prank: portraitPrank, gulp: portraitGulp, echo: portraitEcho };
 
 /**
  * 아직 그림이 없는 주인공의 임시 표시: 다른 주인공 그림에 색만 돌려 쓴다.
@@ -119,7 +123,7 @@ export const PLACEHOLDER: Record<string, { base: string; filter: string }> = {
  * 통째로 돌리면 크림색 얼굴까지 푸르뎅뎅해지므로, 색이 진한 곳(옷·모자·소품)만 돌리는 SVG 필터를 쓴다:
  * 채널 차이(R-B, B-R, G-R, R-G)가 큰 곳을 가림막으로 삼아 돌린 그림을 원래 그림 위에 얹는다.
  */
-const SKIN_TURN: Record<string, number> = { olly: 135, shepherd: 135, cue: 135, pale: 220, frost: 135, boomer: 220, breeze: 230, spark: 290, sprout: 200, yoyo: 135, twinkle: 75, prank: 250 };
+const SKIN_TURN: Record<string, number> = { olly: 135, shepherd: 135, cue: 135, pale: 220, frost: 135, boomer: 220, breeze: 230, spark: 290, sprout: 200, yoyo: 135, twinkle: 75, prank: 250, gulp: 200, echo: 135 };
 export const skinFilter = (id: string): string => `url(#skin-${SKIN_TURN[id] ?? 135})`;
 if (typeof document !== "undefined") {
   // 채널 차이 → 불투명도: 크림색 몸(차이 0.37 이하)은 0, 진한 색은 1
@@ -194,6 +198,8 @@ const ICON_PLACEHOLDER: Record<string, string> = {
   star_dust: "boon", swap_hand: "boon",
   twinkle_quilt: "own", twinkle_lamp: "own", twinkle_moon: "own",
   prank_shoes: "own", prank_bag: "own", prank_grin: "own",
+  cheek_pouch: "boon", echo_horn: "boon",
+  gulp_bib: "own", gulp_cheek: "own", gulp_belly: "own", echo_cape: "own", echo_voice: "own", echo_peak: "own",
 };
 /**
  * 아이콘 하나 (장식이라 글자가 없고 화면 읽기 프로그램에는 숨긴다). 크기는 CSS의 --ico로 정한다.

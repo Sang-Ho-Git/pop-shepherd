@@ -104,6 +104,16 @@
       "text": "하드 모드로 두 번 완주",
       "at": 34
     },
+    "gulp": {
+      "any": [{ "kind": "total", "stat": "cherries", "n": 600 }],
+      "text": "체리 600개 줍기",
+      "at": 15
+    },
+    "echo": {
+      "any": [{ "kind": "total", "stat": "threeCushions", "n": 130 }],
+      "text": "3쿠션 팝 130번",
+      "at": 24
+    },
     "twinkle": {
       "any": [
         {
