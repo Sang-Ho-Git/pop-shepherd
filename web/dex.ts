@@ -27,6 +27,14 @@ const TABS = [
   ["records", "기록"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
+/** 탭의 분모가 무엇을 세는지 */
+const COUNTS: Record<Tab, string> = {
+  characters: "캐릭터마다 세 칸: 열기 · 완주 · 하드 완주",
+  weapons: "무기마다: 써 보기 · 진화 · 갈래 A와 B를 끝까지 키우기",
+  enemies: "만난 방울의 종류",
+  achievements: "달성한 업적",
+  records: "지금까지의 기록 (수집률에는 넣지 않는다)",
+};
 let tab: Tab = "characters";
 
 /** 적 한 줄 설명. 새 적은 data/enemies.json의 desc를 먼저 쓴다 */
@@ -215,7 +223,7 @@ export function renderDex(ui: DexUi, save: SaveData): void {
     "dex-tabs",
   );
   const head = ui.el("div", "dex-head");
-  head.append(ui.el("h2", "", `도감 · 수집률 ${percent(save)}%`), tabs);
+  head.append(ui.el("h2", "", `도감 · 수집률 ${percent(save)}%`), tabs, ui.el("p", "small dex-count", `${COUNTS[tab]}${tab === "records" ? "" : " · 수집률은 앞의 네 탭을 합친 비율"}`));
   ui.show([head, ui.row(BUILD[tab](ui, save), `dex-grid dex-${tab}`), ui.row([ui.button("뒤로", ui.back, "btn ghost")])], "panel dex");
   // 고른 탭에 초점 (LB·RB로 바꿔도 패드 A가 보이는 탭을 누른다)
   document.querySelector<HTMLElement>(".dex-tabs .on")?.focus({ preventScroll: true });
