@@ -16,7 +16,7 @@ import type { FxMode } from "./quality.ts";
 import { runOutcome } from "../src/progression/outcome.ts";
 import { ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked } from "../src/progression/endless.ts";
 import { surgeMax } from "../src/progression/levelup.ts";
-import { buyDecor, DECOR, shownDecor, toggleDecor } from "../src/progression/decor.ts";
+import { buyDecor, DECOR, DECOR_UNLOCK, decorOpen, shownDecor, toggleDecor, upgradeCount } from "../src/progression/decor.ts";
 import { drawDecor } from "./decor.ts";
 import { addStage, contributions, emptyStory, LOW_HP, rookieTip, storyLines } from "../src/progression/story.ts";
 import type { RunStory } from "../src/progression/story.ts";
@@ -1185,10 +1185,11 @@ function renderTitle(): void {
 /** 방울 나라 꾸미기: 코인으로 메뉴 배경의 장식을 사고, 산 것은 켜고 끈다 */
 function renderDecor(): void {
   screen = "meta";
+  const open = decorOpen(save);
   const cards = DECOR.map((d) => {
     const owned = save.decor.owned.includes(d.id);
     const off = save.decor.off.includes(d.id);
-    const short = !owned && save.coins < d.price;
+    const short = !owned && (!open || save.coins < d.price);
     const b = button("", () => {
       save = owned ? toggleDecor(save, d.id) : buyDecor(save, d.id);
       writeSave(store, save);
@@ -1197,13 +1198,14 @@ function renderDecor(): void {
     // 못 사는 것도 꺼 두지 않는다: 패드·키보드로 둘러볼 수 있게 (눌러도 코인이 모자라면 그대로)
     if (short) b.setAttribute("aria-disabled", "true");
     b.dataset.decor = d.id;
-    b.append(el("strong", "", d.name), el("span", "", d.desc), el("span", "price", owned ? (off ? "숨김 · 눌러서 보이기" : "놓는 중 · 눌러서 숨기기") : short ? `${d.price} 코인 · ${d.price - save.coins} 모자람` : `${d.price} 코인`));
+    b.append(el("strong", "", d.name), el("span", "", d.desc), el("span", "price", owned ? (off ? "숨김 · 눌러서 보이기" : "놓는 중 · 눌러서 숨기기") : !open ? `${d.price} 코인 · 잠김` : short ? `${d.price} 코인 · ${d.price - save.coins} 모자람` : `${d.price} 코인`));
     return b;
   });
   show([
     el("p", "eyebrow sticky-coins", `코인 ${save.coins} · 장식 ${save.decor.owned.length}/${DECOR.length}`),
     el("h2", "", "방울 나라 꾸미기"),
     el("p", "small", "산 장식은 메뉴 배경에 놓인다. 게임의 힘은 달라지지 않는다."),
+    ...(open ? [] : [el("p", "small", `강해지는 게 먼저: 영구 강화를 ${DECOR_UNLOCK}번 찍으면 살 수 있다 (지금 ${upgradeCount(save)}번)`)]),
     row(cards, "decor-grid"),
     row([button("처음으로", () => renderTitle(), "btn ghost")]),
   ], "panel meta decor-panel");
