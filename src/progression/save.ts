@@ -3,6 +3,8 @@ import { buyNode, canBuyNode, costFor, isUnlocked, metaNode, nextCost, nodeForCh
 import type { MetaBook, MetaProfile } from "./meta.ts";
 import { emptyRunStats, emptyTotals, refreshUnlocks, RUN_STAT_KEYS } from "./unlocks.ts";
 import type { RunStats, RunTotals } from "./unlocks.ts";
+import { emptyDex, mergeDex, readDex } from "./dex.ts";
+import type { Dex } from "./dex.ts";
 import { addFeats, emptyFeats } from "./achievements.ts";
 import type { Feats, Live } from "./achievements.ts";
 
@@ -92,6 +94,8 @@ export interface SaveData {
   /** 업적 판정용 기록과 이미 달성한 업적 id (achievements.ts. 나중에 붙인 필드라 옛 세이브는 빈 값) */
   feats: Feats;
   achieved: string[];
+  /** 도감 기록 (dex.ts. 옛 세이브는 빈 값) */
+  dex: Dex;
 }
 
 /** 런 결과 중 세이브에 필요한 것 (시뮬의 CampaignReport와 같은 이름). 런 기록이 없으면 0으로 본다. */
@@ -107,10 +111,12 @@ export interface RunResult extends Partial<RunStats>, Pick<Live, "elites" | "lev
   endless?: boolean;
   /** 첫 판 선물을 받는 판 (사람이 한 판, 진행 측정 도구). firstRunGift 참고 */
   firstGift?: boolean;
+  /** 이번 판에 본 것 (도감) */
+  dex?: Partial<Dex>;
 }
 
 export function newSave(): SaveData {
-  const s: SaveData = { version: SAVE_VERSION, coins: 0, meta: {}, metaRefund: 0, runs: 0, wins: 0, bestStage: 0, hardWins: 0, hardBest: 0, endlessBest: 0, characters: {}, unlocked: [], totals: emptyTotals(), bests: emptyRunStats(), feats: emptyFeats(), achieved: [] };
+  const s: SaveData = { version: SAVE_VERSION, coins: 0, meta: {}, metaRefund: 0, runs: 0, wins: 0, bestStage: 0, hardWins: 0, hardBest: 0, endlessBest: 0, characters: {}, unlocked: [], totals: emptyTotals(), bests: emptyRunStats(), feats: emptyFeats(), achieved: [], dex: emptyDex() };
   return { ...s, unlocked: refreshUnlocks(s) };
 }
 
@@ -145,6 +151,7 @@ export function recordRun(save: SaveData, r: RunResult): SaveData {
   if (won && r.hard && !feats.hardWinners.includes(r.character)) feats.hardWinners = [...feats.hardWinners, r.character];
   const next: SaveData = {
     ...save,
+    dex: mergeDex(save.dex, r.dex ?? {}),
     feats,
     totals,
     bests,
@@ -307,6 +314,7 @@ export function parseSave(text: string): ParseResult {
     bests: { ...record(o.bests), ...readStats(o.bests) },
     feats: readFeats(o.feats),
     achieved: strings(o.achieved),
+    dex: readDex(o.dex),
   };
   // 예전 세이브(unlocked 없음)도, 해금 규칙이 바뀐 경우도 같은 규칙으로: 기록으로 열릴 것은 열고, 없는 캐릭터는 버린다
   return { ok: true, dropped, save: { ...save, unlocked: refreshUnlocks(save) } };
