@@ -17,6 +17,8 @@ API names match `docs/achievements.md`. Generated from `src/i18n/en.ts`; hidden 
 | UNLOCK_YOYO | Twirly joins | Unlock Twirly |
 | UNLOCK_TWINKLE | Twinkly joins | Unlock Twinkly |
 | UNLOCK_PRANK | Cheeky joins | Unlock Cheeky |
+| UNLOCK_GULP | Gulpy joins | Unlock Gulpy |
+| UNLOCK_ECHO | Echo joins | Unlock Echo |
 | CHAIN_6 | Pop Pop Chain | Make a ×6 chain |
 | CHAIN_12 | Chain Artist | Make a ×12 chain |
 | LEVEL_40 | Level Legend | Reach level 40 in one run |
@@ -28,8 +30,8 @@ API names match `docs/achievements.md`. Generated from `src/i18n/en.ts`; hidden 
 | ELITE_100 | Elite Buster | Defeat 100 elites in total |
 | ALL_EVOLVE | Evolution Album | Evolve all 19 weapons |
 | META_FULL | Fully Grown | Max one character's upgrades |
-| ALL_WIN | Twelve Friends | Win with all twelve characters |
-| ALL_HARD_WIN | Twelve Spicy Friends | Win Hard with all twelve characters |
+| ALL_WIN | Fourteen Friends | Win with all fourteen characters |
+| ALL_HARD_WIN | Fourteen Spicy Friends | Win Hard with all fourteen characters |
 | STAR_FIVE | Five-Star Friend | Earn all five mastery stars with one character |
 | STAR_ALL | Three Stars for Everyone | Earn at least three mastery stars with every character |
 | ENDLESS_20 | Sleepless Night | Pass stage 20 in Endless Night |

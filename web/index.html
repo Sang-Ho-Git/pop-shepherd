@@ -55,16 +55,18 @@
   @media (min-width: 900px) {
     /* 영구 강화: 넓은 화면에서는 패널을 넓혀 설명 줄바꿈과 세로 스크롤을 줄인다 */
     .panel.meta { width: min(100%, 1340px); }
-    .panel.select { width: min(100%, 1248px); gap: 6px; padding-block: 8px; }
+    .panel.select { width: min(100%, 1248px); gap: 6px; padding-block: 8px; padding-inline: 20px; }
     .panel.select .chars { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 10px; }
-    .panel.select .char-slot { width: max(calc(100% / 6 - 9px), 186px); }
-    .panel.select .char { display: grid; grid-template-columns: 62px minmax(0, 1fr); grid-auto-rows: min-content; column-gap: 8px; row-gap: 3px; align-content: start; box-sizing: border-box; width: max(calc(100% / 6 - 9px), 186px); padding: 9px 10px; line-height: 1.32; }
+    .panel.select .char-slot { width: max(calc(100% / 7 - 9px), 150px); }
+    .panel.select .char { display: grid; grid-template-columns: 50px minmax(0, 1fr); grid-auto-rows: min-content; column-gap: 6px; row-gap: 3px; align-content: start; box-sizing: border-box; width: max(calc(100% / 7 - 9px), 150px); padding: 9px 10px; line-height: 1.32; }
     .panel.select .char > * { grid-column: 1 / -1; }
-    .panel.select .char .portrait { grid-column: 1; grid-row: 1 / span 2; width: 62px; aspect-ratio: 1; margin: 0; align-self: start; }
+    .panel.select .char .portrait { grid-column: 1; grid-row: 1 / span 2; width: 50px; aspect-ratio: 1; margin: 0; align-self: start; }
     .panel.select .char strong { grid-column: 2; grid-row: 1; align-self: end; }
     .panel.select .char .weapon { grid-column: 2; grid-row: 2; }
     .panel.select .char span { font-size: 12px; word-break: keep-all; }
     .panel.select h2 { font-size: 28px; }
+    /* 장난 줄이 열리면 머리말 두 줄을 숨겨 1280×720에 들게 */
+    .panel.select:has(.prank-list) .eyebrow, .panel.select:has(.prank-list) .goal-line { display: none; }
     .panel.select .row .btn { font-size: 17px; padding-block: 6px; }
     /* 영어는 잠긴 조건 글이 길다: 열두 장이 1280×720에 들도록 줄 간격과 글자를 줄인다 */
     :lang(en) .panel.select .char { line-height: 1.2; row-gap: 2px; padding-block: 7px; }

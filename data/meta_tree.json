@@ -57,6 +57,12 @@
     {"id": "twinkle_moon", "branch": "own", "chars": ["twinkle"], "name": "초승달", "maxLevel": 1, "costs": [290], "requires": {"twinkle_quilt": 1, "twinkle_lamp": 1}, "effect": {"cooldown": 0.05}, "note": "쿨다운 -5%"},
     {"id": "prank_shoes", "branch": "own", "chars": ["prank"], "name": "장난 신발", "maxLevel": 2, "costs": [110, 70], "effect": {"contactCut": 0.1, "move_speed": 0.04}, "note": "접촉 피해 -10% · 이동 속도 +4%"},
     {"id": "prank_bag", "branch": "own", "chars": ["prank"], "name": "비밀 가방", "maxLevel": 2, "costs": [125, 75], "effect": {"area": 0.08}, "note": "무기 범위 +8% (더 멀리서 자리를 바꾼다)"},
-    {"id": "prank_grin", "branch": "own", "chars": ["prank"], "name": "씩 웃음", "maxLevel": 1, "costs": [290], "requires": {"prank_shoes": 1, "prank_bag": 1}, "effect": {"gold_find": 0.2}, "note": "골드 +20%"}
+    {"id": "prank_grin", "branch": "own", "chars": ["prank"], "name": "씩 웃음", "maxLevel": 1, "costs": [290], "requires": {"prank_shoes": 1, "prank_bag": 1}, "effect": {"gold_find": 0.2}, "note": "골드 +20%"},
+    {"id": "gulp_bib", "branch": "own", "chars": ["gulp"], "name": "턱받이", "maxLevel": 2, "costs": [110, 70], "effect": {"contactCut": 0.1}, "note": "접촉 피해 -10%"},
+    {"id": "gulp_cheek", "branch": "own", "chars": ["gulp"], "name": "말랑 볼", "maxLevel": 2, "costs": [125, 75], "effect": {"area": 0.08}, "note": "무기 범위 +8% (더 멀리서 삼킨다)"},
+    {"id": "gulp_belly", "branch": "own", "chars": ["gulp"], "name": "든든한 배", "maxLevel": 1, "costs": [290], "requires": {"gulp_bib": 1, "gulp_cheek": 1}, "effect": {"max_hp_pct": 0.1}, "note": "체력 +10%"},
+    {"id": "echo_cape", "branch": "own", "chars": ["echo"], "name": "산바람 망토", "maxLevel": 2, "costs": [110, 70], "effect": {"contactCut": 0.1}, "note": "접촉 피해 -10%"},
+    {"id": "echo_voice", "branch": "own", "chars": ["echo"], "name": "큰 목청", "maxLevel": 2, "costs": [125, 75], "effect": {"cooldown": 0.04}, "note": "쿨다운 -4%"},
+    {"id": "echo_peak", "branch": "own", "chars": ["echo"], "name": "높은 산", "maxLevel": 1, "costs": [290], "requires": {"echo_cape": 1, "echo_voice": 1}, "effect": {"knock_power": 0.1}, "note": "날리는 힘 +10%"}
   ]
 }
