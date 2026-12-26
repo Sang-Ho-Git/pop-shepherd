@@ -151,6 +151,15 @@ export function tickBosses(g: Game): void {
       // 못 깨면 저절로 풀린다 (그로기 없이)
       if (b.shieldT <= 0) b.shield = 0;
     }
+    // 월식: 체력 선(2/3, 1/3)에 닿으면 eclipseTime 동안 피해를 받지 않는다. 공격은 계속한다
+    if ((b.eclipse ?? 0) > 0) b.eclipse = Math.max(0, b.eclipse! - DT);
+    const line = ECLIPSE_AT[b.eclipses ?? 0];
+    if (p.eclipseTime && line !== undefined && e.hp <= e.maxHp * line + 1e-6) {
+      b.eclipses = (b.eclipses ?? 0) + 1;
+      b.eclipse = p.eclipseTime;
+      b.groggy = 0;
+      g.events.push({ type: "eclipse", id: e.id });
+    }
     if (b.groggy > 0) {
       b.groggy -= DT;
       e.vx = 0;
@@ -423,11 +432,19 @@ function dashStep(g: Game, e: Enemy): void {
   }
 }
 
+/** 월식이 남아 있는 보스는 다음 월식 선 아래로 한 번에 깎이지 않는다 (큰 연쇄 한 방에 건너뛰지 않게) */
+export function eclipseCap(e: Enemy, dmg: number): number {
+  const at = e.boss ? ECLIPSE_AT[e.boss.eclipses ?? 0] : undefined;
+  if (!e.boss?.params.eclipseTime || at === undefined) return dmg;
+  return Math.max(0, Math.min(dmg, e.hp - e.maxHp * at));
+}
+const ECLIPSE_AT = [0.66, 0.33];
+
 /** 그로기·보호막을 반영한 피해 배율 (보호막이면 0) */
 export function specialDamageMul(e: Enemy): number {
   const b = e.boss;
   if (!b) return 1;
-  if (b.shield > 0) return 0;
+  if (b.shield > 0 || (b.eclipse ?? 0) > 0) return 0;
   return b.groggy > 0 ? RULES.boss.groggyMul : 1;
 }
 
@@ -454,7 +471,7 @@ export function weakBallHit(g: Game, e: Enemy, color: MatchColor, cushions: numb
   const groggy = b.groggy > 0;
   if (!groggy && (b.weak === null || color !== b.weak)) return false;
   const frac = b.params.weakFrac ?? 0.05;
-  const dmg = e.maxHp * frac * (1 + Math.min(3, cushions) * RULES.boss.weakCushionBonus) * (groggy ? RULES.boss.groggyMul : 1);
+  const dmg = (b.eclipse ?? 0) > 0 ? 0 : eclipseCap(e, e.maxHp * frac * (1 + Math.min(3, cushions) * RULES.boss.weakCushionBonus) * (groggy ? RULES.boss.groggyMul : 1));
   e.hp -= dmg;
   g.stats.specialDamage += dmg;
   if (e.rank === "boss") {

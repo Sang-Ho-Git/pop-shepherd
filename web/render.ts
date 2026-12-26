@@ -414,7 +414,21 @@ function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: numbe
     }
   }
   drawTrait(ctx, v, e, x, y, r, time);
-  if (e.kind === "moon_bubble") drawMoonDress(ctx, v, x, y, r, time);
+  if (e.kind === "moon_bubble" && !ready(ART.foes.moon_bubble)) drawMoonDress(ctx, v, x, y, r, time);
+  // 월식: 달 그림자 테 (그동안 피해를 받지 않는다)
+  if ((e.boss?.eclipse ?? 0) > 0) {
+    ctx.fillStyle = "rgba(10,8,40,0.45)";
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#ffe9a6";
+    ctx.lineWidth = Math.max(2, 5 * v.scale);
+    ctx.setLineDash([10 * v.scale, 8 * v.scale]);
+    ctx.beginPath();
+    ctx.arc(x, y, r + 14 * v.scale, time * 1.5, time * 1.5 + Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
   if (e.wetT > 0) {
     ctx.strokeStyle = "rgba(255,143,216,0.8)";
     ctx.setLineDash([3 * v.scale, 3 * v.scale]);

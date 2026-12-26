@@ -1116,4 +1116,12 @@ export const EN: Record<string, string> = {
   "보름달 방울을 쓰러뜨렸다": "beat the Full Moon Bubble",
   "가장 많이 맞힌 무기는 {0} ({1}번 맞힘)": "Busiest weapon: {0} ({1} hits)",
   "무기마다 맞힌 방울": "Hits by weapon",
+  "월식!": "Eclipse!",
+  "잠깐 피해를 받지 않는다. 공격을 피해라": "It takes no damage for a moment. Dodge!",
+  /* ── 첫 10분 ── */
+  "색 공을 던져 보자: 겨눈 곳으로 클릭하거나 톡 친다": "Throw color balls: click or tap where you aim",
+  "같은 색 무리에 던지면 공까지 3마리가 되어 터진다": "Throw at a group of the same color: 3 with your ball and it pops",
+  "둘러싸이기 전에 계속 움직이자. 급하면 입바람으로 밀어낸다": "Keep moving before you get boxed in. Puff to push them away",
+  "다음엔 이렇게": "Try this next",
+  "노란 값이 지금 살 수 있는 강화다. 산 강화는 다음 판부터 붙는다.": "Yellow prices are upgrades you can buy now. They apply from your next run.",
 };

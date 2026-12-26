@@ -17,6 +17,8 @@ export interface RunStory {
 export const LOW_HP = 0.1;
 const CHAIN_FROM = 6;
 const LOW_FROM = 3;
+/** 이만큼도 못 맞혔으면 '가장 많이 맞힌 무기'는 말할 거리가 아니다 */
+const HITS_FROM = 30;
 
 export const emptyStory = (): RunStory => ({ hits: {}, chain: 0, chainStage: 0, lowTime: 0 });
 
@@ -43,6 +45,15 @@ export function storyLines(s: RunStory, firsts: string[] = []): string[] {
   if (s.lowTime >= LOW_FROM) lines.push(`체력 10% 아래에서 ${Math.round(s.lowTime)}초 동안 살아남았다`);
   if (s.chain >= CHAIN_FROM) lines.push(`STAGE ${s.chainStage}에서 ×${s.chain} 연쇄가 터졌다`);
   const top = contributions(s)[0];
-  if (top) lines.push(`가장 많이 맞힌 무기는 ${top.name} (${top.hits}번 맞힘)`);
+  if (top && top.hits >= HITS_FROM) lines.push(`가장 많이 맞힌 무기는 ${top.name} (${top.hits}번 맞힘)`);
   return lines.slice(0, 2);
+}
+
+/**
+ * 처음 몇 판에 일찍 쓰러졌을 때 한마디 대신 알려 줄 것 하나: 공을 안 던졌다 → 거의 못 터뜨렸다 → 둘러싸였다.
+ */
+export function rookieTip(thrown: number, popped: number): string {
+  if (thrown < 3) return "색 공을 던져 보자: 겨눈 곳으로 클릭하거나 톡 친다";
+  if (popped < 30) return "같은 색 무리에 던지면 공까지 3마리가 되어 터진다";
+  return "둘러싸이기 전에 계속 움직이자. 급하면 입바람으로 밀어낸다";
 }
