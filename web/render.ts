@@ -40,7 +40,7 @@ function mix(a: string, b: string, k: number): string {
 }
 
 export interface Fx {
-  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap";
+  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap" | "bolt";
   x: number;
   y: number;
   t: number;
@@ -1875,6 +1875,23 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.moveTo(x, y);
       ctx.lineTo(x2, y2);
       ctx.stroke();
+      ctx.globalAlpha = 1;
+    } else if (f.kind === "bolt") {
+      // 물감 벼락: 위에서 (x, y)로 꽂히는 지그재그. 꽂힌 뒤 가늘어지며 사라진다
+      const u = v.scale;
+      const down = Math.min(1, k * 4);
+      const w = (1 - k) * u;
+      const pts = [[34, -230], [6, -150], [26, -140], [-6, -66], [14, -58], [0, 0]] as const;
+      const n = Math.max(2, Math.ceil(down * pts.length));
+      ctx.lineCap = ctx.lineJoin = "round";
+      ctx.globalAlpha = Math.min(1, (1 - k) * 2.2);
+      ctx.beginPath();
+      for (const [dx, dy] of pts.slice(0, n)) ctx.lineTo(x + dx * u, y + dy * u);
+      for (const [col, lw] of [[INK, 17], [f.color, 11], ["#ffffff", 3.5]] as const) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = lw * w;
+        ctx.stroke();
+      }
       ctx.globalAlpha = 1;
     } else if (f.kind === "swap") {
       // 바꿔치기: 두 자리를 잇는 굽은 화살표 둘이 엇갈려 지나가고, 가운데서 마술 장갑이 휙 돈다

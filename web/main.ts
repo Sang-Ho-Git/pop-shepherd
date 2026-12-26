@@ -289,7 +289,7 @@ function weaponName(id: string): string {
 /** 카드에 붙는 아이콘 */
 function cardIcon(c: Card): HTMLElement | null {
   if (c.kind === "surge" || c.kind === "boon" || c.kind === "heal" || c.kind === "gold" || c.kind === "vigor") return icon(c.kind);
-  if (c.kind === "burst") return icon({ paint: "paint_gun", bombs: "boon", push: "shockwave" }[c.id]);
+  if (c.kind === "burst") return icon(`burst_${c.id}`);
   return icon(c.id, c.kind === "evolve");
 }
 /** 카드 윗줄: 아이콘 + 종류 글 */
@@ -1516,6 +1516,7 @@ function renderShop(): void {
       }, "card");
       b.disabled = it.sold || g!.player.gold < it.price;
       b.dataset.key = String(i + 1); // 숫자 키로 산다
+      b.dataset.kind = it.card.kind;
       b.append(cardHead(cardIcon(it.card), info.tag), el("strong", "", info.title), el("span", "", info.body), el("span", "price", it.sold ? "샀음" : `${it.price} 골드`));
       if (!it.sold) duoMark(g!, it.card, b);
       return b;
@@ -1788,6 +1789,7 @@ function renderChoice(): void {
       // 반짝 카드는 금색 테, 한계 돌파는 하늘색 테로 구별한다 (보통 카드와 똑같이 보였다)
       const b = button("", () => pick(i), c.kind === "boon" || c.kind === "burst" ? "card card-boon" : c.kind === "surge" ? "card card-surge" : "card");
       b.dataset.key = String(i + 1);
+      b.dataset.kind = c.kind;
       b.append(cardHead(cardIcon(c), `${i + 1} · ${info.tag}`), el("strong", "", info.title), el("span", "", info.body));
       duoMark(g!, c, b);
       return b;
@@ -2668,9 +2670,27 @@ function handleEvents(game: Game): void {
       case "burst":
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.55, color: "#ffcf5a", radius: e.radius });
         fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.25, color: "#fff6b0", radius: e.radius * 0.5 });
-        if (e.id === "push") sfx.whistle();
-        else if (e.id === "bombs") sfx.chest();
-        else sfx.bomb();
+        if (e.id === "push") {
+          // 사방으로 밀려 나가는 바람 물결 셋
+          for (let k = 0; k < 3; k++) fx.push({ kind: "gust", x: e.x, y: e.y, t: 0, life: 0.6, color: "#e2f4ff", radius: e.radius, ang: (k * Math.PI * 2) / 3 - Math.PI / 2, half: Math.PI / 3 });
+          sfx.whistle();
+        } else if (e.id === "bombs") sfx.chest();
+        else {
+          // 물든 방울마다 위에서 물감이 벼락처럼 꽂히고 튄다
+          // 손의 공은 그사이 던져서 바뀌었을 수 있다: 가까운 방울 사이에 가장 많은 색이 물든 색이다
+          const far = (o: { x: number; y: number }): number => Math.hypot(o.x - e.x, o.y - e.y);
+          const near = game.enemies.filter((o) => !o.dead && o.rank === "normal" && far(o) <= e.radius).sort((a, b) => far(a) - far(b)).slice(0, RULES.cards.burst.paint.count);
+          const many = (c: string): number => near.filter((o) => o.color === c).length;
+          const hit = near.filter((o) => near.every((q) => many(o.color) >= many(q.color)));
+          for (const [k, o] of hit.entries()) {
+            const t = -k * 0.025;
+            const color = PALETTE[o.color];
+            fx.push({ kind: "bolt", x: o.x, y: o.y, t, life: 0.4, color });
+            fx.push({ kind: "ring", x: o.x, y: o.y, t: t - 0.08, life: 0.35, color, radius: 34 });
+            for (let q = 0; q < 4; q++) fx.push({ kind: "spark", x: o.x, y: o.y, t: t - 0.08, life: 0.4, color, radius: 4, vx: Math.cos(q * 1.57 + k) * 110, vy: Math.sin(q * 1.57 + k) * 110 });
+          }
+          sfx.bomb();
+        }
         break;
       case "guard-break":
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.5, color: "#fff8e7", radius: RULES.traits.guardRadius });
