@@ -87,8 +87,22 @@ app.whenReady().then(() => {
   // --dev 또는 POP_DEV: 개발용 단추(스테이지 시험·테스트 설정)를 보인다
   const dev = process.argv.includes("--dev") || !!process.env.POP_DEV;
   void win.loadFile(path.join(__dirname, "game.html"), dev ? { query: { dev: "1" } } : undefined);
+  // 화면 점검은 판이 실제로 돌아야 해서 창을 띄운다 (숨긴 창은 프레임이 돌지 않는다)
+  if (SMOKE && process.env.SMOKE_SCREENS) win.showInactive();
   if (SMOKE) smoke(win);
 });
+
+/** 점검할 화면: [이름, 차례로 누를 단추 글(@esc는 Esc 키), 열린 뒤 있어야 할 글(@play는 판이 도는지)] */
+const SCREENS = [
+  ["오늘의 도전", ["오늘의 도전"], "도전 시작"],
+  ["오늘의 도전 판", ["오늘의 도전", "도전 시작"], "@play"],
+  ["끝없는 밤 판", ["끝없는 밤", "몽글"], "@play"],
+  ["일시정지", ["시작", "몽글", "@esc"], "PAUSE"],
+  ["꾸미기", ["꾸미기"], "방울 나라 꾸미기"],
+  ["도감", ["도감"], "수집률"],
+  ["도감 업적", ["도감", "업적"], "밤을 지켰다"],
+  ["세이브 내보내기", ["설정", "내보내기"], "파일로 저장"],
+];
 
 /** 점검: 결과를 한 줄로 찍고, 게임의 종료 버튼을 눌러 끝낸다 */
 function smoke(win) {
@@ -100,7 +114,7 @@ function smoke(win) {
   setTimeout(() => {
     console.log("SMOKE 시간 초과", JSON.stringify(errors));
     app.exit(2);
-  }, 30000);
+  }, process.env.SMOKE_SCREENS ? 60000 : 30000);
   win.webContents.once("did-finish-load", async () => {
     try {
       const title = await run(`await wait(800);
@@ -110,9 +124,36 @@ function smoke(win) {
       await run(`button("시작").click(); await wait(200); button("몽글").click(); await wait(500);`);
       win.emit("blur");
       const paused = await run(`await wait(300); return document.querySelector("#overlay").textContent.includes("PAUSE");`);
+      // 새 화면들: 화면마다 다시 불러 눌러 가며 열고, 보여야 할 글이 있는지 본다
+      const screens = {};
+      if (process.env.SMOKE_SCREENS) {
+        for (const [name, steps, want] of SCREENS) {
+          await new Promise((done) => {
+            win.webContents.once("did-finish-load", done);
+            win.webContents.reload();
+          });
+          screens[name] = await run(`await wait(600);
+            const press = (t) => { const b = [...document.querySelectorAll("#overlay button")].find((x) => x.textContent.includes(t) && !x.disabled); if (!b) throw new Error("단추 없음: " + t); b.click(); };
+            try {
+              for (const s of ${JSON.stringify(steps)}) {
+                if (s === "@esc") dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", key: "Escape" }));
+                else press(s);
+                await wait(500);
+              }
+              // @play: 오버레이가 닫히고 HUD에 스테이지 표시가 있어야 한다
+              if (${JSON.stringify(want)} === "@play") {
+                await wait(900);
+                const tag = document.querySelector("#hud .stage-tag")?.textContent ?? "";
+                return document.querySelector("#overlay").hidden && tag.includes("STAGE") ? "ok" : "판이 아님: " + tag;
+              }
+              const text = (document.querySelector("#overlay").textContent + " " + document.querySelector("#hud").textContent);
+              return text.includes(${JSON.stringify(want)}) ? "ok" : "글 없음: " + text.slice(0, 80);
+            } catch (e) { return String(e.message || e); }`);
+        }
+      }
       const file = fs.existsSync(saveFile()) ? fs.readFileSync(saveFile(), "utf8") : null;
       const broken = path.join(app.getPath("userData"), "save.broken.json");
-      console.log("SMOKE", JSON.stringify({ ...title, paused, errors, fileRuns: file === null ? null : (safeRuns(file) ?? "깨짐"), broken: fs.existsSync(broken) ? fs.readFileSync(broken, "utf8") : null }));
+      console.log("SMOKE", JSON.stringify({ ...title, paused, screens, errors, fileRuns: file === null ? null : (safeRuns(file) ?? "깨짐"), broken: fs.existsSync(broken) ? fs.readFileSync(broken, "utf8") : null }));
       // 제목 화면으로 다시 열고 종료 버튼으로 앱이 닫히는지 본다 (안 닫히면 위의 시간 초과)
       win.webContents.once("did-finish-load", () => void run(`await wait(500); button("종료").click();`).catch(() => {}));
       win.webContents.reload();
