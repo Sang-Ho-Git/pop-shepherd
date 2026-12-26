@@ -1960,6 +1960,97 @@ function languageLabel(): HTMLElement {
   return s;
 }
 
+/** 가져오기 전의 세이브 (되돌리기용) */
+const BEFORE_KEY = `${SAVE_KEY}-before-import`;
+function stored(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/** 세이브를 바꾼다. 다시 켜지 않고 그 자리에서 (다시 켜면 방금 쓴 저장이 빠지는 때가 있었다) */
+function replaceSave(next: SaveData): void {
+  try {
+    localStorage.setItem(BEFORE_KEY, serializeSave(save));
+  } catch {
+    // 남길 수 없어도 바꾸기는 한다
+  }
+  save = next;
+  writeSave(store, save);
+  setLang(save.lang ?? defaultLang(navigator.language));
+  renderTitle();
+}
+
+/** 세이브 내보내기·가져오기 (설정). 패드는 단추로, 글 붙여넣기는 마우스·키보드로 */
+function renderSaveData(back: () => void, note = "", text = serializeSave(save), pending: SaveData | null = null): void {
+  screen = "meta";
+  const again = (n: string, t = area.value, p: SaveData | null = null): void => renderSaveData(back, n, t, p);
+  const area = document.createElement("textarea");
+  area.className = "field";
+  area.rows = 4;
+  area.value = text;
+  area.setAttribute("aria-label", "세이브 글");
+  area.addEventListener("keydown", (e) => e.stopPropagation());
+  const read = (): void => {
+    const r = parseSave(area.value);
+    if (!r.ok) again("읽을 수 없는 세이브다. 지금 세이브는 그대로다.");
+    else again("", area.value, r.save);
+  };
+  const file = document.createElement("input");
+  file.type = "file";
+  file.accept = ".json,application/json";
+  file.hidden = true;
+  file.addEventListener("change", () => {
+    void file.files?.[0]?.text().then((t) => {
+      area.value = t;
+      read();
+    });
+  });
+  const before = stored(BEFORE_KEY);
+  const broken = stored(BROKEN_KEY);
+  const summary = (s: SaveData): string => `판 ${s.runs} · 완주 ${s.wins} · 코인 ${s.coins}`;
+  show([
+    el("p", "eyebrow", "설정"),
+    el("h2", "", "세이브"),
+    el("p", "small", "다른 컴퓨터로 옮기거나 따로 남겨 둘 때. 아래 글이 지금 세이브다."),
+    ...(note ? [el("p", "lede", note)] : []),
+    area,
+    row([
+      button("복사", () => {
+        area.select();
+        void navigator.clipboard?.writeText(area.value).catch(() => {});
+        again("복사했다 (안 되면 글 상자를 길게 눌러 복사)");
+      }, "btn ghost"),
+      button("파일로 저장", () => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([serializeSave(save)], { type: "application/json" }));
+        a.download = "pangclub-save.json";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }, "btn ghost"),
+      button("파일 불러오기", () => file.click(), "btn ghost"),
+      button("붙여넣은 글 읽기", read, "btn ghost"),
+    ]),
+    file,
+    ...(pending
+      ? [
+          el("p", "small", `지금 · ${summary(save)}`),
+          el("p", "small", `가져올 것 · ${summary(pending)}`),
+          row([button("이 세이브로 바꾸기", () => replaceSave(pending)), button("그만두기", () => renderSaveData(back), "btn ghost")]),
+        ]
+      : []),
+    ...(before || broken
+      ? [row([
+          ...(before ? [button("가져오기 전 세이브 보기", () => again("가져오기 전 세이브다. 되돌리려면 '붙여넣은 글 읽기'", before), "btn ghost")] : []),
+          ...(broken ? [button("읽지 못한 원본 보기", () => again("읽지 못했던 원본이다. 따로 저장해 두자", broken), "btn ghost")] : []),
+        ])]
+      : []),
+    row([button("뒤로", back)]),
+  ]);
+}
+
 /** 조작 안내 (설정·일시정지). 키를 바꿨으면 바꾼 키로 */
 function keyHint(): string {
   return COARSE
@@ -2067,6 +2158,8 @@ function renderSettings(back: () => void): void {
       }, "btn ghost toggle"),
     ], "row set-row"),
     row([el("span", "set-label", "키보드"), button("키 설정", () => renderKeys(again), "btn ghost toggle")], "row set-row"),
+    // 판 중(일시정지)에는 세이브를 바꾸지 않는다
+    ...(paused ? [] : [row([el("span", "set-label", "세이브"), button("내보내기 · 가져오기", () => renderSaveData(again), "btn ghost toggle")], "row set-row")]),
     el("p", "small keys", keyHint()),
     el("p", "small", PAD_HINT),
     row([button("뒤로", back)]),
