@@ -160,7 +160,26 @@ export const RULES = {
   /** 자석 토템 영역 반경에 반영하는 무기 범위(area) 보너스 상한 (11/25: 범위 보너스가 크면 영역이 화면 절반을 덮었다. 반사벽 wall.areaCap과 같은 값) */
   totem: { areaCap: 1.2 },
   /** 일반 적 기믹 */
-  traits: { runnerFlee: 220 },
+  traits: {
+    runnerFlee: 220,
+    /** 돌방울: 무리에 끼어 터지면 팝 충격파가 이만큼 커진다 */
+    heavyShock: 1.35,
+    /** 우산 방울: 이 거리 안의 일반 방울은 우산이 멀쩡한 동안 매치 무리에 끼지 않는다 */
+    guardRadius: 80,
+    /** 물총 방울: 이 거리에서 멈추고, back 안으로 들어오면 천천히 물러난다 */
+    sniperStay: 340,
+    sniperBack: 210,
+    /** 물총: 쏘는 간격, 조준선이 보이는 시간, 탄 속도·반지름·수명, 피해(스테이지 닿는 피해 배율 적용 전), 쏠 수 있는 거리 */
+    sniperEvery: 4.5,
+    sniperAim: 1.0,
+    shotSpeed: 230,
+    shotRadius: 9,
+    shotLife: 2.4,
+    shotDamage: 4,
+    sniperRange: 520,
+    /** 동시에 살아 있을 수 있는 수 (넘으면 말랑 방울이 대신 나온다) */
+    cap: { sniper: 6, guard: 3, split: 16 } as Record<string, number>,
+  },
   /** 맵 기믹: 개울 안 걷는 속도 배율, 안개 시야 반경 (화면) */
   terrain: { streamSlow: 0.6, fogRadius: 380, windWalk: 45, windLaunch: 650, bumperBoost: 1.3, bumperKick: 380, bumperMax: 950 },
   /** 색 공 던지기 (실험 규칙). 당구공처럼 굴러가며 느려지고, 쿠션(울타리·바위·반사벽)에서 튕긴다 */
@@ -276,6 +295,13 @@ export const RULES = {
   /** 하드 모드 배율. 앞 earlyStages개 스테이지는 early 값을 쓰고 속도 배율은 걸지 않는다 */
   hard: { enemyHpMul: 2, earlyEnemyHpMul: 1.7, contactMul: 2, earlyContactMul: 1.3, speedMul: 1.1, earlyStages: 5, coinMul: 2 },
 
+  /**
+   * 판 안의 작은 사건 (src/combat/incidents.ts): fromStage~toStage의 보스가 아니고 소식이 없는 스테이지에서 chance로 하나.
+   * at = 스테이지 길이에서의 시점. 제단: 원 안에 holdSeconds 서 있으면 받아들인다 (가시 떼 swarmPairs쌍, 깨면 엘리트 상자 하나).
+   * 무지개 소풍: 무지개 방울 parade마리가 한쪽에서 줄지어 온다
+   */
+  incidents: { fromStage: 6, toStage: 14, chance: 0.3, at: 0.35, altar: { life: 15, radius: 56, holdSeconds: 1.5, dist: 230, swarmPairs: 8 }, parade: 10 },
+
   /** 끝없는 밤 (src/progression/endless.ts) */
   endless: {
     /** 1~15스테이지 길이 배율, 16부터의 스테이지 길이 (s), 경험치·골드 배율 */
@@ -298,8 +324,8 @@ export const RULES = {
     speedCap: 3.6,
     bossEvery: 5,
     /** 섞여 나올 수 있는 적과 가중치 (말랑 방울은 1) */
-    kinds: ["spiky", "runner", "stone"],
-    mixWeight: { spiky: 0.2, runner: 0.2, stone: 0.12 } as Record<string, number>,
+    kinds: ["spiky", "runner", "stone", "twin", "squirt", "umbrella"],
+    mixWeight: { spiky: 0.2, runner: 0.2, stone: 0.14, twin: 0.16, squirt: 0.08, umbrella: 0.07 } as Record<string, number>,
     /** 한계 돌파를 고를 수 있는 횟수 (보통은 cards.surgeMax) */
     surgeMax: 30,
     /** 코인: 15스테이지까지 몫의 배율, 그 뒤 스테이지당, 그 뒤 몫의 상한 */

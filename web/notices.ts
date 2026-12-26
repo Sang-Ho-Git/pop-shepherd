@@ -23,6 +23,7 @@ export function tutorialMayShow(hint: Notice | null): boolean {
 export interface RunNews {
   gift: number;
   unlocked: string[];
+  weapons?: string[];
   achieved: string[];
 }
 
@@ -31,6 +32,7 @@ export function restartNotices(n: RunNews): string[] {
   return [
     ...(n.gift > 0 ? [`첫 판 선물 +${n.gift} 코인`] : []),
     ...(n.unlocked.length > 0 ? [`새로 열림: ${n.unlocked.join(", ")}`] : []),
+    ...(n.weapons?.length ? [`새 무기: ${n.weapons.join(", ")}`] : []),
     ...(n.achieved.length > 0 ? [`업적 달성: ${n.achieved.join(", ")}`] : []),
   ];
 }

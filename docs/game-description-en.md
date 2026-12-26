@@ -31,7 +31,7 @@ Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three
 - Stages change the floor: soda streams, fog, flower bumpers, blocks, gusts.
 - After your first win, Endless Night opens: how far can you go?
 
-**Seven heroes**
+**Ten heroes**
 - Puffy (gather): your first friend. A buddy bubble herds one color together.
 - Fizzy (shield): bats bubbles back with a bumper shield.
 - Bouncy (billiards): plans bank shots with Break Shot.
@@ -39,6 +39,9 @@ Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three
 - Chilly (ice): freezes bubbles; frozen ones fly farther when popped.
 - Boomy (fireworks): fragile, but one keg sends the whole crowd flying.
 - Breezy (wind): fastest of all, fans bubbles into lines.
+- Zappy (lightning): wires up same-color bubbles that are apart; pop one and they all pop.
+- Sprouty (sprout): plants flowerbeds whose vines catch bubbles, and heals inside them.
+- Twirly (yo-yo): drags a yo-yo along your aim, striking and sweeping with the string.
 
 **Between runs**
 - Spend coins on upgrades; meet goals to unlock heroes and weapons.

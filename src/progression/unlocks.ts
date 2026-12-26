@@ -23,8 +23,9 @@ export type RunTotals = RunStats & { reached: number };
 export const RUN_STAT_KEYS = ["poppedEnemies", "cushionPops", "threeCushions", "maxChain"] as const satisfies readonly (keyof RunStats)[];
 
 /** 조건에 쓸 수 있는 기록: 런 기록 + 클리어 스테이지(reached), 런 수(runs) */
-export type UnlockStat = keyof RunStats | "reached" | "runs" | "wins";
-export const UNLOCK_STATS: readonly UnlockStat[] = [...RUN_STAT_KEYS, "reached", "runs", "wins"];
+export type UnlockStat = keyof RunStats | "reached" | "runs" | "wins" | "evolved" | "winChars" | "hardWins";
+/** evolved: 진화시켜 본 서로 다른 무기 수, winChars: 완주해 본 서로 다른 캐릭터 수, hardWins: 하드 완주 수 */
+export const UNLOCK_STATS: readonly UnlockStat[] = [...RUN_STAT_KEYS, "reached", "runs", "wins", "evolved", "winChars", "hardWins"];
 
 export interface UnlockCondition {
   /** best: 한 판 최고 기록, total: 모든 판 누적 */
@@ -64,6 +65,10 @@ export function statValue(save: SaveData, kind: UnlockCondition["kind"], stat: U
     return stat === "reached" ? (rec?.bestStage ?? 0) : stat === "wins" ? (rec?.wins ?? 0) : stat === "runs" ? (rec?.runs ?? 0) : 0;
   }
   if (stat === "wins") return save.wins;
+  // 아래 셋은 세이브에 이미 있는 기록으로 센다 (옛 세이브도 그대로 판정된다)
+  if (stat === "evolved") return save.feats.evolved.length;
+  if (stat === "winChars") return Object.values(save.characters).filter((c) => c.wins > 0).length;
+  if (stat === "hardWins") return save.hardWins;
   if (stat === "runs") return save.runs; // 한 판 최고 런 수는 뜻이 없으니 best도 누적으로 본다
   if (stat === "reached") return kind === "best" ? save.bestStage : save.totals.reached;
   return kind === "best" ? save.bests[stat] : save.totals[stat];
@@ -151,8 +156,9 @@ export function isHardUnlocked(save: SaveData): boolean {
 }
 
 /** 런 기록 전후로 새로 열린 무기와 하드 모드 */
-export function newlyUnlockedExtras(before: SaveData, after: SaveData): { weapons: string[]; hard: boolean } {
+export function newlyUnlockedExtras(before: SaveData, after: SaveData): { weapons: string[]; hard: boolean; endless: boolean } {
   const was = lockedWeapons(before);
   const now = lockedWeapons(after);
-  return { weapons: was.filter((id) => !now.includes(id)), hard: !isHardUnlocked(before) && isHardUnlocked(after) };
+  // 끝없는 밤은 일반 모드를 처음 완주하면 열린다 (endless.ts isEndlessUnlocked)
+  return { weapons: was.filter((id) => !now.includes(id)), hard: !isHardUnlocked(before) && isHardUnlocked(after), endless: before.wins === 0 && after.wins > 0 };
 }

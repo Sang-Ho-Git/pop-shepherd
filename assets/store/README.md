@@ -41,6 +41,10 @@
     node tools/build-store.mjs capsule logo    # 이름이 이 글자로 시작하는 것만
     node tools/build-art.mjs keyart            # 대표 그림
 
-일곱 주인공이 다 나오는 것: 대표 그림, 헤더, 메인 캡슐, 라이브러리 히어로. 좁은 세로 캡슐과 라이브러리 캡슐에는 넷만 크게 넣었고, 작은 캡슐에는 로고만 있다.
+열 주인공이 다 나오는 것: 대표 그림, 헤더, 메인 캡슐, 라이브러리 히어로. 좁은 세로 캡슐과 라이브러리 캡슐에는 넷만 크게 넣었고, 작은 캡슐에는 로고만 있다.
 구도(로고·주인공·방울 자리)는 `tools/build-store.mjs`의 `LAYOUT`에 크기마다 따로 있다. 주인공과 풍경 원화는 `tools/build-art.mjs`의 것을 같이 쓴다.
 로고 글자는 게임에 들어 있는 Jua(SIL Open Font License 1.1)의 윤곽선을 바탕으로 그렸다.
+
+## 영어판 (12/26)
+- `node tools/build-store.mjs --en` → `en/`: 영어 제목이 들어간 로고·캡슐·라이브러리 표지 8장. 제목은 임시 "Pop Club" (확정 전). 대표 그림·라이브러리 히어로·배경·아이콘은 글자가 없어 같은 것을 쓴다. 글자 윤곽선은 `tools/logo-latin.mjs` (제목이 바뀌면 다시 뽑아야 한다).
+- `node tools/screenshots.mjs --lang en` → `screenshots-en/`. 지금 있는 3장은 시험 촬영이다. 새 캐릭터·새 적이 들어온 뒤 다시 찍어 고른다.

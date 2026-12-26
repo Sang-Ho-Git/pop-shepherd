@@ -57,12 +57,12 @@
     .panel.meta { width: min(100%, 1340px); }
     .panel.select { width: min(100%, 1248px); gap: 6px; padding-block: 8px; }
     .panel.select .chars { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 12px; }
-    .panel.select .char { display: grid; grid-template-columns: 74px minmax(0, 1fr); grid-auto-rows: min-content; column-gap: 8px; row-gap: 3px; align-content: start; box-sizing: border-box; width: max(calc(25% - 9px), 232px); padding: 9px 10px; line-height: 1.32; }
+    .panel.select .char { display: grid; grid-template-columns: 74px minmax(0, 1fr); grid-auto-rows: min-content; column-gap: 8px; row-gap: 3px; align-content: start; box-sizing: border-box; width: max(calc(20% - 10px), 218px); padding: 9px 10px; line-height: 1.32; }
     .panel.select .char > * { grid-column: 1 / -1; }
     .panel.select .char .portrait { grid-column: 1; grid-row: 1 / span 2; width: 74px; aspect-ratio: 1; margin: 0; align-self: start; }
     .panel.select .char strong { grid-column: 2; grid-row: 1; align-self: end; }
     .panel.select .char .weapon { grid-column: 2; grid-row: 2; }
-    .panel.select .char span { font-size: 12px; }
+    .panel.select .char span { font-size: 12px; word-break: keep-all; }
     .panel.select h2 { font-size: 28px; }
     .panel.select .row .btn { font-size: 17px; padding-block: 6px; }
   }
@@ -120,7 +120,7 @@
   .card strong, .char strong, .node strong { font-family: var(--display); font-weight: 400; font-size: 20px; color: var(--cream); text-shadow: 0 2px 0 var(--ink); }
   .card span, .char span, .node span { font-size: 14px; color: var(--mute); white-space: pre-line; }
   /* 작은 그림표 (시트 8×10칸. 그림 주소는 web/art.ts가 넣는다) */
-  .ico { --ico: 20px; display: inline-block; position: relative; flex: none; width: var(--ico); height: var(--ico); background-size: 800% 1000%; background-repeat: no-repeat; vertical-align: -0.3em; }
+  .ico { --ico: 20px; display: inline-block; position: relative; flex: none; width: var(--ico); height: var(--ico); background-size: 800% 1100%; background-repeat: no-repeat; vertical-align: -0.3em; }
   .ico.evo { border-radius: 26%; box-shadow: 0 0 0 calc(var(--ico) * 0.07) var(--gold); }
   .ico.evo::after { content: ""; position: absolute; right: -16%; top: -18%; width: 54%; height: 54%; background: var(--gold); clip-path: polygon(50% 0, 64% 34%, 100% 38%, 73% 62%, 81% 98%, 50% 79%, 19% 98%, 27% 62%, 0 38%, 36% 34%); filter: drop-shadow(0 0 1px var(--ink)); }
   .card .head { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -162,6 +162,7 @@
   .panel.dex { width: min(100%, 1180px); }
   .dex-head { display: flex; flex-direction: column; gap: 10px; }
   .dex-count { margin: 0; }
+  .btn.has-news { border-color: #ffe14d; color: #ffe14d; }
   .dex-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
   @media (max-width: 560px) { .dex-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 10px; }
@@ -183,6 +184,10 @@
   .foe-wool_giant { --foe: #ff6f91; }
   .foe-rainbow_shepherd { --foe: #ffd166; }
   .foe-jelly { --foe: #ff6f91; }
+  .foe-twin { --foe: #ffd43b; }
+  .foe-baby { --foe: #ffe98a; }
+  .foe-umbrella { --foe: #6a8cff; }
+  .foe-squirt { --foe: #4ac0c0; }
   .foe-gray { --foe: #9aa0b5; }
   .foe-stone { --foe: #7d7468; }
   .foe-spiky { --foe: #ff9f43; border-style: dashed !important; }
@@ -190,8 +195,8 @@
   .unseen { filter: brightness(0) opacity(0.6) !important; }
   .badge { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; font-style: normal; font-size: 34px; color: #ffe14d; }
   .badge.locked { filter: grayscale(1) brightness(0.6); }
-  .ctabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
-  @media (max-width: 700px) { .ctabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .ctabs { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+  @media (max-width: 900px) { .ctabs { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
   .ctab {
     display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; text-align: left;
     background: var(--card); border: 3px solid var(--card-edge); border-radius: 14px; padding: 8px 12px; box-shadow: 0 0 0 3px var(--ink);
@@ -244,7 +249,7 @@
   .chest.next { animation: chestwiggle .9s ease-in-out infinite; }
   @keyframes chestwiggle { 0%, 60%, 100% { transform: rotate(0) scale(1); } 70% { transform: rotate(-7deg) scale(1.08); } 80% { transform: rotate(7deg) scale(1.08); } 90% { transform: rotate(-4deg) scale(1.04); } }
   /* 결과 창: 줄이 차례로 떠오르고, 완주하면 색 방울이 솟는다 */
-  .result-in { position: relative; overflow: hidden; isolation: isolate; }
+  .result-in { position: relative; overflow: clip; isolation: isolate; }
   .result-in > * { animation: resultrise .45s ease-out backwards; }
   .result-in > :nth-child(2) { animation-delay: .08s; } .result-in > :nth-child(3) { animation-delay: .16s; }
   .result-in > :nth-child(4) { animation-delay: .26s; } .result-in > :nth-child(5) { animation-delay: .36s; }
@@ -266,6 +271,9 @@
   .reward-evo.reward-new .ico { --ico: 56px; vertical-align: middle; }
   @keyframes evoglow { 0% { box-shadow: 0 0 0 0 #fff8e7, 0 0 40px 16px rgba(255,225,77,.75); } 100% { box-shadow: 0 0 0 14px rgba(255,225,77,0), 0 0 0 0 rgba(255,225,77,0); } }
   .unlock-card { display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .unlock-row { gap: 10px 28px; }
+  /* 결과 화면: 알림이 많아 길어져도 단추는 늘 화면 아래에 보인다 */
+  .panel.result-in > .row:last-child { position: sticky; bottom: 0; z-index: 3; background: #211f66; padding-block: 8px; margin-block: -4px; box-shadow: 0 -10px 10px -8px rgba(0,0,0,0.6); }
   .unlock-card img { width: 72px; height: 72px; border: 3px solid #ffe14d; border-radius: 18px; background: rgba(11,13,42,0.6); animation: rewardpop .6s cubic-bezier(.2, 1.8, .4, 1) .5s both, evoglow 1.4s ease-out .5s; }
   /* 효과 줄이기: 튀어나옴·번쩍임·떠다니는 방울을 끈다 */
   body.low-fx .reward-new, body.low-fx .unlock-card img, body.low-fx .result-in > *, body.low-fx .result-in h1 { animation: none !important; }
