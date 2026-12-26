@@ -998,6 +998,19 @@ function foe(id, w) {
       ${eye(-34, -10, 21, 25, 5, 4, 11)}${eye(34, -10, 21, 25, -5, 4, 11)}${line("M-60 -40Q-38 -46 -14 -28M60 -40Q38 -46 14 -28", w * 1.2)}
       <path d="M0 22C-10 10 -32 14 -42 24C-52 34 -66 30 -68 16C-80 34 -62 50 -42 44C-24 42 -8 36 0 28C8 36 24 42 42 44C62 50 80 34 68 16C66 30 52 34 42 24C32 14 10 10 0 22Z" fill="url(#wh)" ${ink}/>`;
   }
+  if (id === "moon_bubble") {
+    // 보름달 방울: 몸을 감싼 큰 금빛 초승달(끝에 별이 매달린다), 은빛 관, 나른한 눈과 긴 속눈썹, 나비넥타이, 둘레 별
+    const star = (x, y, q, c = "url(#gd)") => `<path d="${roundPoly(starPts(x, y, q, 0.5), q * 0.12)}" fill="${c}" ${ink}/>`;
+    const lid = (s) => `<g transform="scale(${s} 1)">${eye(35, -8, 22, 25, -4, 6, 11.5)}<path d="M11 -10A24 27 0 0 1 59 -10Q35 -17 11 -10Z" fill="#cfc4f4" ${ink}/>${line("M58 -12L72 -21M59 -4L74 -7", w * 0.8)}</g>`;
+    return `${defs}<path d="M74 -136A152 152 0 1 0 112 104A116 116 0 0 1 -78 62A112 112 0 0 1 74 -136Z" fill="url(#gd)" ${ink}/>${line("M-84 -108A134 134 0 0 0 -138 0", 10, "#fffbe0", 0.9)}
+      <circle cx="-126" cy="38" r="11" fill="#e09a20" fill-opacity="0.6"/><circle cx="-104" cy="80" r="7" fill="#e09a20" fill-opacity="0.6"/><circle cx="-60" cy="110" r="8" fill="#e09a20" fill-opacity="0.6"/>
+      ${star(80, -146, 30)}
+      <g fill="#ffffff" fill-opacity="0.2"><circle cx="66" cy="34" r="13"/><circle cx="-66" cy="40" r="10"/><circle cx="50" cy="66" r="7"/></g>
+      <path d="M-62 -72L-70 -106L-38 -92L-26 -122L-4 -98L18 -122L30 -92L62 -106L54 -72Q-4 -92 -62 -72Z" fill="url(#wh)" ${ink}/><circle cx="-4" cy="-88" r="9" fill="#7ee8ff" stroke="${INK}" stroke-width="${w * 0.6}"/><circle cx="-7" cy="-91" r="3" fill="#fff"/>
+      ${lid(-1)}${lid(1)}<ellipse cx="-66" cy="18" rx="13" ry="8" fill="#ff9ac8" fill-opacity="0.7"/><ellipse cx="66" cy="18" rx="13" ry="8" fill="#ff9ac8" fill-opacity="0.7"/>
+      <path d="M0 98L-46 78Q-54 98 -46 120ZM0 98L46 78Q54 98 46 120Z" fill="#ff6fb5" ${ink}/><circle cx="0" cy="99" r="14" fill="#ffb0d8" ${ink}/>
+      ${star(142, -58, 25, "#fff3b0")}${star(148, 34, 19, "#fff3b0")}`;
+  }
   if (id === "chief_jelly") {
     // 대장 방울: 정모와 금 휘장, 엄한 눈썹
     return `${defs}
@@ -1386,7 +1399,7 @@ const ASSETS = [
     [`hero-${id}`, heroSvg(id), 176, 176, 0.9],
     [`portrait-${id}`, portraitSvg(id), 360, 270, 0.86],
   ]),
-  ...["wool_giant", "rainbow_shepherd"].map((id) => [`boss-${id}`, foeSvg(id, 288, 80), 288, 288, 0.9]),
+  ...["wool_giant", "moon_bubble", "rainbow_shepherd"].map((id) => [`boss-${id}`, foeSvg(id, 288, 80), 288, 288, 0.9]),
   ...["chief_jelly", "chameleon", "armored"].map((id) => [`elite-${id}`, foeSvg(id, 180, 50), 180, 180, 0.9]),
   ...["stone", "twin", "baby", "umbrella", "umbrella-broken"].map((id) => [`charm-${id}`, charmSvg(id), 160, 160, 0.9]),
   ["charm-squirt", charmSvg("squirt"), 120, 99, 0.9],

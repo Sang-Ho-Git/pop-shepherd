@@ -185,13 +185,16 @@
   .panel.daily .daily-pic + .lede { border-color: #ffd43b; background: linear-gradient(180deg, #2f7a8c 0%, #1f4a78 100%); }
   .panel.daily .lede::before { content: ""; display: inline-block; width: 24px; height: 24px; margin: -4px 7px -7px 0; background-size: 800% 1100%; background-repeat: no-repeat; }
   .title-modes { flex-wrap: wrap; }
-  .story { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 14px; border: 2px solid var(--plank-edge); border-radius: 12px; text-align: center; }
-  .story strong { font-family: var(--display); font-weight: 400; font-size: 14px; color: var(--sky); }
+  .story { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 20px 8px; border: 2px solid #ffd43b; border-radius: 16px; text-align: center; background: linear-gradient(180deg, #4a3a9c 0%, #2c2470 100%); box-shadow: inset 0 2px 0 rgba(255,255,255,0.18), 0 3px 0 var(--ink); }
+  .story strong { font-family: var(--display); font-weight: 400; font-size: 14px; color: #ffe27a; }
+  .story strong::before, .story strong::after { content: ""; display: inline-block; width: 13px; height: 13px; margin: 0 7px -1px; background: linear-gradient(160deg, #fff6b0 12%, #ffd43b 48%, #f09a18 90%); clip-path: polygon(50% 3%, 64% 33%, 97% 37%, 73% 60%, 79% 93%, 50% 77%, 21% 93%, 27% 60%, 3% 37%, 36% 33%); }
   .story span { color: var(--cream); font-size: 15px; }
   .contrib { font-size: 13px; color: var(--mute); }
   .contrib summary { cursor: pointer; }
   .contrib-row { display: grid; grid-template-columns: 9em minmax(80px, 240px) 4em; gap: 8px; align-items: center; margin-top: 3px; }
-  .contrib-row .tbar { display: block; height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--gold) var(--p), rgba(8,8,40,0.6) var(--p)); }
+  .contrib-row .tbar { display: block; height: 11px; border-radius: 6px; box-sizing: border-box; border: 2px solid var(--ink); background: linear-gradient(180deg, rgba(255,255,255,0.5) 0 35%, transparent 36%) 0 0 / var(--p) 100% no-repeat, linear-gradient(to right, #ff86c8, #ffb347 var(--p), rgba(8,8,40,0.6) var(--p)); }
+  .contrib-row .n { color: var(--cream); font-variant-numeric: tabular-nums; }
+  .contrib-row:nth-of-type(1) .tbar { background: linear-gradient(180deg, rgba(255,255,255,0.5) 0 35%, transparent 36%) 0 0 / var(--p) 100% no-repeat, linear-gradient(to right, #ffe27a, #ffb11a var(--p), rgba(8,8,40,0.6) var(--p)); }
   .btn.start { font-size: 30px; padding: 16px 72px; min-width: 260px; }
   .title-modes .btn { min-width: 180px; }
   .btn.dev-toggle { font-size: 12px; opacity: 0.6; }
