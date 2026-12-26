@@ -195,8 +195,18 @@
   .contrib-row .tbar { display: block; height: 11px; border-radius: 6px; box-sizing: border-box; border: 2px solid var(--ink); background: linear-gradient(180deg, rgba(255,255,255,0.5) 0 35%, transparent 36%) 0 0 / var(--p) 100% no-repeat, linear-gradient(to right, #ff86c8, #ffb347 var(--p), rgba(8,8,40,0.6) var(--p)); }
   .contrib-row .n { color: var(--cream); font-variant-numeric: tabular-nums; }
   .contrib-row:nth-of-type(1) .tbar { background: linear-gradient(180deg, rgba(255,255,255,0.5) 0 35%, transparent 36%) 0 0 / var(--p) 100% no-repeat, linear-gradient(to right, #ffe27a, #ffb11a var(--p), rgba(8,8,40,0.6) var(--p)); }
-  .decor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr)); gap: 8px; }
-  .panel.decor-panel { width: min(100%, 700px); }
+  .decor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(144px, 100%), 1fr)); gap: 8px; }
+  .panel.decor-panel { width: min(100%, 850px); }
+  .node.decor { padding: 8px 10px 9px; gap: 3px; }
+  .node.decor strong { font-size: 17px; line-height: 1.2; }
+  .node.decor .price { font-size: 13px !important; }
+  .node.decor span { font-size: 12.5px; line-height: 1.35; word-break: keep-all; }
+  /* 장식 미리보기 (그림은 web/decor.ts가 만들어 넣는다) */
+  .node.decor::before { content: ""; display: block; align-self: stretch; height: 70px; margin-bottom: 4px; border: 2px solid var(--ink); border-radius: 12px; background-position: center; background-size: cover, cover; background-repeat: no-repeat; }
+  .node.decor.short::before { filter: saturate(0.45) brightness(0.7); }
+  .node.decor.done { border-color: #ffd43b; }
+  /* 꾸미기 단추: 붓 */
+  .btn.deco::before { content: ""; display: inline-block; width: 1.2em; height: 1.2em; margin: -0.2em 0.35em -0.25em -0.15em; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cg stroke=%22%23170f3a%22 stroke-width=%222.6%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M13 15L5 27a2.6 2.6 0 0 0 4 3l8-11z%22 fill=%22%23ffb347%22/%3E%3Cpath d=%22M12 17C9 8 15 3 27 3c1 11-3 18-12 17z%22 fill=%22%23ff86c8%22/%3E%3Cpath d=%22M12 17l3 3%22 /%3E%3C/g%3E%3Cpath d=%22M16 11q2-4 7-5%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.2%22 stroke-linecap=%22round%22/%3E%3C/svg%3E") center / contain no-repeat; }
   .btn.start { font-size: 30px; padding: 16px 72px; min-width: 260px; }
   .title-modes .btn { min-width: 180px; }
   .btn.dev-toggle { font-size: 12px; opacity: 0.6; }

@@ -1169,7 +1169,7 @@ function renderTitle(): void {
       row([
         button("영구 강화", () => renderMeta(), "btn ghost toggle"),
         // 꾸미기: 한 판이라도 한 뒤에 (첫 화면은 단순하게)
-        ...(save.runs > 0 ? [button("꾸미기", () => renderDecor(), "btn ghost toggle")] : []),
+        ...(save.runs > 0 ? [button("꾸미기", () => renderDecor(), "btn ghost toggle deco")] : []),
         button(`도감 ${percent(save)}%${dexHasNews(save) ? " · 새 항목" : ""}`, openDex, dexHasNews(save) ? "btn ghost toggle has-news" : "btn ghost toggle"),
         button("설정", () => renderSettings(() => renderTitle()), "btn ghost toggle"),
         ...(desktop ? [button("종료", () => desktop.quit(), "btn ghost toggle")] : []),
