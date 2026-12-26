@@ -117,6 +117,9 @@ export function achievementProgress(save: SaveData, id: string): [number, number
   if (id.startsWith("MISSION_")) return at(save.feats.missions, Number(id.slice(8) || num));
   if (id === "META_FULL") return at(Math.floor(100 * Math.max(0, ...chars.map((c) => treeProgress(save, c)))), 100);
   if (id === "DAILY_7") return at(save.daily.days, 7);
+  if (id === "WEEKLY_GOLD_4") return at(save.weekly.stamps[2], THRESHOLD.goldWeeks);
+  if (id === "WEEKLY_STAMPS_10") return at(save.weekly.stamps.reduce((a, n) => a + n, 0), THRESHOLD.stamps);
+  if (id === "DECOR_ALL") return at(save.decor.owned.length, DECOR.length);
   if (id.startsWith("ENDLESS_")) return at(save.endlessBest, Number(id.slice(8)));
   if (id === "PRANK_3") return at(prankBest(save), THRESHOLD.pranks);
   if (id === "PRANK_ALL") return at(prankBest(save), PRANK_IDS.length);

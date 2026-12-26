@@ -22,6 +22,8 @@ import { addStage, contributions, emptyStory, LOW_HP, rookieTip, storyLines } fr
 import type { RunStory } from "../src/progression/story.ts";
 import { BOONS, DAILY_BONUS, dailyChallenge, dailyKey, dailyMeta, isDailyUnlocked, recordDaily } from "../src/progression/daily.ts";
 import type { DailyChallenge, DailyRecord } from "../src/progression/daily.ts";
+import { AIM_MODES, assistAim } from "../src/sim/aim.ts";
+import type { AimMode } from "../src/sim/aim.ts";
 import { recordWeekly, STAMPS, stampsOf, weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
 import { activeCombos, combosWith } from "../src/progression/combos.ts";
 import { interruptedToast, restartNotices, tutorialMayShow } from "./notices.ts";
@@ -479,6 +481,8 @@ interface Run {
   endless?: boolean;
   /** 오늘의 도전 (일반 기록·해금에는 넣지 않는다) */
   daily?: DailyChallenge;
+  /** 도전 중에 조준 도움을 켰다 */
+  assisted?: boolean;
   /** 켠 오늘의 장난 */
   pranks?: PrankId[];
   /** 판 끝의 '이번 판 한마디'에 쓰는 기록 (없으면 아직 빈 것), 지금 스테이지에서 체력이 바닥이었던 시간 */
@@ -913,7 +917,8 @@ const dailyRow = (r: DailyRecord, title = r.date.slice(5).replace("-", "/")): HT
     s.prepend(uiIcon(ic));
     return s;
   };
-  line.append(el("strong", "", title), cell(r.won ? "trophy" : "flag", `클리어 ${r.reached}`), cell("clock", clockText(r.time)), cell("bubble", String(r.pops)));
+  if (r.assist) line.title = "조준 도움 사용";
+  line.append(el("strong", "", r.assist ? `${title} · 도움` : title), cell(r.won ? "trophy" : "flag", `클리어 ${r.reached}`), cell("clock", clockText(r.time)), cell("bubble", String(r.pops)));
   return line;
 };
 
@@ -969,7 +974,7 @@ function finishDaily(won: boolean): null {
   }
   const out = runOutcome(run.stageIndex, CAMPAIGN.length, won, g.phase === "cleared");
   lastOutcome = { ...out, level: g.player.level };
-  const rec: DailyRecord = { date: run.daily.date, reached: out.reached, won: out.won, time: Math.round(run.dex.playSeconds), pops: run.popped, character: run.character };
+  const rec: DailyRecord = { date: run.daily.date, reached: out.reached, won: out.won, time: Math.round(run.dex.playSeconds), pops: run.popped, character: run.character, ...(run.assisted ? { assist: true } : {}) };
   const before = save;
   const week = run.daily.week === true;
   const name = challengeName(run.daily);
@@ -989,6 +994,7 @@ function finishDaily(won: boolean): null {
       stat("bubble", "터뜨린 방울", rec.pops),
     ], "stat-row"),
     ...(res.best && rec.reached > 0 ? [el("p", "unlock-new", week ? "이번 주 최고 기록!" : "오늘의 최고 기록!")] : []),
+    ...(rec.assist ? [el("p", "small", "조준 도움을 켠 기록")] : []),
     ...storyNodes(run.story ?? emptyStory(), []),
     ...(res.gained.length > 0
       ? [row(res.gained.map((i) => {
@@ -1367,6 +1373,10 @@ function renderDecor(): void {
       save = owned ? toggleDecor(save, d.id) : buyDecor(save, d.id);
       if (owned) sfx.toggle(off ? 1 : 0);
       else if (save !== before) sfx.buy();
+      // 마지막 장식을 사는 순간의 업적
+      const got = grant(save);
+      save = got.save;
+      if (desktop) for (const id of got.fresh) desktop.achieve(id);
       writeSave(store, save);
       renderDecor();
     }, owned ? (off ? "node decor" : "node decor done") : short ? "node decor short" : "node decor");
@@ -2074,6 +2084,16 @@ let shakeOn = (() => {
     return true;
   }
 })();
+const AIM_KEY = "pop-shepherd-aim";
+const AIM_LABEL: Record<AimMode, string> = { off: "꺼짐", soft: "약하게", auto: "자동" };
+let aimMode: AimMode = (() => {
+  try {
+    const v = localStorage.getItem(AIM_KEY) as AimMode;
+    return AIM_MODES.includes(v) ? v : "off";
+  } catch {
+    return "off";
+  }
+})();
 const CVD_KEY = "pop-shepherd-color-assist";
 let colorAssist = (() => {
   try {
@@ -2374,6 +2394,17 @@ function renderSettings(back: () => void): void {
         }
         again();
       }, "btn ghost toggle"),
+    ),
+    line("guide", "조준 도움",
+      button(AIM_LABEL[aimMode], () => {
+        aimMode = AIM_MODES[(AIM_MODES.indexOf(aimMode) + 1) % AIM_MODES.length]!;
+        try {
+          localStorage.setItem(AIM_KEY, aimMode);
+        } catch {
+          // 기억하지 못해도 지금은 적용된다
+        }
+        again();
+      }, "btn ghost toggle aim-mode"),
     ),
     line("key", "키보드", button("키 설정", () => renderKeys(again), "btn ghost toggle")),
     // 판 중(일시정지)에는 세이브를 바꾸지 않는다
@@ -2685,6 +2716,10 @@ function readInput(): Input {
   }
   const swapBall = swapTap;
   swapTap = false;
+  if (g && aimMode !== "off") {
+    aim = assistAim(g, aim, aimMode);
+    if (run?.daily) run.assisted = true;
+  }
   return { moveX: x, moveY: y, whistle, aimX: aim?.x, aimY: aim?.y, throwBall, swapBall };
 }
 
