@@ -42,7 +42,7 @@
 | `MISSION_3` | 도전왕 | 한 판에서 도전에 3번 성공한다 | `feats.missions` (web/main.ts `missionWin`) | `MISSION_3.png`, `MISSION_3_locked.png` | 과녁에 꽂힌 별 세 개 |
 | `POP_50000` | 방울 5만 팡 | 방울을 모두 합쳐 50,000마리 터뜨린다 | `totals.poppedEnemies` | `POP_50000.png`, `POP_50000_locked.png` | 산처럼 쌓인 터진 방울 조각 |
 | `ELITE_100` | 엘리트 해결사 | 엘리트를 모두 합쳐 100마리 쓰러뜨린다 | `feats.elites` (web/main.ts `addRunStats`) | `ELITE_100.png`, `ELITE_100_locked.png` | 대장 방울 위에 꽂은 깃발 |
-| `ALL_EVOLVE` | 진화 도감 | 무기 19종을 모두 한 번씩 진화시킨다 | `feats.evolved`가 무기 19종 전부 | `ALL_EVOLVE.png`, `ALL_EVOLVE_locked.png` | 펼친 도감에 가득한 반짝 아이콘 |
+| `ALL_EVOLVE` | 진화 도감 | 무기 21종을 모두 한 번씩 진화시킨다 | `feats.evolved`가 무기 21종 전부 | `ALL_EVOLVE.png`, `ALL_EVOLVE_locked.png` | 펼친 도감에 가득한 반짝 아이콘 |
 | `META_FULL` | 끝까지 키웠다 | 한 캐릭터의 영구 강화를 100% 채운다 | save.ts `treeProgress` ≥ 1 | `META_FULL.png`, `META_FULL_locked.png` | 꽉 찬 별 트리 |
 | `ALL_WIN` | 열네 친구의 밤 | 열네 캐릭터 모두로 완주한다 | `characters[id].wins > 0` 열네 모두 | `ALL_WIN.png`, `ALL_WIN_locked.png` | (있음) 열네 친구가 나란히 선 모습 |
 | `ALL_HARD_WIN` | 열네 친구의 매운 밤 | 열네 캐릭터 모두로 하드를 완주한다 | `feats.hardWinners` 열네 모두 (save.ts `recordRun`) | `ALL_HARD_WIN.png`, `ALL_HARD_WIN_locked.png` | (있음) 열네 친구와 불꽃 왕관 |

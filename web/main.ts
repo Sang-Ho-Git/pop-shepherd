@@ -353,11 +353,13 @@ function stat(ic: UiIcon, label: string, value: string | number): HTMLElement {
   c.append(uiIcon(ic), el("span", "", label), el("strong", "", String(value)));
   return c;
 }
-/** 초상 그림에 클래스를 달아 (새 옷을 입혔으면 새 옷으로) */
-function faceImg(id: string, cls: string): HTMLImageElement | null {
+/** 테두리 있는 초상 (새 옷을 입혔으면 새 옷으로). 새 옷의 색 필터가 금테까지 물들이지 않게 테두리는 바깥 상자에 둔다 */
+function faceImg(id: string, cls: string): HTMLElement | null {
   const img = face(id);
-  if (img) img.className = cls;
-  return img;
+  if (!img) return null;
+  const box = el("span", `face-box ${cls}`);
+  box.append(img);
+  return box;
 }
 
 /** 갈래 이름 (Lv4 효과 설명의 앞부분: "껌딱지: 끌어온 방울끼리 …" → "껌딱지") */
@@ -943,7 +945,7 @@ function renderDaily(week = false): void {
     ], "daily-top"),
     el("p", "small", week
       ? "한 주 동안 같은 판이다. 영구 강화는 표준 상태이고, 도장은 주마다 새로 받는다."
-      : "영구 강화는 모두 같은 표준 상태다. 내 기록과 해금에는 들어가지 않고, 하루 첫 완료에 코인 덤이 있다."),
+      : "영구 강화는 모두 같은 표준 상태다. 내 기록에는 들어가지 않고, 하루 첫 완료에 코인 덤이 있다."),
     ...(week ? [row(STAMPS.map((s, i) => {
       const got = stampsOf(today) > i;
       const card = el("div", got ? "stamp got" : "stamp");
@@ -961,7 +963,7 @@ function renderDaily(week = false): void {
 }
 
 /** 방금 끝난 판의 결과 (자동 플레이 점검이 읽는다. 화면 글자에서 뽑으면 결과 화면을 바꿀 때 어긋난다) */
-let lastOutcome = { won: false, reached: 0 };
+let lastOutcome = { won: false, reached: 0, level: 0 };
 
 /** 오늘의 도전이 끝난 뒤: 그날의 최고 기록과 코인 덤만 남긴다 */
 function finishDaily(won: boolean): null {
@@ -971,7 +973,7 @@ function finishDaily(won: boolean): null {
     addRunStats();
   }
   const out = runOutcome(run.stageIndex, CAMPAIGN.length, won, g.phase === "cleared");
-  lastOutcome = out;
+  lastOutcome = { ...out, level: g.player.level };
   const rec: DailyRecord = { date: run.daily.date, reached: out.reached, won: out.won, time: Math.round(run.dex.playSeconds), pops: run.popped, character: run.character, ...(run.assisted ? { assist: true } : {}) };
   const before = save;
   const week = run.daily.week === true;
@@ -1068,7 +1070,7 @@ function finishRun(won: boolean): RunNews | null {
   // 클리어 연출 중에 판을 접어도 방금 깬 스테이지는 센다
   const endless = run.endless === true;
   const out = runOutcome(run.stageIndex, endless ? Infinity : CAMPAIGN.length, won, g.phase === "cleared");
-  lastOutcome = out;
+  lastOutcome = { ...out, level: g.player.level };
   const reached = out.reached;
   won = out.won;
   // 남은 인게임 골드도 코인으로 바뀐다 (완주·실패 모두)
@@ -1156,6 +1158,8 @@ function finishRun(won: boolean): RunNews | null {
       stat("bubble", "터뜨린 방울", run.popped),
       ...(run.bestChain > 0 ? [stat("chain", "가장 긴 연쇄", run.bestChain), ...(g.ball ? [stat("bank", "쿠션 팝", run.cushionPops), stat("bank", "3쿠션 이상", run.threeCushions)] : [])] : []),
     ], "stat-row"),
+    // 새 친구가 가장 큰 소식이라 숫자 바로 아래. 여럿이 한꺼번에 열리면 옆으로 놓는다
+    ...(fresh.length > 0 ? [row(fresh.map(unlockedCard), "row unlock-row")] : []),
     // 처음 몇 판에 일찍 쓰러지면 숫자 이야기 대신 다음에 해 볼 것 하나
     ...(rookie ? [tipBox(rookieTip(run.thrown ?? 0, run.popped))] : storyNodes(run.story ?? emptyStory(), firsts)),
     ...(endless && !run.dev ? endlessNight(played, beforeRun.characters[played]?.endlessBest ?? 0, reached) : []),
@@ -1170,8 +1174,6 @@ function finishRun(won: boolean): RunNews | null {
     ...(records.length > 0 ? [el("p", "unlock-new", `신기록! ${records.join(" · ")}`)] : []),
     ...(run.dev ? [] : [el("p", "small", nextUpgradeText(played))]),
     ...(run.dev ? [] : nextUnlockLine()),
-    // 여럿이 한꺼번에 열리면 옆으로 놓는다 (세로로 쌓여 단추가 화면 밖으로 밀렸다)
-    ...(fresh.length > 0 ? [row(fresh.map(unlockedCard), "row unlock-row")] : []),
     ...(desktop && achievedNow.length > 0 ? [el("p", "unlock-new", `업적 달성: ${achievedNow.map(achievementName).join(", ")}`)] : []),
     ...extras.weapons.map((id) => el("p", "unlock-new", `새 무기: ${weaponName(id)}`)),
     ...(extras.hard ? [el("p", "unlock-new", "HARD MODE 열림 · 제목 화면에서 켠다")] : []),
@@ -1208,14 +1210,8 @@ function finishRun(won: boolean): RunNews | null {
 /** 새로 열린 캐릭터: 초상이 튀어나오는 카드 (글 한 줄로만 지나가지 않게) */
 function unlockedCard(id: string): HTMLElement {
   const c = el("div", "unlock-card");
-  const face = portrait(id);
-  if (face) {
-    const img = document.createElement("img");
-    img.src = face.src;
-    img.alt = "";
-    if (face.filter) img.style.filter = face.filter;
-    c.append(img);
-  }
+  const pic = faceImg(id, "unlock-face");
+  if (pic) c.append(row([pic], "unlock-pic"));
   c.append(el("p", "unlock-new", `새로 열림: ${CHAR_NAME[id] ?? id}`));
   return c;
 }
@@ -1564,7 +1560,8 @@ function renderSelect(endless = false): void {
         pic.className = "portrait";
         b.append(pic);
       }
-      const own = el("span", "weapon", `시작 무기 · ${weaponName(ch.startWeapon)}`);
+      const own = el("span", "weapon", weaponName(ch.startWeapon));
+      own.title = "시작 무기";
       const ownIcon = icon(ch.startWeapon);
       if (ownIcon) own.prepend(ownIcon);
       const name = el("strong", "", `${open ? "" : "🔒 "}${CHAR_NAME[id] ?? id}`);
@@ -2743,6 +2740,8 @@ function autoLog(game: Game): void {
 
 /** "2/3" 표기를 마지막으로 띄운 때 (적 id → 게임 시간) */
 const missAt = new Map<number, number>();
+/** 이 단계부터 큰 연쇄 연출 (빛살·무지개 글자) */
+const BIG_CHAIN = 6;
 
 /** 레벨업 카드를 고른 직후: 플레이어 둘레에 고리 두 겹과 별, LEVEL 글자 */
 function levelUpFx(game: Game, level: number): void {
@@ -2809,12 +2808,24 @@ function handleEvents(game: Game): void {
             const chains = fx.filter((f) => f.kind === "text" && f.text?.startsWith("CHAIN"));
             for (const old of chains.slice(0, Math.max(0, chains.length - 1))) fx.splice(fx.indexOf(old), 1);
           }
-          fx.push({ kind: "text", x: e.x, y: e.y, t: 0, life: 1.0, color: "#fff3c4", text: `CHAIN ×${e.chainDepth + 1}!`, size: Math.min(1.9, 1.15 + e.chainDepth * 0.2) });
+          // 여섯 단계부터는 다른 급: 빛살 위에 무지개 글자가 더 크게 뜬다
+          const big = e.chainDepth + 1 >= BIG_CHAIN;
+          if (big) {
+            for (const old of fx) if (old.kind === "rays" && old.gala) old.life = Math.min(old.life, old.t + 0.12);
+            fx.push({ kind: "rays", x: e.x, y: e.y - 8, t: 0, life: 0.7, color: "#ffd84a", radius: 150 + Math.min(6, e.chainDepth - 5) * 16, gala: true });
+            for (let k = 0; k < 8; k++) {
+              const a = (k / 8) * Math.PI * 2 + e.x;
+              fx.push({ kind: "star", x: e.x, y: e.y, t: 0, life: 0.6, color: ["#ff8fcf", "#ffe14d", "#7ee8ff", "#8dffb0"][k % 4]!, radius: 12, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260 });
+            }
+          }
+          fx.push({ kind: "text", x: e.x, y: e.y, t: 0, life: big ? 1.25 : 1.0, color: "#fff3c4", text: `CHAIN ×${e.chainDepth + 1}!`, size: big ? Math.min(2.6, 1.95 + (e.chainDepth - 5) * 0.12) : Math.min(1.9, 1.15 + e.chainDepth * 0.2), gala: big });
           shake = Math.min(18, shake + 2 + e.chainDepth);
         }
         else if (e.cushions >= 3) {
           // 쓰리쿠션: 가장 큰 보너스. 크게 알리고 화면을 더 흔든다
-          fx.push({ kind: "text", x: e.x, y: e.y, t: 0, life: 1.4, color: "#ffcf5a", text: `${e.cushions}쿠션! +${Math.round((RULES.ball.cushionBonus[3] ?? 0) * 100)}%` });
+          fx.push({ kind: "rays", x: e.x, y: e.y, t: 0, life: 0.6, color: "#7ee8ff", radius: 130 });
+          for (let k = 0; k < 3; k++) fx.push({ kind: "ring", x: e.x, y: e.y, t: -0.1 * k, life: 0.5, color: k % 2 ? "#ffffff" : "#9fe3ff", radius: 90 + k * 34 });
+          fx.push({ kind: "text", x: e.x, y: e.y, t: 0, life: 1.4, size: 1.45, color: "#ffcf5a", text: `${e.cushions}쿠션! +${Math.round((RULES.ball.cushionBonus[3] ?? 0) * 100)}%` });
           shake = Math.min(18, shake + 6);
           hitStop = Math.max(hitStop, 0.08);
         } else if (e.cushions >= 1) {
@@ -2948,20 +2959,29 @@ function handleEvents(game: Game): void {
         // 볼주머니: 삼킨 자리에서 입으로, 입에서 겨눈 무리로
         sfx.gulp();
         const p = game.player;
-        for (const f of e.from) {
-          fx.push({ kind: "line", x: f.x, y: f.y, x2: p.x, y2: p.y, t: 0, life: 0.3, color: "#ffb08a", radius: 5 });
-          fx.push({ kind: "ring", x: f.x, y: f.y, t: 0, life: 0.3, color: "#ffb08a", radius: 24 });
+        // 삼킨 방울의 색: 겨눈 무리와 같은 색이다
+        let near: (typeof game.enemies)[number] | null = null;
+        for (const o of game.enemies) if (!near || Math.hypot(o.x - e.x, o.y - e.y) < Math.hypot(near.x - e.x, near.y - e.y)) near = o;
+        const col = near ? PALETTE[near.color] : "#ffb08a";
+        for (const f of e.from) fx.push({ kind: "slurp", x: f.x, y: f.y, x2: p.x, y2: p.y, t: 0, life: 0.38, color: col, radius: 13 });
+        fx.push({ kind: "wave", x: p.x, y: p.y, t: -0.1, life: 0.34, color: "#ffcfa8", radius: 92, half: 0.42, ang: Math.atan2(e.y - p.y, e.x - p.x) });
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: -0.16, life: 0.42, color: col, radius: 46 });
+        // 대장은 한 입 문다: 물린 자리에서 부스러기가 볼로 빨려 든다
+        if (e.boss) {
+          fx.push({ kind: "slurp", x: e.boss.x, y: e.boss.y, x2: p.x, y2: p.y, t: 0, life: 0.4, color: "#ffd43b", radius: 9 });
+          fx.push({ kind: "ring", x: e.boss.x, y: e.boss.y, t: 0, life: 0.3, color: "#ffd43b", radius: 40 });
         }
-        fx.push({ kind: "line", x: p.x, y: p.y, x2: e.x, y2: e.y, t: 0, life: 0.35, color: "#ff8060", radius: 4 });
-        fx.push({ kind: "ring", x: p.x, y: p.y, t: 0, life: 0.35, color: "#ffb08a", radius: 46 });
-        if (e.boss) fx.push({ kind: "line", x: p.x, y: p.y, x2: e.boss.x, y2: e.boss.y, t: 0, life: 0.35, color: "#ffb08a", radius: 7 });
         if ((weaponNameShown["gulp"] = (weaponNameShown["gulp"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: p.x, y: p.y - 44, t: 0, life: 1, color: "#ffb08a", text: "후룩!" });
         break;
       }
       case "echo": {
         sfx.echo();
-        for (let k = 0; k < 3; k++) fx.push({ kind: "ring", x: e.x, y: e.y, t: -k * 0.08, life: 0.4, color: "#6ef0dc", radius: 36 + k * 20 });
-        if ((weaponNameShown["echo"] = (weaponNameShown["echo"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y - 44, t: 0, life: 0.9, color: "#6ef0dc", text: "야호!" });
+        // 나팔 소리: 메아리 공이 나간 쪽으로 퍼지는 물결
+        const b = game.balls.filter((o) => o.by === "echo_horn").at(-1);
+        if (b) fx.push({ kind: "wave", x: e.x, y: e.y, t: 0, life: 0.5, color: "#8fe8ff", radius: 130, half: 0.62, ang: Math.atan2(b.vy, b.vx) });
+        else fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.4, color: "#8fe8ff", radius: 50 });
+        // 메아리가 잇따를 때(돌림노래·진화) 글이 쌓여 주인공을 가리지 않게 하나만
+        if (!fx.some((f) => f.text === "야호!") && (weaponNameShown["echo"] = (weaponNameShown["echo"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y - 44, t: 0, life: 0.9, color: "#6ef0dc", text: "야호!" });
         break;
       }
       case "zap": {
@@ -3191,6 +3211,13 @@ function handleEvents(game: Game): void {
           if (c && c.type === "chest-drop") {
             // 절정: 번쩍 → 겹겹이 늦게 터지는 고리 → 사방으로 쏟아지는 별
             fx.push({ kind: "flash", x: c.x, y: c.y, t: 0, life: 0.45, color: "#fff6b0", radius: 300 });
+            fx.push({ kind: "rays", x: c.x, y: c.y, t: 0, life: 1.1, color: "#ffd84a", radius: 330 });
+            // 몸이 깨지는 껍질 조각: 네 방울 색이 쏟아진다
+            for (let k = 0; k < 20; k++) {
+              const a = (k / 20) * Math.PI * 2 + Math.random() * 0.3;
+              const sp = 220 + Math.random() * 260;
+              fx.push({ kind: "shard", x: c.x + Math.cos(a) * 36, y: c.y + Math.sin(a) * 36, t: -Math.random() * 0.06, life: 1.1 + Math.random() * 0.4, color: PALETTE[(["red", "blue", "yellow", "green"] as const)[k % 4]!], radius: 16 + Math.random() * 18, ang: a, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 170 });
+            }
             for (let k = 1; k <= 4; k++) fx.push({ kind: "ring", x: c.x, y: c.y, t: -0.18 * k, life: 0.8, color: k % 2 ? "#ff7ac3" : "#7fe7ff", radius: 200 + k * 110 });
             for (let k = 0; k < 36; k++) {
               const a = Math.random() * Math.PI * 2;
@@ -3244,8 +3271,11 @@ function handleEvents(game: Game): void {
         for (let k = 0; k < 3; k++) fx.push({ kind: "ring", x: game.player.x, y: game.player.y, t: -0.14 * k, life: 0.7, color: k === 1 ? "#ff7ac3" : "#ffe14d", radius: 120 + k * 80 });
         for (let k = 0; k < 24; k++) {
           const a = (k / 24) * Math.PI * 2;
-          fx.push({ kind: "star", x: game.player.x, y: game.player.y, t: 0, life: 0.9, color: k % 2 ? "#ffe14d" : "#fff8e7", radius: 9, vx: Math.cos(a) * 240, vy: Math.sin(a) * 240 });
+          fx.push({ kind: "star", x: game.player.x, y: game.player.y, t: 0, life: 0.9, color: k % 2 ? "#ffe14d" : "#fff8e7", radius: k % 2 ? 15 : 10, vx: Math.cos(a) * (k % 2 ? 300 : 230), vy: Math.sin(a) * (k % 2 ? 300 : 230) });
         }
+        // 무엇이 진화했는지 그림으로: 빛살을 두른 무기 아이콘이 주인공 아래에 뜬다 (위쪽은 배너 자리)
+        fx.push({ kind: "rays", x: game.player.x, y: game.player.y + 80, t: 0, life: 1.9, color: "#ffd84a", radius: 190 });
+        fx.push({ kind: "icon", x: game.player.x, y: game.player.y + 80, t: 0, life: 1.9, color: "#ffffff", radius: 36, icon: e.weapon });
         banner = { text: "EVOLVE!", sub: `${weaponName(e.weapon)} 진화`, t: 2.5, mood: "evolve" };
         break;
       case "level-up":
@@ -4108,8 +4138,8 @@ function autoTick(dt: number): void {
   if (screen === "result") {
     if (!dbg.result) {
       const lede = koText(overlay.querySelector(".lede"));
-      const { won, reached } = lastOutcome;
-      dbg.result = { won, reached, level: Number(/Lv(\d+)/.exec(lede)?.[1] ?? 0) };
+      const { won, reached, level } = lastOutcome;
+      dbg.result = { won, reached, level };
       dbg.log.push(`결과: ${won ? "완주" : "실패"} · ${lede}`);
       a.runs++;
     }

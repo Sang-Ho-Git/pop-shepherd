@@ -16,6 +16,10 @@ else {
 }
 const saveFile = () => path.join(app.getPath("userData"), "save.json");
 
+// 두 번 켜면 두 창이 같은 세이브를 번갈아 덮어써 진행이 사라진다: 뒤에 켠 것은 끝내고 먼저 것을 앞으로
+const first = app.requestSingleInstanceLock();
+if (!first) app.quit();
+
 // 스팀: steam_appid.txt(앱 ID 한 줄)가 있고 steamworks.js가 깔려 있고 스팀이 켜져 있을 때만 붙는다. 없으면 그냥 논다.
 let steam = null;
 try {
@@ -57,6 +61,7 @@ ipcMain.on("toggle-fullscreen", (ev) => {
 });
 
 app.whenReady().then(() => {
+  if (!first) return;
   const win = new BrowserWindow({
     width: 1280,
     height: 720,
@@ -69,6 +74,12 @@ app.whenReady().then(() => {
     webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: false, backgroundThrottling: false },
   });
   win.setMenu(null);
+  app.on("second-instance", () => {
+    secondSeen = true;
+    if (win.isDestroyed()) return;
+    if (win.isMinimized()) win.restore();
+    win.focus();
+  });
   win.webContents.on("before-input-event", (ev, input) => {
     if (input.type === "keyDown" && input.key === "F11") {
       win.setFullScreen(!win.isFullScreen());
@@ -91,6 +102,22 @@ app.whenReady().then(() => {
   if (SMOKE && process.env.SMOKE_SCREENS) win.showInactive();
   if (SMOKE) smoke(win);
 });
+
+let secondSeen = false;
+
+/** 점검: 두 번째 실행이 바로 끝나고 먼저 창에 알려지는가 */
+function secondRun() {
+  return new Promise((done) => {
+    const child = require("node:child_process").spawn(process.execPath, [__dirname, "--smoke", "--no-sandbox", "--lang=ko"], { env: process.env });
+    let out = "";
+    child.stdout.on("data", (d) => (out += d));
+    const timer = setTimeout(() => child.kill(), 15000);
+    child.on("exit", (status) => {
+      clearTimeout(timer);
+      done({ status, ran: out.includes("SMOKE {"), seen: secondSeen });
+    });
+  });
+}
 
 /** 점검: 결과를 한 줄로 찍고, 게임의 종료 버튼을 눌러 끝낸다 */
 function smoke(win) {
@@ -139,9 +166,23 @@ function smoke(win) {
             } catch (e) { return String(e.message || e); }`);
         }
       }
+      const second = process.env.SMOKE_SECOND ? await secondRun() : null;
+      // 창을 가장 작게·크게 바꾸고 전체 화면을 오가도 화면이 창 크기를 따라온다
+      const sizes = [];
+      if (process.env.SMOKE_SECOND) {
+        win.showInactive();
+        for (const [w, h] of [[960, 540], [1600, 900], [400, 300]]) {
+          win.setSize(w, h);
+          sizes.push(await run(`await wait(500); const c = document.querySelector("canvas").getBoundingClientRect(); return [innerWidth, innerHeight, Math.round(c.width), Math.round(c.height), document.documentElement.scrollWidth - innerWidth];`));
+        }
+        win.setFullScreen(true);
+        await run(`await wait(700);`);
+        win.setFullScreen(false);
+        sizes.push(await run(`await wait(700); const c = document.querySelector("canvas").getBoundingClientRect(); return [innerWidth, innerHeight, Math.round(c.width), Math.round(c.height), document.documentElement.scrollWidth - innerWidth];`));
+      }
       const file = fs.existsSync(saveFile()) ? fs.readFileSync(saveFile(), "utf8") : null;
       const broken = path.join(app.getPath("userData"), "save.broken.json");
-      console.log("SMOKE", JSON.stringify({ ...title, paused, screens, errors, fileRuns: file === null ? null : (safeRuns(file) ?? "깨짐"), broken: fs.existsSync(broken) ? fs.readFileSync(broken, "utf8") : null }));
+      console.log("SMOKE", JSON.stringify({ ...title, paused, screens, errors, second, sizes, fileRuns: file === null ? null : (safeRuns(file) ?? "깨짐"), broken: fs.existsSync(broken) ? fs.readFileSync(broken, "utf8") : null }));
       // 제목 화면으로 다시 열고 종료 버튼으로 앱이 닫히는지 본다 (안 닫히면 위의 시간 초과)
       win.webContents.once("did-finish-load", () => void run(`await wait(500); button("종료").click();`).catch(() => {}));
       win.webContents.reload();

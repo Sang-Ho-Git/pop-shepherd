@@ -2,7 +2,7 @@ import { RULES } from "../src/core/rules.ts";
 import type { Color, Enemy, Game } from "../src/core/types.ts";
 import { BLADE_RADIUS } from "../src/weapons/weapons.ts";
 import { predictBallPath } from "../src/combat/ball.ts";
-import { ART, ready, PLACEHOLDER, skinFilter } from "./art.ts";
+import { drawIcon, ART, ready, PLACEHOLDER, skinFilter } from "./art.ts";
 import { FULL_STARS, SHINE_STARS } from "../src/progression/mastery.ts";
 
 /**
@@ -40,7 +40,7 @@ function mix(a: string, b: string, k: number): string {
 }
 
 export interface Fx {
-  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap" | "bolt";
+  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap" | "bolt" | "slurp" | "wave" | "rays" | "icon" | "shard";
   x: number;
   y: number;
   t: number;
@@ -59,6 +59,10 @@ export interface Fx {
   half?: number;
   /** text: 글자 크기 배율 (기본 1) */
   size?: number;
+  /** text: 큰 연쇄의 무지개 글자 */
+  gala?: boolean;
+  /** icon: 떠오를 아이콘 id */
+  icon?: string;
   /** text: 먼저 뜬 글과 겹치지 않게 내린 만큼 (처음 그릴 때 정해 둔다. 월드 단위) */
   shift?: number;
 }
@@ -2047,8 +2051,25 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.stroke();
       glyph(ctx, b.color, x, y, RULES.ball.radius * v.scale);
     }
-    // 브레이크 샷이 쏜 보조 공: 금빛 테두리
-    if (b.by) {
+    if (b.by === "echo_horn") {
+      // 메아리 공: 소리 물결 두 겹이 뒤를 따라온다 (내가 던진 공과 모양으로 구별)
+      const a = Math.atan2(b.vy, b.vx);
+      const beat = (time * 2.2) % 1;
+      ctx.lineCap = "round";
+      for (let q = 0; q < 2; q++) {
+        const d = RULES.ball.radius * (1.55 + (q + beat) * 0.6) * v.scale;
+        for (const [col, w] of [[INK, 5], ["#bff3ff", 2.6]] as const) {
+          ctx.globalAlpha = (1 - (q + beat) / 2) * (col === INK ? 0.55 : 1);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = w * v.scale;
+          ctx.beginPath();
+          ctx.arc(x, y, d, a + Math.PI - 0.8, a + Math.PI + 0.8);
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
+    } else if (b.by) {
+      // 브레이크 샷이 쏜 보조 공: 금빛 테두리
       ctx.strokeStyle = "#ffd166";
       ctx.lineWidth = 3 * v.scale;
       ctx.beginPath();
@@ -2194,20 +2215,21 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     // t가 음수면 아직 나올 차례가 아니다 (늦게 터지는 효과)
     if (f.t < 0) continue;
     // 효과를 줄였으면 장식 입자는 그리지 않는다 (고리·선·글자는 무슨 일이 났는지 알려 주므로 남긴다)
-    if (lowFx && (f.kind === "flash" || f.kind === "spark" || f.kind === "star" || f.kind === "bubble")) continue;
+    if (lowFx && (f.kind === "flash" || f.kind === "spark" || f.kind === "star" || f.kind === "bubble" || f.kind === "rays" || f.kind === "shard")) continue;
     const k = f.t / f.life;
     if (f.kind === "flash") {
       // 번쩍: 색을 채운 원이 순식간에 커지며 사라진다 (팝이 터지는 순간)
       const rr = (f.radius ?? 40) * v.scale * (0.55 + 0.45 * k);
-      ctx.globalAlpha = (1 - k) * 0.55;
-      ctx.fillStyle = f.color;
+      // 가운데가 희고 가장자리로 스러지는 빛 (한 가지 색 원판은 넓게 뜰 때 탁한 얼룩처럼 보였다)
+      const glow = ctx.createRadialGradient(x, y, 0, x, y, rr);
+      glow.addColorStop(0, "#ffffff");
+      glow.addColorStop(Math.max(0.02, 0.4 * (1 - k)), mix(f.color, "#ffffff", 0.35));
+      glow.addColorStop(0.72, `${f.color}90`);
+      glow.addColorStop(1, `${f.color}00`);
+      ctx.globalAlpha = (1 - k) * 0.85;
+      ctx.fillStyle = glow;
       ctx.beginPath();
       ctx.arc(x, y, rr, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = (1 - k) * 0.8;
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(x, y, rr * 0.45 * (1 - k), 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
     } else if (f.kind === "ring") {
@@ -2315,6 +2337,110 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.rotate((k - 0.4) * 2.4);
       sprite(ctx, ART.glove, 0, 0, 46 * u * Math.min(1, k * 6));
       ctx.restore();
+      ctx.globalAlpha = 1;
+    } else if (f.kind === "rays") {
+      // 빛살: 길고 짧은 살이 번갈아 돌며 뻗었다가 스러진다
+      const reach = (f.radius ?? 160) * v.scale * Math.min(1, 0.35 + k * 3.2);
+      const g2 = ctx.createRadialGradient(x, y, reach * 0.06, x, y, reach);
+      g2.addColorStop(0, mix(f.color, "#ffffff", 0.6));
+      g2.addColorStop(0.35, `${f.color}b0`);
+      g2.addColorStop(1, `${f.color}00`);
+      // 넓은 것은 판을 가리지 않게 옅게
+      ctx.globalAlpha = Math.min(1, (1 - k) * 1.8) * ((f.radius ?? 160) > 250 ? 0.55 : 0.8);
+      ctx.fillStyle = g2;
+      const turn = f.t * 0.9;
+      ctx.beginPath();
+      for (let q = 0; q < 14; q++) {
+        const a = turn + (q / 14) * Math.PI * 2;
+        const d = reach * (q % 2 ? 0.68 : 1);
+        const h = q % 2 ? 0.07 : 0.11;
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(a - h) * d, y + Math.sin(a - h) * d);
+        ctx.lineTo(x + Math.cos(a + h) * d, y + Math.sin(a + h) * d);
+      }
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    } else if (f.kind === "icon") {
+      // 진화한 무기 그림: 주인공 머리 위로 튀어나와 떠 있다가 스러진다
+      const pop = lowFx ? 1 : f.t < 0.16 ? (f.t / 0.16) * 1.3 : f.t < 0.28 ? 1.3 - ((f.t - 0.16) / 0.12) * 0.3 : 1;
+      const s = (f.radius ?? 40) * 2 * pop * v.scale;
+      ctx.globalAlpha = Math.min(1, (1 - k) * 4);
+      drawIcon(ctx, f.icon ?? "", x, y - Math.min(1, k * 3) * 14 * v.scale + Math.sin(f.t * 5) * 2.5 * v.scale, s);
+      ctx.globalAlpha = 1;
+    } else if (f.kind === "shard") {
+      // 방울 껍질 조각: 휜 조각이 빙글빙글 돌며 날아가 떨어진다
+      const sx = x + (f.vx ?? 0) * f.t * v.scale;
+      const sy = y + ((f.vy ?? 0) * f.t + 420 * f.t * f.t) * v.scale;
+      const r = (f.radius ?? 20) * v.scale * (1 - k * 0.35);
+      const a = (f.ang ?? 0) + f.t * ((f.vx ?? 0) > 0 ? 7 : -7);
+      ctx.globalAlpha = Math.min(1, (1 - k) * 2.5);
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, a - 0.75, a + 0.75);
+      ctx.arc(sx + Math.cos(a) * r * 0.1, sy + Math.sin(a) * r * 0.1, r * 0.46, a + 0.95, a - 0.95, true);
+      ctx.closePath();
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = Math.max(2, 3.6 * v.scale);
+      ctx.stroke();
+      ctx.fillStyle = f.color;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.75)";
+      ctx.lineWidth = Math.max(1, 2 * v.scale);
+      ctx.beginPath();
+      ctx.arc(sx, sy, r * 0.86, a - 0.45, a + 0.1);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    } else if (f.kind === "slurp") {
+      // 후루룩: 삼킨 자리에서 볼까지 굽은 길을 따라 방울 알갱이 셋이 줄지어 작아지며 빨려 든다
+      const [x2, y2] = toScreen(v, f.x2 ?? f.x, f.y2 ?? f.y);
+      const cx = (x + x2) / 2 - (y2 - y) * 0.22;
+      const cy = (y + y2) / 2 + (x2 - x) * 0.22;
+      const at = (q: number): [number, number] => [(1 - q) ** 2 * x + 2 * (1 - q) * q * cx + q * q * x2, (1 - q) ** 2 * y + 2 * (1 - q) * q * cy + q * q * y2];
+      const head = Math.min(1, k * 1.25);
+      ctx.lineCap = "round";
+      ctx.globalAlpha = 0.4 * (1 - k);
+      ctx.strokeStyle = f.color;
+      ctx.lineWidth = (f.radius ?? 12) * 0.9 * v.scale;
+      ctx.beginPath();
+      for (let q = 0; q <= 10; q++) ctx.lineTo(...at(Math.max(0, head - 0.5) + ((head - Math.max(0, head - 0.5)) * q) / 10));
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      for (let q = lowFx ? 0 : 2; q >= 0; q--) {
+        const go = head - q * 0.17;
+        if (go <= 0 || go >= 1) continue;
+        const [sx, sy] = at(go);
+        const r = (f.radius ?? 12) * (1 - q * 0.26) * (1 - go * 0.55) * v.scale;
+        ctx.fillStyle = f.color;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = Math.max(1.5, 2.4 * v.scale);
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.beginPath();
+        ctx.arc(sx - r * 0.32, sy - r * 0.36, r * 0.24, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (f.kind === "wave") {
+      // 소리 물결: 남색 테를 두른 활꼴 셋이 앞으로 퍼지며 가늘어진다
+      const reach = (f.radius ?? 110) * v.scale;
+      const half = f.half ?? 0.6;
+      const a = f.ang ?? 0;
+      ctx.lineCap = "round";
+      for (let q = 0; q < 3; q++) {
+        const go = k * 1.35 - q * 0.17;
+        if (go <= 0 || go >= 1) continue;
+        const rr = reach * (0.26 + 0.74 * go);
+        for (const [col, w] of [[INK, 9], [q === 1 ? "#ffffff" : f.color, 5]] as const) {
+          ctx.globalAlpha = (1 - go) * (col === INK ? 0.7 : 1);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = w * (1 - go * 0.55) * v.scale;
+          ctx.beginPath();
+          ctx.arc(x, y, rr, a - half, a + half);
+          ctx.stroke();
+        }
+      }
       ctx.globalAlpha = 1;
     } else if (f.kind === "gust") {
       // 부채 바람: 옅은 부채꼴 위로 초승달 물결 셋이 잇따라 밀려 나간다 (끊긴 줄이 바람결로 보인다)
@@ -2447,10 +2573,13 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.lineWidth = lw;
       ctx.strokeText(f.text, 0, px1 * 0.35 + 2.4 * size * v.scale);
       ctx.strokeText(f.text, 0, px1 * 0.35);
-      const candy = ctx.createLinearGradient(0, -px1 * 0.45, 0, px1 * 0.45);
-      candy.addColorStop(0, mix(f.color, "#ffffff", 0.75));
-      candy.addColorStop(0.55, f.color);
-      candy.addColorStop(1, mix(f.color, "#ff8a3c", 0.22));
+      const candy = f.gala ? ctx.createLinearGradient(-hw * 0.9, 0, hw * 0.9, 0) : ctx.createLinearGradient(0, -px1 * 0.45, 0, px1 * 0.45);
+      if (f.gala) ["#ff8fcf", "#ffd84a", "#8dffb0", "#7ee8ff", "#c9a6ff"].forEach((c, i) => candy.addColorStop(i / 4, c));
+      else {
+        candy.addColorStop(0, mix(f.color, "#ffffff", 0.75));
+        candy.addColorStop(0.55, f.color);
+        candy.addColorStop(1, mix(f.color, "#ff8a3c", 0.22));
+      }
       ctx.fillStyle = candy;
       ctx.fillText(f.text, 0, px1 * 0.35);
       ctx.restore();

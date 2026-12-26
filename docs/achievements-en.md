@@ -28,7 +28,7 @@ API names match `docs/achievements.md`. Generated from `src/i18n/en.ts`; hidden 
 | MISSION_3 | Goal Getter | Complete 3 goals in one run |
 | POP_50000 | 50,000 Pops | Pop 50,000 bubbles in total |
 | ELITE_100 | Elite Buster | Defeat 100 elites in total |
-| ALL_EVOLVE | Evolution Album | Evolve all 19 weapons |
+| ALL_EVOLVE | Evolution Album | Evolve all 21 weapons |
 | META_FULL | Fully Grown | Max one character's upgrades |
 | ALL_WIN | Fourteen Friends | Win with all fourteen characters |
 | ALL_HARD_WIN | Fourteen Spicy Friends | Win Hard with all fourteen characters |
