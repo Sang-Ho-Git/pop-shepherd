@@ -272,6 +272,8 @@ export interface CharacterDef {
   /** 고유 특성 id (예: three_cushion) */
   trait?: string;
   stats: CharacterStats;
+  /** 캐릭터가 처음부터 가진 접촉 피해 감소 (0~1). 영구 강화의 감소와는 겹치지 않고 큰 쪽만 쓴다 */
+  contactCut?: number;
 }
 
 export interface Player {
