@@ -6,7 +6,7 @@
 cd desktop
 npm install          # Electron (스팀까지 쓰려면 steamworks.js도 함께 깔린다)
 npm start            # 웹 빌드 → 복사 → 실행
-npm run smoke        # 점검: 앱을 띄워 제목 화면·세이브·일시정지·종료를 확인한다 (화면이 없으면 xvfb-run -a node smoke.cjs)
+npm run smoke        # 점검: 앱을 띄워 제목 화면·세이브·주요 화면·일시정지·종료를 확인한다 (화면이 없으면 xvfb-run -a node smoke.cjs)
 npm run dist:linux   # 리눅스 AppImage (desktop/dist/)
 npm run dist:win     # 윈도우 설치 프로그램 + zip (윈도우에서, 또는 아래 GitHub 작업으로)
 ```
