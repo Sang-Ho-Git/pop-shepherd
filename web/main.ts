@@ -938,7 +938,7 @@ function renderDaily(week = false): void {
     ], "daily-top"),
     el("p", "small", week
       ? "한 주 동안 같은 판이다. 영구 강화는 표준 상태이고, 도장은 주마다 새로 받는다."
-      : "영구 강화는 모두 같은 표준 상태다. 내 기록과 해금에는 들어가지 않고, 하루 첫 완료에 코인 덤이 있다."),
+      : "영구 강화는 모두 같은 표준 상태다. 내 기록에는 들어가지 않고, 하루 첫 완료에 코인 덤이 있다."),
     ...(week ? [row(STAMPS.map((s, i) => {
       const got = stampsOf(today) > i;
       const card = el("div", got ? "stamp got" : "stamp");

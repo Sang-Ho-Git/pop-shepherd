@@ -1082,7 +1082,7 @@ export const EN: Record<string, string> = {
   "오늘은 {0}": "Today: {0}",
   "시작 덤 · {0}: {1}": "Starting perk · {0}: {1}",
   "장난 · {0}: {1}": "Prank · {0}: {1}",
-  "영구 강화는 모두 같은 표준 상태다. 내 기록과 해금에는 들어가지 않고, 하루 첫 완료에 코인 덤이 있다.": "Everyone plays with the same standard upgrades. It does not count toward your records or unlocks; your first finish each day earns bonus coins.",
+  "영구 강화는 모두 같은 표준 상태다. 내 기록에는 들어가지 않고, 하루 첫 완료에 코인 덤이 있다.": "Everyone plays with the same standard upgrades. It does not count toward your records; your first finish each day earns bonus coins.",
   "오늘 최고 · {0}": "Today's best · {0}",
   "오늘은 아직 기록이 없다": "No record today yet",
   "지난 기록": "Past days",

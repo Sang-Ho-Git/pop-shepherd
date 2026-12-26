@@ -58,8 +58,7 @@ export function recordWeekly(save: SaveData, r: DailyRecord): { save: SaveData; 
   for (let i = stampsOf(prev); i < stampsOf(best ? r : prev); i++) gained.push(i);
   const stamps = w.stamps.map((n, i) => n + (gained.includes(i) ? 1 : 0)) as WeeklySave["stamps"];
   const bonus = gained.reduce((sum, i) => sum + STAMPS[i]!.coins, 0);
-  const kinds = r.won ? [...new Set([...save.feats.prankKinds, ...weeklyChallenge(r.date).pranks])].sort() : save.feats.prankKinds;
-  const next: SaveData = { ...save, coins: save.coins + bonus, feats: { ...save.feats, prankKinds: kinds }, weekly: { history, stamps } };
+  const next: SaveData = { ...save, coins: save.coins + bonus, weekly: { history, stamps } };
   return { save: { ...next, unlocked: refreshUnlocks(next) }, bonus, best, gained };
 }
 
