@@ -2,11 +2,18 @@
 const { app, BrowserWindow, ipcMain } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
-const { readSave, writeSave } = require("./savefile.cjs");
+const { readSave, writeSave, migrateSave } = require("./savefile.cjs");
 
 const SMOKE = process.argv.includes("--smoke"); // 점검: 화면·세이브·일시정지를 확인하고 종료 버튼으로 끝낸다 (smoke.cjs가 부른다)
 // 점검은 진짜 세이브를 건드리지 않게 따로 준 폴더를 쓴다
+if (SMOKE && process.env.SMOKE_APP_DATA) app.setPath("appData", process.env.SMOKE_APP_DATA);
 if (SMOKE && process.env.SMOKE_USER_DATA) app.setPath("userData", process.env.SMOKE_USER_DATA);
+else {
+  // 저장 폴더는 영문으로 (스팀 클라우드 경로에 한글을 쓰지 않게). 제품 이름·창 제목은 한글 그대로다
+  const dir = path.join(app.getPath("appData"), "PopClub");
+  migrateSave(fs, path, path.join(app.getPath("appData"), app.getName()), dir);
+  app.setPath("userData", dir);
+}
 const saveFile = () => path.join(app.getPath("userData"), "save.json");
 
 // 스팀: steam_appid.txt(앱 ID 한 줄)가 있고 steamworks.js가 깔려 있고 스팀이 켜져 있을 때만 붙는다. 없으면 그냥 논다.
