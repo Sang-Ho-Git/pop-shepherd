@@ -35,6 +35,8 @@ import type { ShopItem, ShopState } from "../src/progression/shop.ts";
 import { carryOf, startStage } from "../src/sim/campaign.ts";
 import type { Carry } from "../src/sim/campaign.ts";
 import { makeWeapon, weaponLevel, MAX_LEVEL, BRANCH_LEVEL } from "../src/weapons/weapons.ts";
+import { currentLang, koText, setLang } from "./i18n.ts";
+import { defaultLang, LANG_LABEL, LANGS, translate } from "../src/i18n/translate.ts";
 import type { CharacterDef, StageDef } from "../src/core/types.ts";
 import { icon, portrait } from "./art.ts";
 import { computeView, drawBubble, drawMenuBackdrop, drawWorld, PALETTE, setColorAssist, setLowEffects } from "./render.ts";
@@ -109,6 +111,8 @@ const store = ((): ReturnType<typeof browserStore> => {
   } };
 })();
 let save: SaveData = loadSave(store, keepBroken);
+// 언어: 고른 적이 없으면 기기 언어로 (한국어 기기만 한국어)
+setLang(save.lang ?? defaultLang(navigator.language));
 
 /** 색 공 던지기 규칙만 남겼다 (12/4: 옛 규칙 "무기로만 날리기"와 켜고 끄는 버튼을 뺐다). 엔진의 ballMode 옵션은 테스트·시뮬용으로 남아 있다 */
 const ballMode = true;
@@ -183,7 +187,7 @@ function show(nodes: HTMLElement[], cls = "panel"): void {
   const keep = shownScreen === screen && !overlay.hidden;
   const y = keep ? window.scrollY : 0;
   // 다시 그리기 전 포커스가 있던 버튼 (같은 글자의 버튼에 포커스를 돌려준다: 키보드로 연달아 살 때)
-  const focused = keep && document.activeElement instanceof HTMLButtonElement ? document.activeElement.textContent : null;
+  const focused = keep && document.activeElement instanceof HTMLButtonElement ? koText(document.activeElement) : null;
   // 글자가 바뀌는 버튼(영구 강화를 사면 단계와 값이 바뀐다)은 자리로 찾는다
   const before = [...overlay.querySelectorAll("button")] as Element[];
   const focusedAt = focused !== null ? before.indexOf(document.activeElement as Element) : -1;
@@ -195,7 +199,7 @@ function show(nodes: HTMLElement[], cls = "panel"): void {
   document.body.classList.add("menu");
   shownScreen = screen;
   const buttons = [...p.querySelectorAll("button")] as HTMLButtonElement[];
-  const sameText = focused !== null ? buttons.find((b) => b.textContent === focused && !b.disabled) : undefined;
+  const sameText = focused !== null ? buttons.find((b) => koText(b) === focused && !b.disabled) : undefined;
   // 같은 자리 버튼이 꺼졌으면(다 샀으면) 그 뒤의 첫 켜진 버튼으로
   const samePlace = focusedAt >= 0 ? (buttons.slice(focusedAt).find((b) => !b.disabled) ?? undefined) : undefined;
   // 단추 수가 그대로면 자리가 먼저다: 설정의 −/+처럼 글자가 같은 단추가 여럿이라 글자로 찾으면 윗줄로 튀었다
@@ -934,7 +938,7 @@ function renderTitle(): void {
   show(
     [
       el("p", "eyebrow", "색깔 방울 서바이벌"),
-      logoEl(GAME_TITLE),
+      logoEl(currentLang() === "en" ? translate(GAME_TITLE) : GAME_TITLE),
       el("p", "lede", "같은 색 방울 셋이 모이면 팡! 날리고, 모으고, 연쇄로 방울 나라의 밤을 버텨라."),
       row([
         button("시작", () => renderSelect()),
@@ -1495,6 +1499,13 @@ function renderKeys(back: () => void): void {
 
 /** 설정 화면을 다시 그리는 함수 (창 전체 화면이 F11로 바뀌면 글자를 맞춘다) */
 let settingsAgain: (() => void) | null = null;
+/** 언어 줄의 이름은 어느 언어에서나 알아보게 둘 다 적고 옮기지 않는다 */
+function languageLabel(): HTMLElement {
+  const s = el("span", "set-label", "언어 · Language");
+  s.dataset.noTranslate = "";
+  return s;
+}
+
 function renderSettings(back: () => void): void {
   const again = (): void => renderSettings(back);
   settingsAgain = again;
@@ -1519,6 +1530,16 @@ function renderSettings(back: () => void): void {
   show([
     el("p", "eyebrow", "SETTINGS"),
     el("h2", "", "설정"),
+    row([
+      languageLabel(),
+      button(LANG_LABEL[currentLang()], () => {
+        const next = LANGS[(LANGS.indexOf(currentLang()) + 1) % LANGS.length]!;
+        save = { ...save, lang: next };
+        writeSave(store, save);
+        setLang(next);
+        again();
+      }, "btn ghost toggle"),
+    ], "row set-row"),
     volRow("효과음", "sfx"),
     volRow("음악", "music"),
     row([
@@ -1658,7 +1679,7 @@ addEventListener("keydown", (e) => {
   if (e.repeat && (e.code === "Space" || e.code === "Enter") && !overlay.hidden) e.preventDefault();
   if (e.code === "Escape" && screen === "play") {
     // 일시정지 위의 설정·키 설정에서는 Esc가 한 단계 뒤로 간다 (바로 판이 이어지지 않게)
-    const back = paused ? [...overlay.querySelectorAll<HTMLButtonElement>("button")].find((x) => x.textContent === "뒤로") : undefined;
+    const back = paused ? [...overlay.querySelectorAll<HTMLButtonElement>("button")].find((x) => koText(x) === "뒤로") : undefined;
     if (back) back.click();
     else if (paused) resume();
     else if (!choiceShown) renderPause();
@@ -1670,7 +1691,7 @@ addEventListener("keydown", (e) => {
   }
   // 메뉴에서 Esc: 뒤로 가기 버튼이 있으면 누른다
   if (e.code === "Escape" && screen !== "play" && !overlay.hidden) {
-    const back = [...overlay.querySelectorAll<HTMLButtonElement>("button")].find((x) => x.textContent === "뒤로" || x.textContent === "돌아가기" || x.textContent === "처음으로" || x.textContent === "취소");
+    const back = [...overlay.querySelectorAll<HTMLButtonElement>("button")].find((x) => koText(x) === "뒤로" || koText(x) === "돌아가기" || koText(x) === "처음으로" || koText(x) === "취소");
     back?.click();
   }
   // 전체 화면: F11은 브라우저가 하고, Alt+Enter도 받는다
@@ -1825,7 +1846,7 @@ function padMenu(now: number): void {
     if (Math.abs(pad.ry) > 0.3) window.scrollBy(0, pad.ry * 16);
     if (screen === "dex" && (pressed(4) || pressed(5))) stepDexTab(dexUi, save, pressed(4) ? -1 : 1);
     if (pressed(0)) (document.activeElement instanceof HTMLButtonElement ? document.activeElement : btns[0])?.click();
-    if (pressed(1)) btns.find((x) => x.textContent === "뒤로" || x.textContent === "돌아가기" || x.textContent === "처음으로" || x.textContent === "계속" || x.textContent === "취소")?.click();
+    if (pressed(1)) btns.find((x) => koText(x) === "뒤로" || koText(x) === "돌아가기" || koText(x) === "처음으로" || koText(x) === "계속" || koText(x) === "취소")?.click();
   }
 }
 
@@ -3039,7 +3060,7 @@ function autoTick(dt: number): void {
   if ((screen === "play" || screen === "shop") && g && choiceShown && g.choices[0]) {
     // 카드 고르기 또는 갈래 고르기: 봇이 고른 번호의 실제 버튼을 누른다
     // 갈래 화면은 제목(h2)으로 가린다 (카드 설명 "갈래를 고른다: A 또는 B"와 헷갈려 멈춘 적이 있다)
-    const branchScreen = overlay.querySelector("h2")?.textContent === "갈래를 고른다";
+    const branchScreen = koText(overlay.querySelector("h2")) === "갈래를 고른다";
     let idx: number;
     if (branchScreen) {
       const c = g.choices[0].cards.find((x) => x.kind === "weaponUp" && needsBranch(g!, x));
@@ -3048,21 +3069,21 @@ function autoTick(dt: number): void {
     } else idx = botChooseCard(g.choices[0].cards, g);
     const btn = overlay.querySelector(`button[data-key="${idx + 1}"]`) as HTMLButtonElement | null;
     if (btn) {
-      dbg.log.push(`${dbg.stage}스테이지 ${g.time.toFixed(0)}초 Lv${g.player.level}: ${btn.querySelector("strong")?.textContent ?? "?"}`);
+      dbg.log.push(`${dbg.stage}스테이지 ${g.time.toFixed(0)}초 Lv${g.player.level}: ${koText(btn.querySelector("strong")) || "?"}`);
       btn.click();
     } else dbg.log.push(`오류: 카드 버튼 ${idx + 1}이 없음`);
     return;
   }
   if (screen === "shop") {
     // 상점 앞 상자 화면: 상자를 다 열고 정비 상점(마지막이면 결과)으로 넘어간다
-    const chestBtn = overlayButton((b) => /^(상자 열기|정비 상점으로|결과로)/.test(b.textContent ?? ""));
+    const chestBtn = overlayButton((b) => /^(상자 열기|정비 상점으로|결과로)/.test(koText(b)));
     if (chestBtn) {
       chestBtn.click();
       return;
     }
     // 상점에서 Lv3 → Lv4를 사며 뜬 갈래 창: 봇이 고른 갈래를 누른다 (품목 번호로 누르다 버튼이 없어 멈춘 적이 있다)
-    if (g && overlay.querySelector("h2")?.textContent === "갈래를 고른다") {
-      const name = overlay.querySelector(".eyebrow")?.textContent ?? "";
+    if (g && koText(overlay.querySelector("h2")) === "갈래를 고른다") {
+      const name = koText(overlay.querySelector(".eyebrow"));
       const w = g.weapons.find((x) => name.startsWith(weaponName(x.def.id)));
       const pick = w && botChooseBranch(w, g) === "B" ? 2 : 1;
       (overlay.querySelector(`button[data-key="${pick}"]`) as HTMLButtonElement | null)?.click();
@@ -3082,18 +3103,18 @@ function autoTick(dt: number): void {
       const cards = [...overlay.querySelectorAll("button.card")] as HTMLButtonElement[];
       const card = best >= 0 ? cards[best] : undefined;
       if (card && !card.disabled) {
-        dbg.log.push(`상점: ${card.querySelector("strong")?.textContent ?? "?"}`);
+        dbg.log.push(`상점: ${koText(card.querySelector("strong")) || "?"}`);
         card.click();
         return;
       }
     }
-    overlayButton((b) => /^스테이지 \d+로$/.test(b.textContent ?? ""))?.click();
+    overlayButton((b) => /^스테이지 \d+로$/.test(koText(b)))?.click();
     return;
   }
   if (screen === "result") {
     if (!dbg.result) {
-      const lede = overlay.querySelector(".lede")?.textContent ?? "";
-      const won = overlay.textContent?.includes("ALL CLEAR") ?? false;
+      const lede = koText(overlay.querySelector(".lede"));
+      const won = koText(overlay).includes("ALL CLEAR");
       const reached = Number(/클리어 (\d+)/.exec(lede)?.[1] ?? 0);
       dbg.result = { won, reached, level: Number(/Lv(\d+)/.exec(lede)?.[1] ?? 0) };
       dbg.log.push(`결과: ${won ? "완주" : "실패"} · ${lede}`);

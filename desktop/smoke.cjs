@@ -11,7 +11,7 @@ const file = (name) => path.join(dir, name);
 let failed = 0;
 
 function launch(label) {
-  const r = spawnSync(electron, [__dirname, "--smoke", "--no-sandbox"], { env: { ...process.env, SMOKE_USER_DATA: dir }, encoding: "utf8", timeout: 60000 });
+  const r = spawnSync(electron, [__dirname, "--smoke", "--no-sandbox", "--lang=ko"], { env: { ...process.env, SMOKE_USER_DATA: dir }, encoding: "utf8", timeout: 60000 });
   const line = (r.stdout ?? "").split("\n").find((l) => l.startsWith("SMOKE {"));
   check(`${label}: 종료 버튼으로 정상 종료`, r.status === 0, `status ${r.status}\n${r.stdout}\n${r.stderr}`);
   return line ? JSON.parse(line.slice(6)) : {};

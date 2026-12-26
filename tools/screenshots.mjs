@@ -37,7 +37,7 @@ const SCENES = [
 const browser = await chromium.launch();
 await Promise.all(
   SCENES.map(async ([name, hash, start, count, gap, cond]) => {
-    const p = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    const p = await browser.newPage({ locale: "ko-KR", viewport: { width: 1920, height: 1080 } });
     await p.addInitScript((s) => localStorage.setItem("pop-shepherd-save-v1", s), save);
     await p.goto(`file://${page}#${hash}`);
     await p.waitForTimeout(start * 1000);
@@ -60,7 +60,7 @@ await Promise.all(
   }),
 );
 // 메뉴 화면 둘: 캐릭터 선택, 영구 강화
-const m = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+const m = await browser.newPage({ locale: "ko-KR", viewport: { width: 1920, height: 1080 } });
 await m.addInitScript((s) => localStorage.setItem("pop-shepherd-save-v1", s), save);
 await m.goto(`file://${page}`);
 await m.waitForTimeout(1200);
