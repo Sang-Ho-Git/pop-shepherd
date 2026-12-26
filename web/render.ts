@@ -721,6 +721,22 @@ function drawHazards(ctx: CanvasRenderingContext2D, g: Game, v: View, time: numb
   }
 }
 
+const NIGHT_TINT = ["rgba(150,70,230,0.24)", "rgba(255,96,150,0.22)", "rgba(16,30,110,0.42)"];
+
+/** 끝없는 밤의 깊은 밤: 바닥에 색을 덧입히고, 별바다에는 별을 뿌린다 (방울과 예고 표시보다 아래) */
+function drawNight(ctx: CanvasRenderingContext2D, g: Game, x: number, y: number, w: number, h: number, scale: number): void {
+  const night = g.stage?.night ?? 0;
+  if (!night) return;
+  ctx.fillStyle = NIGHT_TINT[night - 1]!;
+  ctx.fillRect(x, y, w, h);
+  if (night < 3) return;
+  ctx.fillStyle = "rgba(255,248,215,0.55)";
+  for (let i = 0; i < 46; i++) {
+    const r = (i % 3 === 0 ? 3.5 : 2) * scale;
+    ctx.fillRect(x + ((i * 0.6180339) % 1) * (w - r), y + ((i * 0.7548776) % 1) * (h - r), r, r);
+  }
+}
+
 /** 스테이지 묶음마다 바닥 그림을 바꾼다 (1~5 남색 밤, 6~10 보라 놀이방, 11~15 청록 물가, 16~ 끝없는 밤) */
 function floorTheme(g: Game): number {
   const n = Number(/\d+/.exec(g.stage?.id ?? "")?.[0] ?? 1);
@@ -1128,6 +1144,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     ctx.fillStyle = GRASS_A;
     ctx.fillRect(ax, ay, bx - ax, by - ay);
   }
+  drawNight(ctx, g, ax, ay, bx - ax, by - ay, v.scale);
   // 울타리
   // 사탕 벽돌 테두리: 남색 외곽 + 분홍 벽돌 + 벽돌 이음매 + 바깥쪽 밝은 줄
   ctx.lineJoin = "round";

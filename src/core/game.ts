@@ -490,7 +490,7 @@ export function goalMet(g: Game): boolean {
     case "survive":
       return g.time >= st.duration;
     case "boss":
-      return g.stats.bossKilled > 0;
+      return g.stats.bossKilled >= (st.twin ? 2 : 1);
     case "elites":
       return g.stats.elitesKilled >= (st.elites?.length ?? 0);
   }
