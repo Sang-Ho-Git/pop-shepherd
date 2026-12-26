@@ -989,4 +989,9 @@ export const EN: Record<string, string> = {
   "줍는 거리 +20%": "Pickup range +20%",
   "이동 속도 +6%": "Move speed +6%",
   "쿨다운 −5%": "Cooldown −5%",
+  "짝 완성! {0}: {1}": "Duo ready! {0}: {1}",
+  "짝 효과 · 두 무기를 함께 들면 작은 덤이 붙는다": "Duo bonuses · carry both weapons for a small perk",
+  "오늘의 장난은 캐릭터를 고를 때 켠다": "Turn on Pranks when you pick a character",
+  "하드 모드": "Hard Mode",
+  "개발자 도구: {0}": "Developer tools: {0}",
 };
