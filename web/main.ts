@@ -789,7 +789,7 @@ function checkAchievements(): void {
   writeSave(store, save);
   if (desktop) {
     for (const id of r.fresh) desktop.achieve(id);
-    sfx.unlock();
+    sfx.achieve();
     toasts.push(`업적 달성: ${r.fresh.map(achievementName).join(", ")}`);
   }
 }
@@ -857,8 +857,7 @@ function renderFork(): void {
       const got = takeFork(gg, id);
       run!.forked = [...(run!.forked ?? []), run!.stageIndex];
       run!.fork = id === "pass" ? undefined : { id, until: run!.stageIndex + 1 + stages };
-      if (id === "pass") sfx.toggle(1);
-      else sfx.chest();
+      sfx.forkPick(i);
       if (got.weapon) checkAchievements();
       if (auto) dbg.log.push(`갈림길 s${run!.stageIndex + 1} ${FORK_NAME[id]}`);
       endStage();
@@ -883,6 +882,7 @@ function renderFork(): void {
   // 대가를 치르는 길이 올려 줄 무기를 그림으로도 알려 준다
   const boost = weapon ? icon(weapon.def.id) : null;
   if (boost) document.querySelector('button[data-fork="pact"] strong')?.prepend(boost);
+  sfx.forkOpen();
   // 실수로 고르지 않게 처음 초점은 '곧장 가기'
   document.querySelector<HTMLElement>('button[data-fork="pass"]')?.focus({ preventScroll: true });
 }
@@ -1108,6 +1108,8 @@ function finishDaily(won: boolean): null {
   if (!botOnly()) {
     if (rec.won) sfx.win();
     else sfx.dailyDone();
+    if (res.gained.length > 0) sfx.stamp(Math.max(...res.gained));
+    if (newlyUnlocked(before, save).length > 0) sfx.card();
   }
   run = null;
   return null;
@@ -1283,6 +1285,7 @@ function finishRun(won: boolean): RunNews | null {
     // 솜씨 별을 새로 채웠으면 반짝, 아니면 도감 새 항목에 조용한 두 방울 (둘 다 조금 늦게 난다)
     if (!run.dev && (starCount(save, played) > starCount(beforeRun, played) || (endless && newMilestone(beforeRun.characters[played]?.endlessBest ?? 0, reached) !== null))) sfx.star();
     else if (found.length > 0) sfx.found();
+    if (fresh.length > 0) sfx.card();
   }
   // 완주하면 패널 위로 색 방울이 솟는다 (결과 창이 멈춘 그림 같았다)
   if (won && !botOnly()) {
@@ -2869,6 +2872,22 @@ function readInput(): Input {
 
 /* ───────────────────────── 효과 ───────────────────────── */
 
+/** 저금통·갑옷의 직전 충전량 (오르면 소리) */
+const lastCharge = new WeakMap<object, number>();
+function chargeSounds(game: Game): void {
+  for (const w of game.weapons) {
+    const { bankpop, armor, need } = w.level.params;
+    if (!bankpop && !armor) continue;
+    const now = w.charge ?? 0;
+    const was = lastCharge.get(w) ?? now;
+    lastCharge.set(w, now);
+    if (now <= was) continue;
+    if (armor) sfx.armorUp();
+    else if (need !== undefined && now >= need) sfx.bankFull();
+    else sfx.coin(now / (need ?? 1));
+  }
+}
+
 /** 자동 플레이 점검용 기록: 보스·엘리트 등장과 처치, 스테이지 끝 (tools/realtime.mjs가 읽는다) */
 function autoLog(game: Game): void {
   const st = run ? run.stageIndex + 1 : 0;
@@ -3210,7 +3229,7 @@ function handleEvents(game: Game): void {
         // 끝없는 밤의 20·30·40·50: 작은 축하
         if (run?.endless && (MILESTONES as readonly number[]).includes(run.stageIndex + 1)) {
           banner = { text: `끝없는 밤 ${run.stageIndex + 1}스테이지!`, sub: "밤이 더 깊어진다", t: CLEAR_HOLD + 0.6 };
-          sfx.star();
+          sfx.milestone(run.stageIndex + 1);
         }
         // 남은 방울은 작은 빈 방울이 되어 둥실 떠오르며 흩어진다 (터지는 팝과 구별, 많으면 일부만)
         const left = prevEnemies.filter((x) => !x.dead);
@@ -3749,6 +3768,7 @@ function frame(now: number): void {
         step(g, readInput());
         if (run && !g.player.dead && g.player.hp < g.player.maxHp * LOW_HP) run.lowTime = (run.lowTime ?? 0) + DT;
         handleEvents(g);
+        chargeSounds(g);
         acc -= DT;
         n++;
         if (g.choices.length > 0) {
