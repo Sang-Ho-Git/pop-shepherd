@@ -1496,11 +1496,7 @@ const ASSETS = [
   ["cotton", cottonSvg(), 96, 96, 0.84],
   ["glove", gloveSvg(), 96, 96, 0.84],
   ["drop", dropSvg(), 108, 72, 0.84],
-<<<<<<< HEAD
-  ["icons", iconsSvg(), 640, 1040, 0.76],
-=======
   ["icons", iconsSvg(), 640, 1120, 0.76],
->>>>>>> 31b6b1067a73b3c374ade63b6e38f40a81b0f64b
   // 게임에 넣지 않는 상점용 그림
   ["keyart", keyartSvg(), 1920, 1080, 0.92, "assets/store"],
 ];
