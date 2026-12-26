@@ -602,6 +602,8 @@ export type GameEvent =
   | { type: "echo"; x: number; y: number }
   /** 저금통이 다 차서 (x, y) 둘레 radius의 무리를 터뜨렸다 */
   | { type: "bank"; x: number; y: number; radius: number }
+  /** 방울 갑옷 한 겹이 대신 맞고 깨졌다 (left = 남은 겹) */
+  | { type: "armor-break"; x: number; y: number; radius: number; left: number }
   /** 별가루가 떨어진 자리 */
   | { type: "star-land"; x: number; y: number }
   | { type: "zap"; color: MatchColor; pts: { x: number; y: number }[] }

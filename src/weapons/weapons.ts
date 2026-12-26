@@ -832,7 +832,7 @@ export function fireWeapons(g: Game): void {
     let hits: number;
     switch (w.def.behavior) {
       case "pulse":
-        hits = w.level.params.bankpop ? fireBankPop(g, w, buf) : w.level.params.frost ? fireFrost(g, w, buf) : w.level.params.fuse ? fireKegs(g, w, buf) : firePulse(g, w, buf);
+        hits = w.level.params.armor ? fireArmor(g, w) : w.level.params.bankpop ? fireBankPop(g, w, buf) : w.level.params.frost ? fireFrost(g, w, buf) : w.level.params.fuse ? fireKegs(g, w, buf) : firePulse(g, w, buf);
         break;
       case "directional":
         hits = w.level.params.fan ? fireFan(g, w, buf) : fireDirectional(g, w, buf);
@@ -1958,4 +1958,12 @@ function fireBankPop(g: Game, w: WeaponInstance, buf: number[]): number {
   g.events.push({ type: "bank", x: p.x, y: p.y, radius });
   firedIds = [];
   return hits;
+}
+
+/** 방울 갑옷: 쿨다운마다 한 겹이 저절로 다시 생긴다 (연쇄로도 는다: combat/charge.ts). 대신 맞는 것은 combat/hurt.ts */
+function fireArmor(g: Game, w: WeaponInstance): number {
+  if ((w.charge ?? 0) >= param(w.level, "cap")) return -1;
+  w.charge = (w.charge ?? 0) + 1;
+  firedIds = [];
+  return 0;
 }

@@ -54,7 +54,7 @@ if (process.argv[2] === "--sum") {
 const v = process.argv[2] ?? "base";
 const n = Number(process.argv[3] ?? "12");
 const start = Number(process.argv[4] ?? "11");
-const chars = (process.argv[5] ?? "shepherd,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo,twinkle,prank,gulp,echo,stack").split(",");
+const chars = (process.argv[5] ?? "shepherd,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo,twinkle,prank,gulp,echo,stack,thump").split(",");
 VARIANTS[v]!();
 for (const ch of chars) {
   for (let s = start; s < start + n; s++) {

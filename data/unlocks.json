@@ -109,6 +109,11 @@
       "text": "무기 진화 모두 합쳐 90번",
       "at": 31
     },
+    "thump": {
+      "any": [{ "kind": "total", "stat": "reached", "n": 450 }],
+      "text": "스테이지 모두 합쳐 450개 넘기기",
+      "at": 42
+    },
     "gulp": {
       "any": [{ "kind": "total", "stat": "cherries", "n": 600 }],
       "text": "체리 600개 줍기",

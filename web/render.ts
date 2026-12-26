@@ -1519,6 +1519,25 @@ function drawWires(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number
   }
 }
 
+/** 방울 갑옷: 남은 겹만큼 작은 방울이 둘레를 돈다 */
+function drawArmor(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
+  const w = g.weapons.find((x) => x.level.params.armor);
+  const n = w?.charge ?? 0;
+  if (!n || g.player.dead) return;
+  const [px, py] = toScreen(v, g.player.x, g.player.y);
+  const R = (g.player.radius + 14) * v.scale;
+  ctx.lineWidth = 2 * v.scale;
+  for (let k = 0; k < n; k++) {
+    const a = time * 1.6 + (k / n) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.arc(px + Math.cos(a) * R, py + Math.sin(a) * R, 6 * v.scale, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(190,235,255,0.9)";
+    ctx.fill();
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+  }
+}
+
 /** 저금통: 발밑의 반원 눈금이 차오른다 (다 차면 노랗게 빛난다) */
 function drawBankGauge(ctx: CanvasRenderingContext2D, g: Game, v: View): void {
   const w = g.weapons.find((x) => x.level.params.bankpop);
@@ -2256,6 +2275,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   }
   drawYoyos(ctx, g, v, time);
   drawBankGauge(ctx, g, v);
+  drawArmor(ctx, g, v, time);
   drawChainHints(ctx, g, v, time);
 
   // 회오리 칼날: 지나간 자리에 바람 꼬리. 색 공 규칙에서 이번 바퀴 cap을 다 쓰면 무뎌져 흐려진다
