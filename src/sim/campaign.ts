@@ -10,6 +10,7 @@ import { CAMPAIGN, character, ENEMIES, stage, weapon } from "../data/index.ts";
 import { recomputeStats } from "../progression/passives.ts";
 import { makeWeapon } from "../weapons/weapons.ts";
 import { hardStage } from "../progression/hard.ts";
+import { endlessCoins, endlessStage } from "../progression/endless.ts";
 import { botInput } from "./bot.ts";
 
 /** 스테이지 사이에 이어지는 성장 상태 */
@@ -115,6 +116,9 @@ export interface CampaignOptions {
   shop?: boolean;
   /** 색 공 규칙 (실험) */
   ballMode?: boolean;
+  /** 끝없는 밤 (stages는 무시하고 죽을 때까지, maxStage까지) */
+  endless?: boolean;
+  maxStage?: number;
   /** 스테이지 사이마다 다음 스테이지로 넘길 상태를 알려 준다 (시험 진입로용 빌드 만들기) */
   onCarry?: (nextIndex: number, carry: Carry) => void;
 }
@@ -125,7 +129,7 @@ export function startWeapon(characterId: string): string {
   return weapon(id).implemented ? id : "kick";
 }
 
-/** 성장 상태를 이어 받아 스테이지 하나를 만든다 */
+/** 성장 상태를 이어 받아 스테이지 하나를 만든다. 끝없는 밤이면 extra.endless에 판 시드를 넣는다 */
 export function startStage(
   seed: number,
   characterId: string,
@@ -137,10 +141,13 @@ export function startStage(
   /** 색 공 규칙 (실험) */
   ballMode = false,
   /** 잠긴 무기(해금 전), 하드 모드 */
-  extra: { lockedWeapons?: string[]; hard?: boolean; /** false면 방울 나라 소식을 끈다 */ news?: boolean; /** 도전 카드 배율 */ dare?: { hpMul?: number; contactMul?: number } } = {},
+  extra: { lockedWeapons?: string[]; hard?: boolean; /** false면 방울 나라 소식을 끈다 */ news?: boolean; /** 도전 카드 배율 */ dare?: { hpMul?: number; contactMul?: number }; endless?: { seed: number } } = {},
 ): Game {
   const startLv = meta?.specials.startWeaponLevel ?? 1;
-  const base = extra.hard ? hardStage(stage(stageId), CAMPAIGN.indexOf(stageId)) : stage(stageId);
+  const n = Number(/\d+$/.exec(stageId)?.[0] ?? 0);
+  const index = extra.endless ? n - 1 : CAMPAIGN.indexOf(stageId);
+  const def = extra.endless ? endlessStage(n, extra.endless.seed) : stage(stageId);
+  const base = extra.hard && !extra.endless ? hardStage(def, index) : def;
   const st0 = extra.dare ? { ...base, enemyHpMul: base.enemyHpMul * (extra.dare.hpMul ?? 1), contactMul: (base.contactMul ?? 1) * (extra.dare.contactMul ?? 1) } : base;
   const g = createGame({
     seed,
@@ -169,8 +176,7 @@ export function startStage(
     g.player.gold = meta?.specials.startGold ?? 0;
   }
   // 방울 나라 소식: 시드로 정한다 (같은 시드면 같은 소식). 첫 스테이지와 보스 스테이지에는 없다.
-  const st = stage(stageId);
-  if (extra.news !== false && CAMPAIGN.indexOf(stageId) >= 1 && st.clear !== "boss") {
+  if (extra.news !== false && index >= 1 && def.clear !== "boss") {
     const r = new Rng(seed * 31 + 17);
     const ids = Object.keys(RULES.news.list);
     if (r.next() < RULES.news.chance) {
@@ -208,8 +214,9 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
   const out: StageResult[] = [];
   let carry: Carry | null = null;
   const meta = opts.meta ? applyMeta(character(characterId), opts.meta) : null;
-  for (const [i, id] of stages.entries()) {
-    const g = startStage(seed * 100 + i, characterId, id, carry, meta, false, opts.ballMode ?? false, { lockedWeapons: opts.lockedWeapons, hard: opts.hard });
+  const list = opts.endless ? Array.from({ length: opts.maxStage ?? 60 }, (_, i) => `stage${String(i + 1).padStart(2, "0")}`) : stages;
+  for (const [i, id] of list.entries()) {
+    const g = startStage(seed * 100 + i, characterId, id, carry, meta, false, opts.ballMode ?? false, { lockedWeapons: opts.lockedWeapons, hard: opts.hard, endless: opts.endless ? { seed } : undefined });
     const goldStart = g.player.gold;
     const revivesStart = g.player.revives;
     const hpStart = g.player.hp / g.player.maxHp;
@@ -272,7 +279,7 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
     if (g.phase !== "cleared") break;
     // 스테이지 사이: 최대 체력의 일부를 회복한 뒤 정비 상점
     g.player.hp = Math.min(g.player.maxHp, g.player.hp + g.player.maxHp * RULES.stage.betweenHeal);
-    if (opts.shop !== false && i < stages.length - 1) {
+    if (opts.shop !== false && i < list.length - 1) {
       const res = botShop(g, meta ? { extraSlots: meta.specials.shopSlots, freeRerolls: meta.specials.freeRerolls } : {});
       const last = out[out.length - 1] as StageResult;
       last.bought = res.bought;
@@ -285,12 +292,13 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
   const poppedEnemies = out.reduce((a, r) => a + r.popped, 0);
   // 런이 끝날 때(완주·실패 모두) 남은 골드: 마지막으로 돌린 스테이지가 끝난 순간의 골드
   const goldLeft = out[out.length - 1]?.gold ?? 0;
-  const c = runCoins(reached, poppedEnemies, goldLeft, stages.length);
+  const normal = runCoins(reached, poppedEnemies, goldLeft, list.length);
+  const c = opts.endless ? { total: endlessCoins(reached, poppedEnemies, goldLeft).total, fromGold: 0 } : normal;
   return {
     seed,
     character: characterId,
     reached,
-    won: reached === stages.length,
+    won: !opts.endless && reached === stages.length,
     stages: out,
     coins: c.total,
     goldLeft,

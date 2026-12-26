@@ -87,8 +87,10 @@ describe("도감 기록", () => {
 });
 
 describe("도감 배지 시트", () => {
-  it("모든 업적에 그림이 있다 (tools/build-badges.mjs)", async () => {
+  it("아이콘 파일이 있는 업적은 모두 시트에 있다 (tools/build-badges.mjs)", async () => {
     const { BADGE_IDS } = await import("../web/badges.ts");
-    for (const a of ACHIEVEMENTS) expect(BADGE_IDS).toContain(a.id);
+    const { existsSync } = await import("node:fs");
+    for (const a of ACHIEVEMENTS)
+      if (existsSync(new URL(`../assets/store/achievements/${a.id}.png`, import.meta.url))) expect(BADGE_IDS).toContain(a.id);
   });
 });

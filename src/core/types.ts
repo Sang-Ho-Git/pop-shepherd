@@ -324,6 +324,10 @@ export interface StageDef {
    * "elites", "boss"는 엘리트·보스가 구현되면 쓴다.
    */
   clear?: "survive" | "elites" | "boss";
+  /** 끝없는 밤의 스테이지 (한계 돌파 상한이 늘어난다) */
+  endless?: boolean;
+  /** 경험치·골드 배율 (기본 1). 끝없는 밤처럼 짧은 스테이지의 성장을 맞춘다 */
+  xpMul?: number;
   /** 엘리트 체력 배율 (기본 1). 후반 스테이지 엘리트가 바로 녹지 않게 */
   eliteHpMul?: number;
   /** 짝으로 나오는 적 종류의 가중치 (젤리는 1). 예: { spiky: 0.15 } */

@@ -4,6 +4,7 @@
  * 강제 조합 (봇이 안 고르는 갈래·보상까지): node tools/fuzz.ts --force weapons|items [--seeds 1] [--jobs 4] [--json 파일]
  *   weapons = 무기 × 갈래 × (Lv7·진화)를 그 무기를 쓰는 캐릭터로 초·중·후반·보스 스테이지에서 (죽은 무기도 보고)
  *   items = 패시브 최대·소식·도전 카드·상자·상점을 강제로 걸고, 봇 캠페인에서 한 번도 안 나온 것의 커버리지 표
+ * 끝없는 밤: node tools/fuzz.ts --endless [--stages 30] (일반 규칙. 죽거나 stages까지, 힙 사용량 최댓값도 peaks에 남긴다)
  * 판 수 = 시드 × 캐릭터 × 일반·하드 × 강화 없음·있음 (30시드면 840판, 4코어에서 약 2시간).
  * 모드: bot = 봇이 runCampaign과 같은 순서로 진행, chaos = 화면처럼 선택을 맡겨 카드·갈래·상점·입력을 무작위로,
  *       god = chaos에 체력을 계속 채워 뒤 스테이지까지 간다.
@@ -18,7 +19,7 @@ import { RULES } from "../src/core/rules.ts";
 import type { Card, Game, Input } from "../src/core/types.ts";
 import { CAMPAIGN, CHARACTERS, PASSIVES, passiveAllowed, weaponAllowed, WEAPONS } from "../src/data/index.ts";
 import { openHeldChest, grantEvolutionChest, settleChests } from "../src/progression/chest.ts";
-import { botChooseCard, canEvolve, cardLabel, needsBranch, resolveChoice, validateFrontChoice, xpTotalFor } from "../src/progression/levelup.ts";
+import { botChooseCard, canEvolve, cardLabel, needsBranch, resolveChoice, surgeMax, validateFrontChoice, xpTotalFor } from "../src/progression/levelup.ts";
 import { applyMeta } from "../src/progression/meta.ts";
 import { recomputeStats } from "../src/progression/passives.ts";
 import type { MetaProfile } from "../src/progression/meta.ts";
@@ -42,6 +43,8 @@ export interface FuzzOptions {
   seconds?: number;
   /** 빌드·스테이지를 강제로 정해 스테이지마다 새로 시작한다 (무적·마구 누르기로 끝까지) */
   force?: Force;
+  /** 끝없는 밤으로 돌린다 */
+  endless?: boolean;
 }
 
 export interface Force {
@@ -172,7 +175,7 @@ function checkBuild(g: Game, bad: (rule: string, detail: string) => void): void 
     const d = PASSIVES[id];
     if (!d || lv < 1 || lv > d.maxLevel || !passiveAllowed(p.charId, d)) bad("패시브", `${id} ${lv}`);
   }
-  for (const [k, n] of Object.entries(p.surge)) if ((n ?? 0) > RULES.cards.surgeMax) bad("한계 돌파 상한", `${k} ${n}`);
+  for (const [k, n] of Object.entries(p.surge)) if ((n ?? 0) > surgeMax(g)) bad("한계 돌파 상한", `${k} ${n}`);
 }
 
 /** 레벨업·상자 선택지 검사 */
@@ -260,7 +263,7 @@ export function fuzzCampaign(o: FuzzOptions): FuzzResult {
     g.events = [];
   };
   const f = o.force;
-  const list = f ? f.stages : CAMPAIGN.slice(0, o.stages ?? CAMPAIGN.length);
+  const list = f ? f.stages : o.endless ? Array.from({ length: o.stages ?? 30 }, (_, i) => `stage${String(i + 1).padStart(2, "0")}`) : CAMPAIGN.slice(0, o.stages ?? CAMPAIGN.length);
   for (const [i, id] of list.entries()) {
     let g: Game | null = null;
     // 같은 규칙은 스테이지마다 처음 한 번만 적는다
@@ -272,7 +275,7 @@ export function fuzzCampaign(o: FuzzOptions): FuzzResult {
     };
     try {
       if (f) carry = forcedCarry(o.character, f);
-      g = startStage(o.seed * 100 + i, o.character, id, carry, meta, manual, true, { hard: o.hard, dare: f?.dare ? RULES.dare[f.dare] : undefined, news: f?.news ? false : undefined });
+      g = startStage(o.seed * 100 + i, o.character, id, carry, meta, manual, true, { hard: o.hard, dare: f?.dare ? RULES.dare[f.dare] : undefined, news: f?.news ? false : undefined, endless: o.endless ? { seed: o.seed } : undefined });
       checkFresh(g, bad);
       if (f?.news) {
         g.news = f.news;
@@ -327,6 +330,7 @@ export function fuzzCampaign(o: FuzzOptions): FuzzResult {
         break;
       }
       reached++;
+      if (o.endless) peak(peaks, "힙 MB", Math.round(process.memoryUsage().heapUsed / 1e6));
       // 도전 카드 보상 (화면 코드 web/main.ts와 같게)
       if (f?.dare === "tough") g.held.push("elite");
       if (f?.dare === "spicy") g.player.gold += RULES.dare.spicyGold;
@@ -378,7 +382,7 @@ export function fuzzCampaign(o: FuzzOptions): FuzzResult {
     }
   }
   // 결과를 세이브에 적고 다시 읽어도 같아야 한다
-  const save = recordRun(newSave(), { character: o.character, reached, won: reached === CAMPAIGN.length, coins: ticks % 1000, hard: o.hard });
+  const save = recordRun(newSave(), { character: o.character, reached, won: reached === CAMPAIGN.length, coins: ticks % 1000, hard: o.hard, endless: o.endless });
   const back = parseSave(serializeSave(save));
   if (!back.ok || serializeSave(back.save) !== serializeSave(save)) violations.push({ rule: "세이브 왕복", stage: "-", tick: 0, detail: back.ok ? "값이 달라짐" : back.error });
   return { violations, ticks, stages: prints.length, peaks, specialPushed, fingerprint: prints.join(" "), coverage, weaponStats };
@@ -408,6 +412,8 @@ interface Job {
   hard: boolean;
   strong: boolean;
   force?: Force;
+  endless?: boolean;
+  stages?: number;
 }
 
 function strongMeta(character: string): MetaProfile {
@@ -453,7 +459,7 @@ function forceJobs(kind: string, seeds: number, from: number, chars: string[]): 
 }
 
 function runJob(j: Job): FuzzResult & { job: Job; deterministic: boolean | null } {
-  const opts = { character: j.character, seed: j.seed, mode: j.mode, hard: j.hard, meta: j.strong ? strongMeta(j.character) : null, force: j.force };
+  const opts = { character: j.character, seed: j.seed, mode: j.mode, hard: j.hard, meta: j.strong ? strongMeta(j.character) : null, force: j.force, endless: j.endless, stages: j.stages };
   const a = fuzzCampaign(opts);
   // 다섯 시드에 하나는 두 번 돌려 결과가 같은지 본다
   const deterministic = j.seed % 5 === 1 ? fuzzCampaign(opts).fingerprint === a.fingerprint : null;
@@ -474,13 +480,15 @@ async function main(): Promise<void> {
   // 시드 × 캐릭터 × 일반·하드 × 강화 없음·있음. 모드는 --all-modes면 전부, 아니면 조합마다 돌려 가며 하나씩
   const all = process.argv.includes("--all-modes");
   const forced = arg("force", "");
+  const endless = process.argv.includes("--endless");
   if (forced) jobs.push(...forceJobs(forced, seeds, from, chars));
   for (let s = from; !forced && s < from + seeds; s++)
     for (const [c, character] of chars.entries())
       for (const hard of [false, true])
         for (const strong of [false, true]) {
           const one = modes[(s + c + (hard ? 1 : 0) + (strong ? 2 : 0)) % modes.length]!;
-          for (const mode of all ? modes : [one]) jobs.push({ character, seed: s, mode, hard, strong });
+          if (endless && hard) continue;
+          for (const mode of all ? modes : [one]) jobs.push({ character, seed: s, mode, hard, strong, ...(endless ? { endless, stages: Number(arg("stages", "30")) } : {}) });
         }
   const workers = Number(arg("jobs", "4"));
   const results: ReturnType<typeof runJob>[] = [];

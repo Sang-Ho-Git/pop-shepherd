@@ -275,6 +275,38 @@ export const RULES = {
   dare: { tough: { hpMul: 1.3 }, spicy: { contactMul: 1.3 }, spicyGold: 80, fromStage: 3 },
   hard: { enemyHpMul: 1.7, contactMul: 1.7, earlyContactMul: 1.3, earlyStages: 5, coinMul: 2 },
 
+  /** 끝없는 밤 (src/progression/endless.ts) */
+  endless: {
+    /** 1~15스테이지 길이 배율, 16부터의 스테이지 길이 (s), 경험치·골드 배율 */
+    timeScale: 0.6,
+    stageSeconds: 75,
+    xpMul: 1.5,
+    /** 16스테이지의 기준값과 스테이지마다 곱해지는 값 */
+    hpMul: 2.0,
+    hpPerStage: 1.19,
+    contactMul: 3.0,
+    contactPerStage: 1.14,
+    eliteHpMul: 4,
+    bossHpMul: 1.4,
+    bossHpPerStage: 1.14,
+    intervals: [1.0, 0.85, 0.7, 0.55],
+    intervalPerStage: 0.95,
+    minInterval: 0.3,
+    speed: 2.4,
+    speedPerStage: 0.07,
+    speedCap: 3.6,
+    bossEvery: 5,
+    /** 섞여 나올 수 있는 적과 가중치 (말랑 방울은 1) */
+    kinds: ["spiky", "runner", "stone"],
+    mixWeight: { spiky: 0.2, runner: 0.2, stone: 0.12 } as Record<string, number>,
+    /** 한계 돌파를 고를 수 있는 횟수 (보통은 cards.surgeMax) */
+    surgeMax: 30,
+    /** 코인: 15스테이지까지 몫의 배율, 그 뒤 스테이지당, 그 뒤 몫의 상한 */
+    coinScale: 0.6,
+    coinPerExtra: 10,
+    extraCap: 200,
+  },
+
   /** 1.6 막힘 방지 */
   antiStall: {
     /** 직접 피해로 처치하면 매치 처치 경험치의 20% */

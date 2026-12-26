@@ -26,6 +26,11 @@ function fell(g: Game, e: Enemy): void {
   g.stats.defeated[e.kind] = (g.stats.defeated[e.kind] ?? 0) + 1;
 }
 
+/** 스테이지의 경험치·골드 배율 (끝없는 밤의 짧은 스테이지) */
+function stageXpMul(g: Game): number {
+  return g.stage?.xpMul ?? 1;
+}
+
 function recordPop(g: Game, size: number, depth: number): void {
   const s = g.stats;
   if (g.phase === "wrapup") s.wrapUpPopped += size;
@@ -88,13 +93,13 @@ export function popCluster(g: Game, indices: number[], trigger: Enemy, color: Ma
   const cb = RULES.ball.cushionBonus;
   const bonus = opts.cushions ? 1 + (cb[Math.min(opts.cushions, cb.length - 1)] ?? 0) * (1 + (g.player.cushionBonusUp ?? 0)) : 1;
   const mul = opts.mul ?? 1;
-  xp *= bonus * mul;
+  xp *= bonus * mul * stageXpMul(g);
   if (opts.cushions) {
     g.stats.cushionPops++;
     if (opts.cushions >= 3) g.stats.threeCushions++;
   }
   g.stats.xp += xp;
-  dropGold(g, cx, cy, n * SHOP.goldPerPop * (1 + g.player.stats.gold_find) * bonus * mul, n);
+  dropGold(g, cx, cy, n * SHOP.goldPerPop * (1 + g.player.stats.gold_find) * bonus * mul * stageXpMul(g), n);
   recordPop(g, n, depth);
   g.stats.popsBy[by] = (g.stats.popsBy[by] ?? 0) + n;
   g.events.push({ type: "pop", ids, size: n, color, chainDepth: depth, xp, cushion, cushions, x: cx, y: cy, by });
@@ -176,7 +181,7 @@ export function killSpecial(g: Game, e: Enemy): void {
   e.dead = true;
   e.hp = 0;
   fell(g, e);
-  g.stats.xp += e.xp;
+  g.stats.xp += e.xp * stageXpMul(g);
   const kind = e.rank === "boss" ? "boss" : "elite";
   if (kind === "boss") {
     g.stats.bossKilled++;
@@ -241,7 +246,7 @@ export function detonateBomb(g: Game, color: MatchColor, x = g.player.x, y = g.p
   }
   g.events.push({ type: "bomb-pickup", color, count });
   if (count === 0) return 0;
-  xp *= phaseXpMul(g);
+  xp *= phaseXpMul(g) * stageXpMul(g);
   g.stats.xp += xp;
   recordPop(g, count, 0);
   g.stats.bombPops++;
@@ -262,7 +267,7 @@ export function damage(g: Game, e: Enemy, amount: number): void {
   if (e.rank !== "normal") return killSpecial(g, e);
   e.dead = true;
   fell(g, e);
-  const xp = e.xp * RULES.antiStall.directKillXpRatio;
+  const xp = e.xp * RULES.antiStall.directKillXpRatio * stageXpMul(g);
   g.stats.xp += xp;
   g.stats.killedEnemies++;
   g.events.push({ type: "kill", id: e.id, xp });

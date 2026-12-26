@@ -66,6 +66,8 @@ export interface CharacterRecord {
   wins: number;
   /** 가장 멀리 클리어한 스테이지 수 (0~15) */
   bestStage: number;
+  /** 끝없는 밤에서 가장 멀리 넘긴 스테이지 (안 해 봤으면 없다) */
+  endlessBest?: number;
 }
 
 export interface SaveData {
@@ -81,6 +83,8 @@ export interface SaveData {
   /** 하드 모드 완주 수, 하드 모드에서 가장 멀리 클리어한 스테이지 (12/4, 없던 세이브는 0) */
   hardWins: number;
   hardBest: number;
+  /** 끝없는 밤의 전체 최고 (넘긴 스테이지 수. 없던 세이브는 0) */
+  endlessBest: number;
   characters: Record<string, CharacterRecord>;
   /** 열린 캐릭터 (src/progression/unlocks.ts) */
   unlocked: string[];
@@ -103,6 +107,8 @@ export interface RunResult extends Partial<RunStats>, Pick<Live, "elites" | "lev
   coins: number;
   /** 하드 모드로 한 판 */
   hard?: boolean;
+  /** 끝없는 밤의 판: reached는 15를 넘을 수 있고, 완주·해금 기록에는 15까지만 센다 */
+  endless?: boolean;
   /** 첫 판 선물을 받는 판 (사람이 한 판, 진행 측정 도구). firstRunGift 참고 */
   firstGift?: boolean;
   /** 이번 판에 본 것 (도감) */
@@ -110,7 +116,7 @@ export interface RunResult extends Partial<RunStats>, Pick<Live, "elites" | "lev
 }
 
 export function newSave(): SaveData {
-  const s: SaveData = { version: SAVE_VERSION, coins: 0, meta: {}, metaRefund: 0, runs: 0, wins: 0, bestStage: 0, hardWins: 0, hardBest: 0, characters: {}, unlocked: [], totals: emptyTotals(), bests: emptyRunStats(), feats: emptyFeats(), achieved: [], dex: emptyDex() };
+  const s: SaveData = { version: SAVE_VERSION, coins: 0, meta: {}, metaRefund: 0, runs: 0, wins: 0, bestStage: 0, hardWins: 0, hardBest: 0, endlessBest: 0, characters: {}, unlocked: [], totals: emptyTotals(), bests: emptyRunStats(), feats: emptyFeats(), achieved: [], dex: emptyDex() };
   return { ...s, unlocked: refreshUnlocks(s) };
 }
 
@@ -130,8 +136,11 @@ export function firstRunGift(save: SaveData, characterId: string, coins: number)
 
 /** 런 기록을 세이브에 더한다. 조건을 채운 캐릭터는 여기서 열린다 (새로 열린 것은 unlocks.ts의 newlyUnlocked로). */
 export function recordRun(save: SaveData, r: RunResult): SaveData {
+  // 끝없는 밤의 기록은 따로 (일반 모드의 도달·완주 기록을 바꾸지 않는다)
+  const normal = r.endless ? 0 : r.reached;
+  const won = r.won && !r.endless;
   const prev = save.characters[r.character] ?? { runs: 0, wins: 0, bestStage: 0 };
-  const totals = { ...save.totals, reached: save.totals.reached + Math.max(0, r.reached) };
+  const totals = { ...save.totals, reached: save.totals.reached + Math.max(0, Math.min(CAMPAIGN.length, r.reached)) };
   const bests = { ...save.bests };
   for (const k of RUN_STAT_KEYS) {
     const v = Math.max(0, r[k] ?? 0);
@@ -139,7 +148,7 @@ export function recordRun(save: SaveData, r: RunResult): SaveData {
     bests[k] = Math.max(bests[k], v);
   }
   const feats = addFeats(save.feats, r);
-  if (r.won && r.hard && !feats.hardWinners.includes(r.character)) feats.hardWinners = [...feats.hardWinners, r.character];
+  if (won && r.hard && !feats.hardWinners.includes(r.character)) feats.hardWinners = [...feats.hardWinners, r.character];
   const next: SaveData = {
     ...save,
     dex: mergeDex(save.dex, r.dex ?? {}),
@@ -148,13 +157,14 @@ export function recordRun(save: SaveData, r: RunResult): SaveData {
     bests,
     coins: save.coins + Math.max(0, Math.round(r.coins)) + (r.firstGift ? firstRunGift(save, r.character, r.coins) : 0),
     runs: save.runs + 1,
-    wins: save.wins + (r.won ? 1 : 0),
-    bestStage: Math.max(save.bestStage, r.reached),
-    hardWins: save.hardWins + (r.hard && r.won ? 1 : 0),
-    hardBest: r.hard ? Math.max(save.hardBest, r.reached) : save.hardBest,
+    wins: save.wins + (won ? 1 : 0),
+    bestStage: Math.max(save.bestStage, normal),
+    hardWins: save.hardWins + (r.hard && won ? 1 : 0),
+    hardBest: r.hard ? Math.max(save.hardBest, normal) : save.hardBest,
+    endlessBest: r.endless ? Math.max(save.endlessBest, r.reached) : save.endlessBest,
     characters: {
       ...save.characters,
-      [r.character]: { ...prev, runs: prev.runs + 1, wins: prev.wins + (r.won ? 1 : 0), bestStage: Math.max(prev.bestStage, r.reached) },
+      [r.character]: { ...prev, runs: prev.runs + 1, wins: prev.wins + (won ? 1 : 0), bestStage: Math.max(prev.bestStage, normal), ...(r.endless ? { endlessBest: Math.max(prev.endlessBest ?? 0, r.reached) } : {}) },
     },
   };
   return { ...next, unlocked: refreshUnlocks(next) };
@@ -282,7 +292,7 @@ export function parseSave(text: string): ParseResult {
   if (o.characters && typeof o.characters === "object") {
     for (const [id, c] of Object.entries(o.characters as Record<string, unknown>)) {
       const r = (c ?? {}) as Record<string, unknown>;
-      characters[id] = { ...r, runs: count(r.runs), wins: count(r.wins), bestStage: Math.min(CAMPAIGN.length, count(r.bestStage)) };
+      characters[id] = { ...r, runs: count(r.runs), wins: count(r.wins), bestStage: Math.min(CAMPAIGN.length, count(r.bestStage)), ...(r.endlessBest !== undefined ? { endlessBest: count(r.endlessBest) } : {}) };
     }
   }
   const save: SaveData = {
@@ -297,6 +307,7 @@ export function parseSave(text: string): ParseResult {
     bestStage: Math.min(CAMPAIGN.length, count(o.bestStage)),
     hardWins: count(o.hardWins),
     hardBest: Math.min(CAMPAIGN.length, count(o.hardBest)),
+    endlessBest: count(o.endlessBest),
     characters,
     unlocked: Array.isArray(o.unlocked) ? o.unlocked.filter((x): x is string => typeof x === "string") : [],
     totals: { ...record(o.totals), ...readStats(o.totals), reached: count(record(o.totals).reached) },

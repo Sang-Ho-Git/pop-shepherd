@@ -97,6 +97,7 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
       ...(open
         ? [
             ui.el("span", "", `${r?.runs ?? 0}판 · 최고 ${r?.bestStage ?? 0}스테이지`),
+            ...(r?.endlessBest ? [ui.el("span", "", `끝없는 밤 ${r.endlessBest}스테이지`)] : []),
             ui.el("span", "", `${mark((r?.wins ?? 0) > 0, `완주 ${r?.wins ?? 0}`)}  ${mark(save.feats.hardWinners.includes(id), "하드 완주")}`),
           ]
         : [ui.el("span", "", ui.lockText(id))]),
@@ -128,13 +129,14 @@ function enemyCards(ui: DexUi, save: SaveData): HTMLElement[] {
     const seen = d.seen.includes(id);
     const art = ART.foes[id];
     let pic: HTMLElement;
+    pic = ui.el("i", `dex-foe dot foe-${id}`);
     if (art) {
+      // 엘리트·보스 그림은 장식과 얼굴뿐이라 색 몸통 위에 얹는다
       const img = document.createElement("img");
       img.src = art.src;
       img.alt = "";
-      img.className = "dex-foe";
-      pic = img;
-    } else pic = ui.el("i", `dex-foe dot foe-${id}`);
+      pic.append(img);
+    }
     if (!seen) pic.classList.add("unseen");
     return card(ui, seen ? "" : "locked", [
       pic,
@@ -175,6 +177,7 @@ function recordCards(ui: DexUi, save: SaveData): HTMLElement[] {
     ["완주", n(save.wins)],
     ["최고 스테이지", n(save.bestStage)],
     ["하드 완주", n(save.hardWins)],
+    ["끝없는 밤 최고", n(save.endlessBest)],
     ["플레이 시간", playTime(d.playSeconds)],
     ["터뜨린 방울", n(save.totals.poppedEnemies)],
     ["한 판 최다 팝", n(save.bests.poppedEnemies)],

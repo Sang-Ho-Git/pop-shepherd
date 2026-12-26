@@ -172,8 +172,13 @@
   .dex-card.stat { justify-content: center; }
   .dex-card.stat strong { font-size: 26px; }
   .dex-pic { width: 72px; height: 72px; object-fit: contain; }
-  .dex-foe { width: 56px; height: 56px; object-fit: contain; }
-  .dex-foe.dot { display: block; border-radius: 50%; border: 3px solid var(--ink); box-sizing: border-box; background: radial-gradient(circle at 34% 30%, rgba(255,255,255,0.75) 0 10%, transparent 26%), var(--foe, #b79bff); }
+  .dex-foe.dot { position: relative; display: block; width: 56px; height: 56px; margin-top: 6px; border-radius: 50%; border: 3px solid var(--ink); box-sizing: border-box; background: radial-gradient(circle at 34% 30%, rgba(255,255,255,0.75) 0 10%, transparent 26%), var(--foe, #b79bff); }
+  .dex-foe img { position: absolute; left: -18%; top: -24%; width: 136%; height: 136%; object-fit: contain; }
+  .foe-chief_jelly { --foe: #6aa8ff; }
+  .foe-chameleon { --foe: #b98cff; }
+  .foe-armored { --foe: #3ddc84; }
+  .foe-wool_giant { --foe: #ff6f91; }
+  .foe-rainbow_shepherd { --foe: #ffd166; }
   .foe-jelly { --foe: #ff6f91; }
   .foe-gray { --foe: #9aa0b5; }
   .foe-stone { --foe: #7d7468; }
