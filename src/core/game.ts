@@ -11,6 +11,7 @@ import { milkHealMul } from "./stageNo.ts";
 import { fireWeapons, tickEffects, tickHerds, tickTotems, tickWalls } from "../weapons/weapons.ts";
 import { spawnScheduled, tickBosses, tickHazards } from "../combat/bosses.ts";
 import { tickSnipers } from "../combat/traits.ts";
+import { tickIncident } from "../combat/incidents.ts";
 import { collectChest } from "../progression/chest.ts";
 import { initBall, tickBallThrow, tickBalls } from "../combat/ball.ts";
 import { checkLevelUp } from "../progression/levelup.ts";
@@ -559,6 +560,7 @@ export function step(g: Game, input: Input): void {
   }
   tickSpawner(g, DT);
   spawnScheduled(g);
+  tickIncident(g);
   chase(g);
   tickBosses(g);
   tickSnipers(g);

@@ -841,4 +841,12 @@ export const EN: Record<string, string> = {
   "돌방울 사태": "Rockslide",
   "크게 터뜨릴 기회": "A chance for huge pops",
   "우산 방울: 곁의 방울이 안 터진다. 공이나 팝 충격파로 우산을 접자": "Umbrella Bubble: guards neighbors. Fold it with a ball or a pop blast",
+  /* ── 판 안의 작은 사건 ── */
+  "위험 제단": "Risky altar",
+  "원 안에 서면 가시 떼가 온다. 깨면 상자 하나 더": "Stand in the circle to call a spiky swarm. Clear the stage for an extra chest",
+  "도전 시작!": "Challenge on!",
+  "가시 떼를 버티고 상자를 챙기자": "Survive the spikes and claim the chest",
+  "제단이 사라졌다": "The altar faded",
+  "무지개 소풍": "Rainbow parade",
+  "어느 색과도 이어지는 방울이 지나간다": "Bubbles that match any color drift by",
 };
