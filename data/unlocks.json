@@ -107,12 +107,12 @@
     "gulp": {
       "any": [{ "kind": "total", "stat": "cherries", "n": 600 }],
       "text": "체리 600개 줍기",
-      "at": 14
+      "at": 16
     },
     "echo": {
       "any": [{ "kind": "total", "stat": "threeCushions", "n": 130 }],
       "text": "3쿠션 팝 130번",
-      "at": 24
+      "at": 26
     },
     "twinkle": {
       "any": [

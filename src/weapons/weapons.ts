@@ -1861,6 +1861,8 @@ function fireEcho(g: Game, w: WeaponInstance): number {
 
 /** 볼주머니가 뿜은 방울이 겨눈 자리에 닿을 때의 빠르기, 한 마리씩 벌려 놓는 간격 */
 const SPIT_ARRIVE = 90;
+/** 삼킨 몫이 대장에게 들어가는 배수 */
+const GULP_BOSS = 3;
 /**
  * 볼주머니 (pull 모듈 재사용): suck 안의 같은 색 방울을 mouth마리까지 삼켜, range 안에서 가장 큰 같은 색 무리 쪽으로 쏟아 낸다.
  * 뿜은 방울은 날아가는 방울이라 무리에 닿아 붙는다 (터뜨리는 것은 내 색 공). 삼킬 색은 지금 공 색을 먼저 본다.
@@ -1916,7 +1918,7 @@ function fireGulp(g: Game, w: WeaponInstance, buf: number[]): number {
   });
   // 대장이 범위 안에 있으면 삼킨 몫만큼 한 입 맞힌다 (뿜은 방울만으로는 엘리트·보스를 못 건드린다)
   const boss = enemiesWithin(g, p.x, p.y, range, []).filter((e) => e.rank !== "normal").sort((a, b) => dist(a) - dist(b) || a.id - b.id)[0];
-  if (boss) damage(g, boss, lv.damage * food.length);
+  if (boss) damage(g, boss, lv.damage * food.length * GULP_BOSS);
   g.events.push({ type: "gulp", from, x: at.x, y: at.y, ...(boss ? { boss: { x: boss.x, y: boss.y } } : {}) });
   firedIds = ids;
   return ids.length;
