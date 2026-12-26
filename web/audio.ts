@@ -107,6 +107,7 @@ export const SOUND_GAP: Record<string, number> = {
   death: 1000, revive: 1000, unlock: 600, win: 2000, buy: 80, frost: 250, gust: 250,
   moon: 800, eclipse: 1000, eclipseEnd: 1000, beam: 300, altar: 600, parade: 600,
   dailyStart: 600, dailyDone: 2000, toggle: 80, star: 800, found: 800, zap: 200, starfall: 150, swap: 250, gulp: 300, echo: 150, bank: 400, armorBreak: 150,
+  forkOpen: 800, forkPick: 400, coin: 110, bankFull: 600, armorUp: 300, stamp: 800, milestone: 1500, achieve: 800, card: 800,
 };
 const lastPlayed: Record<string, number> = {};
 function gate(name: string): boolean {
@@ -379,6 +380,62 @@ export const sfx = {
   bank(): void {
     [1319, 1568, 2093].forEach((f, k) => blip(f, 0.09, 0.14, k * 0.05, 1.15));
     noise(0.12, 0.12, 2400, 900, 0.12);
+  },
+  /** 갈림길 창이 뜸: 낮게 부풀었다가 세 방울이 갈라져 퍼진다 */
+  forkOpen(): void {
+    tone(196, 0.45, "triangle", 0.2, 294);
+    [4, 7, 11].forEach((s, i) => blip(comboPitch(s) * 0.75, 0.14, 0.16, 0.18 + i * 0.12, 1.25));
+  },
+  /** 길을 고름. 0 붐비는 길: 몰려오는 잰 방울, 1 대가를 치르는 길: 내렸다가 힘 있게 오름, 2 곧장 가기: 가벼운 두 음 */
+  forkPick(path: number): void {
+    if (path === 0) [0, 2, 4, 7, 9].forEach((s, i) => blip(comboPitch(s), 0.07, 0.19, i * 0.045, 1.5));
+    else if (path === 1) {
+      tone(330, 0.18, "sine", 0.28, 165);
+      noise(0.08, 0.14, 700, 300);
+      [7, 11, 14].forEach((s) => tone(comboPitch(0) * Math.pow(2, s / 12), 0.35, "triangle", 0.1, undefined, 0.2));
+    } else [7, 12].forEach((s, i) => tone(comboPitch(0) * Math.pow(2, s / 12), 0.12, "sine", 0.18, undefined, i * 0.09));
+  },
+  /** 저금통에 동전이 쌓임: 작은 "칭". 찰수록(fill 0~1) 음이 오른다 */
+  coin(fill: number): void {
+    const f = 1568 * Math.pow(2, Math.round(Math.min(1, Math.max(0, fill)) * 7) / 12);
+    tone(f, 0.05, "triangle", 0.09);
+    tone(f * 1.5, 0.07, "sine", 0.05, undefined, 0.025);
+  },
+  /** 저금통이 가득 참: 다음 공에 터진다는 신호 */
+  bankFull(): void {
+    [1568, 2093, 2637].forEach((f, k) => tone(f, 0.16, "triangle", 0.13, undefined, k * 0.07));
+  },
+  /** 방울 갑옷이 한 겹 다시 참: 부드럽게 차오르는 "뽀옹" */
+  armorUp(): void {
+    tone(392, 0.2, "sine", 0.2, 784);
+    blip(1047, 0.08, 0.1, 0.14, 1.2);
+  },
+  /** 주간 도장: 쿵 찍고, 도장이 높을수록(0 동, 1 은, 2 금) 음이 많아진다 */
+  stamp(tier: number): void {
+    const after = 0.9; // 결과 팡파르 뒤에
+    tone(110, 0.14, "sine", 0.36, 70, after);
+    noise(0.05, 0.22, 900, 300, after);
+    [0, 4, 7, 12].slice(0, Math.min(2, Math.max(0, tier)) + 2).forEach((s, i) => blip(comboPitch(5) * Math.pow(2, s / 12), 0.14, 0.17, after + 0.12 + i * 0.09, 1.15));
+  },
+  /** 끝없는 밤 20·30·40·50: 밤이 깊어지는 짧은 팡파르. 높은 스테이지일수록 반음 위 */
+  milestone(stage: number): void {
+    const up = Math.pow(2, Math.max(0, Math.floor(stage / 10) - 2) / 12);
+    [0, 7, 12].forEach((s, i) => tone(comboPitch(0) * Math.pow(2, s / 12) * up, 0.3, "triangle", 0.15, undefined, i * 0.14));
+    [12, 16, 19].forEach((s) => tone(comboPitch(0) * Math.pow(2, s / 12) * up, 0.7, "sine", 0.09, undefined, 0.45));
+    [19, 24].forEach((s, i) => blip(comboPitch(0) * Math.pow(2, s / 12) * up, 0.1, 0.1, 0.6 + i * 0.12, 1.2));
+  },
+  /** 업적 알림: 맑은 종 두 번 (새로 열림의 "따라란"과 구별) */
+  achieve(): void {
+    [0, 0.13].forEach((d, i) => {
+      const f = i === 0 ? 1047 : 1568;
+      tone(f, 0.3, "sine", 0.18, undefined, d);
+      tone(f * 2.01, 0.18, "sine", 0.05, undefined, d);
+    });
+  },
+  /** 결과 화면에 새 친구 카드: 팡파르 뒤에 카드가 뒤집히듯 "샤랑" */
+  card(): void {
+    noise(0.14, 0.12, 2000, 6000, 1.1, 1.5);
+    [12, 16, 19, 24].forEach((s, i) => blip(comboPitch(0) * Math.pow(2, s / 12), 0.1, 0.13, 1.18 + i * 0.06, 1.15));
   },
   /** 부채 바람: 낮은 "휙" */
   gust(): void {
