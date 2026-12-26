@@ -2356,7 +2356,8 @@ function bar(label: string, frac: number, color: string, text: string): BarRefs 
 
 /** 바뀔 때만 DOM을 건드린다 (같은 값을 다시 넣어도 스타일 계산이 다시 돈다) */
 function setText(e: HTMLElement, t: string): void {
-  if (e.textContent !== t) e.textContent = t;
+  // 영어 화면은 글이 옮겨져 있으니 원문(koText)과 견준다. textContent와 견주면 매 프레임 다시 썼다
+  if (koText(e) !== t) e.textContent = t;
 }
 function setBar(b: BarRefs, frac: number, text: string, color?: string): void {
   const w = `${Math.max(0, Math.min(1, frac)) * 100}%`;
@@ -2635,7 +2636,7 @@ function frame(now: number): void {
   }
   const hintEl = $("hint");
   hintEl.hidden = !(hint && screen === "play");
-  if (hint && hintEl.textContent !== hint.text) hintEl.textContent = hint.text;
+  if (hint && koText(hintEl) !== hint.text) hintEl.textContent = hint.text;
   if (banner && banner.t <= 0) banner = null;
   hitFlash = Math.max(0, hitFlash - dt);
   shake = Math.max(0, shake - dt * 40);
@@ -2705,8 +2706,10 @@ function frame(now: number): void {
       const cy = canvas.height * (canvas.height > canvas.width ? 0.16 : lastCount > 0 ? 0.42 : 0.3);
       const subFont = `${Math.round(22 * v.scale)}px "Gowun Dodum", sans-serif`;
       ctx.font = subFont;
-      let lines = banner.sub ? [banner.sub] : [];
-      if (banner.sub && ctx.measureText(banner.sub).width > canvas.width * 0.9) lines = banner.sub.split(" · ");
+      // 영어는 통째로 옮긴 뒤에 나눈다 (한국어를 먼저 나누면 " · "이 든 문구가 표와 안 맞았다)
+      const sub = currentLang() === "en" ? translate(banner.sub) : banner.sub;
+      let lines = sub ? [sub] : [];
+      if (sub && ctx.measureText(sub).width > canvas.width * 0.9) lines = sub.split(" · ");
       const lh = 30 * v.scale;
       const top = cy - 50 * v.scale;
       const h = 66 * v.scale + lines.length * lh;

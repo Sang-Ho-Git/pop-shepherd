@@ -240,6 +240,8 @@ export function detonateBomb(g: Game, color: MatchColor, x = g.player.x, y = g.p
   const ids: number[] = [];
   let cx = 0;
   let cy = 0;
+  // 쌍둥이는 다 터뜨린 뒤에 갈라진다 (도는 중에 더하면 같은 색 아기가 이 폭탄에 바로 터진다)
+  const split: Enemy[] = [];
   for (const e of g.enemies) {
     if (e.dead || e.color !== color || e.rank !== "normal") continue;
     if (Math.abs(e.x - x) > hw || Math.abs(e.y - y) > hh) continue;
@@ -250,7 +252,9 @@ export function detonateBomb(g: Game, color: MatchColor, x = g.player.x, y = g.p
     cy += e.y;
     ids.push(e.id);
     count++;
+    if (e.trait === "split") split.push(e);
   }
+  for (const e of split) splitOnDeath(g, e);
   g.events.push({ type: "bomb-pickup", color, count });
   if (count === 0) return 0;
   xp *= phaseXpMul(g) * stageXpMul(g);
