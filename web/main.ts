@@ -2014,7 +2014,7 @@ function renderSaveData(back: () => void, note = "", text = serializeSave(save),
   show([
     el("p", "eyebrow", "설정"),
     el("h2", "", "세이브"),
-    el("p", "small", "다른 컴퓨터로 옮기거나 따로 남겨 둘 때. 아래 글이 지금 세이브다."),
+    el("p", "small", "다른 기기로 옮기거나 따로 남겨 둘 때. 아래 글이 지금 세이브다."),
     ...(note ? [el("p", "lede", note)] : []),
     area,
     row([
