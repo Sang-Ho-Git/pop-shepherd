@@ -56,3 +56,10 @@ describe("접고 다시 하기 알림", () => {
     expect(translate(lines[0]!)).toBe("New weapon: Bounce Wall");
   });
 });
+
+describe("카드 번호가 붙은 이름표", () => {
+  it("번호를 떼고 옮긴다", () => {
+    expect(translate("1 · 무기 강화")).toBe("1 · Weapon up");
+    expect(translate("3 · 새 패시브")).toBe("3 · New passive");
+  });
+});

@@ -41,3 +41,29 @@ describe("세이브 내구성", () => {
     expect(pickSaveText("", local)).toEqual({ text: local, rejected: null });
   });
 });
+
+describe("잘린 세이브와 옛 버전", () => {
+  it("중간에 잘린 세이브는 읽지 않고 원본을 넘긴다", () => {
+    const full = serializeSave({ ...newSave(), coins: 1234, runs: 7 });
+    for (const n of [1, Math.floor(full.length / 2), full.length - 1]) {
+      let kept: string | null = null;
+      expect(loadSave(memoryStore(full.slice(0, n)), (t) => (kept = t))).toEqual(newSave());
+      expect(kept).toBe(full.slice(0, n));
+    }
+  });
+
+  it("버전 1 세이브는 쓴 코인을 돌려받고 새 항목은 빈 값이다", () => {
+    const r = parseSave('{"version":1,"coins":100,"meta":{"sturdy":1},"runs":3,"wins":1}');
+    if (!r.ok) throw new Error(r.error);
+    expect(r.save.coins).toBeGreaterThan(100);
+    expect([r.save.meta, r.save.decor, r.save.endlessBest, r.save.wins]).toEqual([{}, { owned: [], off: [] }, 0, 1]);
+  });
+
+  it("모르는 장식·옷·길잡이 id가 섞여도 뜬다", () => {
+    const r = parseSave('{"version":2,"decor":{"owned":["ghost","flags"],"off":["ghost"]},"skins":["ghost",4],"guides":"x","daily":7}');
+    if (!r.ok) throw new Error(r.error);
+    expect(r.save.decor).toEqual({ owned: ["flags"], off: [] });
+    expect(r.save.skins).toEqual(["ghost"]);
+    expect(parseSave(serializeSave(r.save)).ok).toBe(true);
+  });
+});

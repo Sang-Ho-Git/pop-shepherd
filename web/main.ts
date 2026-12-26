@@ -27,6 +27,7 @@ import { interruptedToast, restartNotices, tutorialMayShow } from "./notices.ts"
 import type { Notice, RunNews } from "./notices.ts";
 import { achievementName, grant, THRESHOLD } from "../src/progression/achievements.ts";
 import type { Live } from "../src/progression/achievements.ts";
+import { guidesSeen, markGuide, wantsGuide } from "../src/progression/guide.ts";
 import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { FULL_STARS, SHINE_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
@@ -155,13 +156,43 @@ const CHAR_BLURB: Record<string, string> = {
   cue: "당구 고수. 조준선이 늘 보이고 쿠션에서 속도를 덜 잃는다. 브레이크 샷이 쿠션 길을 계산해 보조 공을 쏜다.",
   pale: "물감 장인. 터질 때 연쇄가 멀리 번진다. 색 웅덩이로 주변을 한 색으로 물들여 큰 무리를 만든다.",
   frost: "얼음 술사. 방울을 얼려 멈춰 세우고, 언 방울은 팝에 맞으면 더 멀리 날아 연쇄를 잇는다.",
-  boomer: "폭죽쟁이. 몸은 약하지만 한 방이 크다. 폭죽 통을 두고 빠지면 방울이 벽과 무리로 날아간다.",
+  boomer: "폭죽쟁이. 직격이 세고 방울을 멀리 날린다. 폭죽 통을 두고 빠지면 방울이 벽과 무리로 날아간다.",
   breeze: "바람 춤꾼. 가장 빠르고 멀리서도 줍는다. 부채 바람으로 방울을 한쪽으로 몰아 줄을 세운다.",
   spark: "번개 수리공. 떨어진 방울도 줄로 잇는다. 이은 것 하나만 터뜨리면 줄을 타고 모두 터진다.",
   sprout: "꽃밭 정원사. 새순을 심어 자리를 지킨다. 덩굴이 방울을 붙잡고, 꽃밭 안에서는 체력이 찬다.",
   yoyo: "요요 달인. 조준을 따라 요요를 끌고 다닌다. 알로 치고 곧게 당긴 줄로 방울을 쓸어 낸다.",
   twinkle: "별지기. 별을 떨어뜨려 방울을 무지개로 만든다. 무지개는 어느 색 공에도 터진다.",
   prank: "장난꾸러기. 방울의 자리를 몰래 바꿔 같은 색 셋을 만들어 낸다. 던지기만 하면 팡!",
+};
+/** 선택 카드의 한 줄: 그 캐릭터가 실제로 하는 일 */
+const CHAR_LINE: Record<string, string> = {
+  olly: "같은 색을 한 무리로 모은다",
+  shepherd: "방패로 막고 밀어낸다",
+  cue: "쿠션 길로 보조 공을 쏜다",
+  pale: "웅덩이로 한 색을 만든다",
+  frost: "얼려 멈추고 멀리 날린다",
+  boomer: "폭죽 통으로 크게 날린다",
+  breeze: "바람으로 방울을 쓸어 모은다",
+  spark: "줄로 이어 함께 터뜨린다",
+  sprout: "꽃밭에 붙잡고 회복한다",
+  yoyo: "요요와 줄로 쓸어 낸다",
+  twinkle: "별로 무지개 방울을 만든다",
+  prank: "자리를 바꿔 셋을 만든다",
+};
+/** 캐릭터를 처음 하는 판에 한 번 알려 주는 쓰는 법 */
+const CHAR_GUIDE: Record<string, string> = {
+  olly: "몽글: 짝꿍 방울이 같은 색을 모아 준다. 모인 무리에 공을 던지자",
+  shepherd: "뽀글: 범퍼 방패는 걷는 쪽 앞에 선다. 방울을 막아 주고, 공은 방패에서 튕긴다",
+  cue: "통통: 벽이나 블록에 한 번 튕겨 맞히면 더 세다. 조준선이 길을 보여 준다",
+  pale: "알록: 색 웅덩이가 방울을 한 색으로 물들인다. 그 색 공을 던지자",
+  frost: "꽁꽁: 언 방울은 터지는 충격을 받으면 더 멀리 난다. 언 방울 옆을 터뜨리자",
+  boomer: "펑펑: 폭죽 통은 발밑에 놓인다. 놓고 빠지면 방울이 날아가 부딪힌다",
+  breeze: "살랑: 부채 바람은 겨눈 쪽으로 분다. 방울을 모아 놓고 공을 던지자",
+  spark: "파직: 줄로 이어진 방울은 하나만 터뜨려도 다 따라 터진다",
+  sprout: "새록: 꽃밭 안에 서면 체력이 차고, 들어온 방울은 붙잡힌다",
+  yoyo: "빙글: 요요는 조준을 따라 움직인다. 줄을 휘둘러 방울을 쓸어 내자",
+  twinkle: "총총: 별 맞은 무지개 방울은 어느 색 공에도 터진다. 무지개를 노리자",
+  prank: "까불: 방울 자리가 바뀌어 같은 색 셋이 생긴다. 그곳에 같은 색 공을 던지자",
 };
 /** 기본값(1, 쿨다운은 0)과 다른 능력치 (선택 화면의 둘째 능력치 줄) */
 const STAT_NAME: [keyof CharacterDef["stats"], string][] = [
@@ -459,6 +490,7 @@ const AIM_GUIDE_SECONDS = 25;
 
 /** 이번 런에서 무기 이름 글자를 띄운 횟수 */
 let weaponNameShown: Record<string, number> = {};
+let guardSaid = 0;
 /** 첫 판 1스테이지의 첫 연쇄를 칭찬했는가 */
 let praisedChain = false;
 
@@ -475,6 +507,7 @@ function startRun(characterId: string, dev = false, force: { hard?: boolean; loc
   run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, extras: { bombPops: 0, bigPops: 0, longChains: 0, cherries: 0, cleanStages: 0 }, elites: 0, missions: 0, noHit: false, boss: false, evolved: [], dex: emptyDex(), seed: Math.floor(Math.random() * 1_000_000), endless: force.endless === true, hard: !force.endless && (force.hard ?? (!dev && hardMode && isHardUnlocked(save))), locked: dev && !force.lock ? [] : lockedWeapons(save), pranks: force.endless ? [] : (force.pranks ?? (!dev && isPranksUnlocked(save) ? chosenPranks() : [])) };
   if (force.daily) Object.assign(run, { daily: force.daily, seed: force.daily.seed, hard: false, locked: [], pranks: force.daily.pranks });
   weaponNameShown = {};
+  guardSaid = -10;
   praisedChain = false;
   resetQuality();
   // 시험 판은 하드·무기 잠금 없이 (기록에 남지 않는 연습). 자동 플레이 점검은 #auto-...-hard / -lock 으로 켠다
@@ -598,7 +631,18 @@ function beginStage(): void {
   if (unread) toasts.unshift(unread);
   hint = null;
   hintQueue = run.stageIndex === 0 && hintsLeft() > 0 ? [...HINTS_BALL] : [];
-  if (hintQueue.length > 0) {
+  const basics = hintQueue.length > 0;
+  // 첫 판 길잡이: 조작 안내가 나가는 판이면 그 뒤에. 띄우는 순간에 본 것으로 적는다
+  const who = run.character;
+  if (run.stageIndex === 0 && !run.daily && wantsGuide(save, who) && CHAR_GUIDE[who]) {
+    save = { ...save, guides: guidesSeen(save) };
+    hintQueue.push([basics ? 56 : 3, () => {
+      save = markGuide(save, who);
+      writeSave(store, save);
+      return CHAR_GUIDE[who]!;
+    }]);
+  }
+  if (basics) {
     try {
       localStorage.setItem(HINT_KEY, String(4 - hintsLeft()));
     } catch {
@@ -1346,7 +1390,10 @@ function skinButton(id: string): HTMLElement {
     save = { ...save, skins: on ? rest : [...rest, id] };
     writeSave(store, save);
     renderSelect(selectEndless);
+    // 다시 그려도 패드·키보드 초점은 같은 단추에 남는다
+    overlay.querySelector<HTMLElement>(`[data-skin="${id}"]`)?.focus();
   }, "skin-btn");
+  b.dataset.skin = id;
   return b;
 }
 /** 지금 선택 화면이 끝없는 밤용인가 (옷을 갈아입고 다시 그릴 때) */
@@ -1404,10 +1451,9 @@ function renderSelect(endless = false): void {
       const own = el("span", "weapon", `시작 무기 · ${weaponName(ch.startWeapon)}`);
       const ownIcon = icon(ch.startWeapon);
       if (ownIcon) own.prepend(ownIcon);
-      // 한 줄 성격 = 소개 글의 첫 문장
       const name = el("strong", "", `${open ? "" : "🔒 "}${CHAR_NAME[id] ?? id}`);
       if (stars >= FULL_STARS) name.append(crown());
-      b.append(name, own, el("span", "trait", `${(CHAR_BLURB[id] ?? "").split(". ")[0]}.`));
+      b.append(name, own, el("span", "trait", CHAR_LINE[id] ?? ""));
       if (open) b.append(starRow(stars));
       if (open) {
         b.addEventListener("focus", () => showDetail(id));
@@ -1824,6 +1870,7 @@ function renderPause(): void {
   // 지금 빌드: 폰에서는 HUD의 무기 목록을 짧게 줄였으므로 갈래와 패시브는 여기서 본다
   const build = g
     ? [
+        ...(run ? [el("p", "small", `${CHAR_NAME[run.character] ?? run.character} · ${CHAR_LINE[run.character] ?? ""}`)] : []),
         iconLine("무기 · ", g.weapons.map((w) => ({ id: w.def.id, text: `${ownedName(w)} ${lvText(w.level.lv)}`, evo: w.level.lv === "evo" }))),
         ...(Object.keys(g.player.passives).length > 0 ? [iconLine("패시브 · ", Object.entries(g.player.passives).map(([id, lv]) => ({ id, text: `${PASSIVES[id]?.name ?? id} Lv${lv}` })))] : []),
         ...(activeCombos(g.weapons.map((w) => w.def.id)).length > 0 ? [el("p", "small", `짝 효과 · ${activeCombos(g.weapons.map((w) => w.def.id)).map((p) => `${p.name}: ${p.desc}`).join(" / ")}`)] : []),
@@ -1832,6 +1879,11 @@ function renderPause(): void {
         ...(Object.values(g.player.surge).some((n) => (n ?? 0) > 0)
           ? [el("p", "small", `한계 돌파 · ${(Object.entries(g.player.surge) as [keyof typeof SURGE_NAMES, number][]).map(([k, n]) => `${SURGE_NAMES[k]} ×${n}`).join(" / ")}`)]
           : []),
+        ...(run?.pranks?.length ? [el("p", "small", `켠 장난 · ${run.pranks.map((id) => PRANK_TEXT[id].name).join(" / ")}`)] : []),
+        // 이번 판 기록: 지금 스테이지 몫까지 (스테이지를 넘긴 것은 run에 더해져 있다)
+        ...(run ? [el("p", "small", `이번 판 · 가장 긴 연쇄 ${Math.max(run.bestChain, g.stats.maxChain)} · 터뜨린 방울 ${run.popped + (stageClosed ? 0 : g.stats.poppedEnemies)} · 쿠션 팝 ${run.cushionPops + (stageClosed ? 0 : g.stats.cushionPops)}`)] : []),
+        el("p", "small keys", keyHint()),
+        el("p", "small keys", PAD_HINT),
       ]
     : [];
   show([el("p", "eyebrow", run ? `일시정지 · ${run.daily ? "오늘의 도전 · " : ""}${run.hard ? "HARD · " : ""}${run.endless ? "끝없는 밤 · " : ""}${run.pranks?.length ? `장난 ${run.pranks.length}개 · ` : ""}STAGE ${run.stageIndex + 1}` : "일시정지"), el("h2", "", "PAUSE"), ...build, row([button("계속", () => resume()), button("설정", () => renderSettings(() => renderPause()), "btn ghost"), ...(run && !run.dev ? [button("접고 다시 하기", () => restartRun(), "btn ghost")] : []), button("포기하고 결과로", () => finishRun(false), "btn ghost")])]);
@@ -1907,6 +1959,105 @@ function languageLabel(): HTMLElement {
   s.dataset.noTranslate = "";
   return s;
 }
+
+/** 가져오기 전의 세이브 (되돌리기용) */
+const BEFORE_KEY = `${SAVE_KEY}-before-import`;
+function stored(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/** 세이브를 바꾼다. 다시 켜지 않고 그 자리에서 (다시 켜면 방금 쓴 저장이 빠지는 때가 있었다) */
+function replaceSave(next: SaveData): void {
+  try {
+    localStorage.setItem(BEFORE_KEY, serializeSave(save));
+  } catch {
+    // 남길 수 없어도 바꾸기는 한다
+  }
+  save = next;
+  writeSave(store, save);
+  setLang(save.lang ?? defaultLang(navigator.language));
+  renderTitle();
+}
+
+/** 세이브 내보내기·가져오기 (설정). 패드는 단추로, 글 붙여넣기는 마우스·키보드로 */
+function renderSaveData(back: () => void, note = "", text = serializeSave(save), pending: SaveData | null = null): void {
+  screen = "meta";
+  const again = (n: string, t = area.value, p: SaveData | null = null): void => renderSaveData(back, n, t, p);
+  const area = document.createElement("textarea");
+  area.className = "field";
+  area.rows = 4;
+  area.value = text;
+  area.setAttribute("aria-label", "세이브 글");
+  area.addEventListener("keydown", (e) => e.stopPropagation());
+  const read = (): void => {
+    const r = parseSave(area.value);
+    if (!r.ok) again("읽을 수 없는 세이브다. 지금 세이브는 그대로다.");
+    else again("", area.value, r.save);
+  };
+  const file = document.createElement("input");
+  file.type = "file";
+  file.accept = ".json,application/json";
+  file.hidden = true;
+  file.addEventListener("change", () => {
+    void file.files?.[0]?.text().then((t) => {
+      area.value = t;
+      read();
+    });
+  });
+  const before = stored(BEFORE_KEY);
+  const broken = stored(BROKEN_KEY);
+  const summary = (s: SaveData): string => `판 ${s.runs} · 완주 ${s.wins} · 코인 ${s.coins}`;
+  show([
+    el("p", "eyebrow", "설정"),
+    el("h2", "", "세이브"),
+    el("p", "small", "다른 기기로 옮기거나 따로 남겨 둘 때. 아래 글이 지금 세이브다."),
+    ...(note ? [el("p", "lede", note)] : []),
+    area,
+    row([
+      button("복사", () => {
+        area.select();
+        void navigator.clipboard?.writeText(area.value).catch(() => {});
+        again("복사했다 (안 되면 글 상자를 길게 눌러 복사)");
+      }, "btn ghost"),
+      button("파일로 저장", () => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([serializeSave(save)], { type: "application/json" }));
+        a.download = "pangclub-save.json";
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }, "btn ghost"),
+      button("파일 불러오기", () => file.click(), "btn ghost"),
+      button("붙여넣은 글 읽기", read, "btn ghost"),
+    ]),
+    file,
+    ...(pending
+      ? [
+          el("p", "small", `지금 · ${summary(save)}`),
+          el("p", "small", `가져올 것 · ${summary(pending)}`),
+          row([button("이 세이브로 바꾸기", () => replaceSave(pending)), button("그만두기", () => renderSaveData(back), "btn ghost")]),
+        ]
+      : []),
+    ...(before || broken
+      ? [row([
+          ...(before ? [button("가져오기 전 세이브 보기", () => again("가져오기 전 세이브다. 되돌리려면 '붙여넣은 글 읽기'", before), "btn ghost")] : []),
+          ...(broken ? [button("읽지 못한 원본 보기", () => again("읽지 못했던 원본이다. 따로 저장해 두자", broken), "btn ghost")] : []),
+        ])]
+      : []),
+    row([button("뒤로", back)]),
+  ]);
+}
+
+/** 조작 안내 (설정·일시정지). 키를 바꿨으면 바꾼 키로 */
+function keyHint(): string {
+  return COARSE
+    ? "이동 누르고 끌기 · 던지기 톡 · 공 바꾸기 '바꾸기' 버튼 · 입바람 '후!' 버튼"
+    : `이동 ${keyLabel(binds.up)}${keyLabel(binds.left)}${keyLabel(binds.down)}${keyLabel(binds.right)}/방향키 · 조준 마우스 · 던지기 클릭/${keyLabel(binds.throw)} · 공 바꾸기 오른쪽 클릭/${keyLabel(binds.swap)} · 입바람 ${keyLabel(binds.whistle)} · 일시정지 Esc · 카드 1/2/3`;
+}
+const PAD_HINT = "게임패드: 왼쪽 스틱 이동 · 오른쪽 스틱 조준 · RT/A 던지기 · LB/X 공 바꾸기 · RB/B 입바람 · Start 일시정지 · 메뉴는 방향 패드와 A";
 
 function renderSettings(back: () => void): void {
   const again = (): void => renderSettings(back);
@@ -1994,7 +2145,10 @@ function renderSettings(back: () => void): void {
     ], "row set-row"),
     row([
       el("span", "set-label", "조작 안내"),
-      button(hintsLeft() >= 3 ? "다음 판에 나온다" : "다시 보기", () => {
+      button(hintsLeft() >= 3 && save.guides?.length === 0 ? "다음 판에 나온다" : "다시 보기", () => {
+        // 캐릭터별 첫 판 길잡이도 함께 다시 나온다
+        save = { ...save, guides: [] };
+        writeSave(store, save);
         try {
           localStorage.removeItem(HINT_KEY);
         } catch {
@@ -2004,10 +2158,10 @@ function renderSettings(back: () => void): void {
       }, "btn ghost toggle"),
     ], "row set-row"),
     row([el("span", "set-label", "키보드"), button("키 설정", () => renderKeys(again), "btn ghost toggle")], "row set-row"),
-    el("p", "small keys", COARSE
-      ? "이동 누르고 끌기 · 던지기 톡 · 공 바꾸기 '바꾸기' 버튼 · 입바람 '후!' 버튼"
-      : `이동 ${keyLabel(binds.up)}${keyLabel(binds.left)}${keyLabel(binds.down)}${keyLabel(binds.right)}/방향키 · 조준 마우스 · 던지기 클릭/${keyLabel(binds.throw)} · 공 바꾸기 오른쪽 클릭/${keyLabel(binds.swap)} · 입바람 ${keyLabel(binds.whistle)} · 일시정지 Esc · 카드 1/2/3`),
-    el("p", "small", "게임패드: 왼쪽 스틱 이동 · 오른쪽 스틱 조준 · RT/A 던지기 · LB/X 공 바꾸기 · RB/B 입바람 · Start 일시정지 · 메뉴는 방향 패드와 A"),
+    // 판 중(일시정지)에는 세이브를 바꾸지 않는다
+    ...(paused ? [] : [row([el("span", "set-label", "세이브"), button("내보내기 · 가져오기", () => renderSaveData(again), "btn ghost toggle")], "row set-row")]),
+    el("p", "small keys", keyHint()),
+    el("p", "small", PAD_HINT),
     row([button("뒤로", back)]),
     // 개발용 (세이브를 바꾸는 화면이 있다): 웹판에서만, 맨 아래 작게
     ...(desktop ? [] : [row([button(`개발자 도구: ${devTools ? "켜짐" : "꺼짐"}`, () => {
@@ -2453,16 +2607,6 @@ function handleEvents(game: Game): void {
           fx.push({ kind: "spark", x: e.x, y: e.y, t: 0, life: 0.5, color: k % 2 ? "#ffd43b" : "#7ee8ff", radius: 3, vx: Math.cos(a) * e.radius * 2.2, vy: Math.sin(a) * e.radius * 2.2 });
         }
         break;
-      case "star-land":
-        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.35, color: "#ffe27a", radius: 34 });
-        for (let k = 0; k < 6; k++) {
-          const a = (k / 6) * Math.PI * 2 + 0.3;
-          fx.push({ kind: "star", x: e.x, y: e.y, t: 0, life: 0.45, color: ["#ffe14d", "#ff86c8", "#7ee8ff"][k % 3]!, radius: 7, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90 });
-        }
-        break;
-      case "swap":
-        fx.push({ kind: "swap", x: e.ax, y: e.ay, x2: e.bx, y2: e.by, t: 0, life: 0.6, color: "#c89bff" });
-        break;
       case "gust": {
         sfx.gust();
         const mid = Math.atan2(e.dy, e.dx);
@@ -2477,6 +2621,11 @@ function handleEvents(game: Game): void {
         break;
       }
       case "player-hit":
+        // 범퍼 방패를 든 동안에는 닿는 피해가 줄어든다: 배우는 동안 몇 번 알린다
+        if (!game.player.dead && game.walls.some((w) => w.carried) && game.time - guardSaid > 3 && (weaponNameShown["guard"] = (weaponNameShown["guard"] ?? 0) + 1) <= 5) {
+          guardSaid = game.time;
+          fx.push({ kind: "text", x: game.player.x, y: game.player.y - 40, t: 0, life: 1, color: "#ffe14d", text: "방패로 덜 아프다" });
+        }
         hitFlash = 0.25;
         shake = Math.min(14, shake + 6);
         if (!game.player.dead) sfx.hit();
@@ -2509,7 +2658,29 @@ function handleEvents(game: Game): void {
         }
         break;
       }
+      case "star-land": {
+        sfx.starfall();
+        fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.25, color: "#fff4aa", radius: 46 });
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.35, color: "#ffe27a", radius: 34 });
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * Math.PI * 2 + 0.3;
+          fx.push({ kind: "star", x: e.x, y: e.y, t: 0, life: 0.45, color: ["#ffe14d", "#ff86c8", "#7ee8ff"][k % 3]!, radius: 7, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110 });
+        }
+        if ((weaponNameShown["star-land"] = (weaponNameShown["star-land"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y - 26, t: 0, life: 1, color: "#fff4aa", text: "무지개!" });
+        break;
+      }
+      case "swap": {
+        // 바꿔치기: 두 자리를 잇는 휜 줄 (방울이 순간이동한 것처럼 보이지 않게)
+        sfx.swap();
+        dbg.swaps = (dbg.swaps ?? 0) + 1;
+        fx.push({ kind: "swap", x: e.ax, y: e.ay, x2: e.bx, y2: e.by, t: 0, life: 0.6, color: "#c89bff" });
+        fx.push({ kind: "ring", x: e.ax, y: e.ay, t: 0, life: 0.45, color: "#ff8fd8", radius: 34 });
+        fx.push({ kind: "ring", x: e.bx, y: e.by, t: 0, life: 0.45, color: "#8ff0d0", radius: 34 });
+        if ((weaponNameShown["swap"] = (weaponNameShown["swap"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.ax, y: e.ay - 26, t: 0, life: 1, color: "#ff8fd8", text: "바꿔!" });
+        break;
+      }
       case "zap": {
+        sfx.zap();
         // 번개 줄을 타고 따라 터짐: 터진 자리를 굵은 번개 모양으로 잇는다 (색이 아니라 꺾인 모양으로 알아본다)
         for (let k = 1; k < e.pts.length; k++) {
           const a = e.pts[k - 1]!;
@@ -3360,6 +3531,10 @@ interface PopDebug {
   carried?: number;
   aux?: number;
   puddle?: number;
+  /** 점검용: 바닥의 색 폭탄 수 */
+  bombs?: number;
+  /** 점검용(스크린샷 시점): 바꿔치기가 일어난 횟수 */
+  swaps?: number;
   /** 점검용: 언 방울 수, 도화선이 타는 폭죽 통 수, 부채 바람을 부친 횟수 */
   frozen?: number;
   kegs?: number;
@@ -3548,6 +3723,7 @@ function autoTick(dt: number): void {
     dbg.carried = g.walls.filter((w) => w.carried).length;
     dbg.aux = g.balls.filter((b) => b.by).length;
     dbg.puddle = g.totems.filter((t) => t.paintRate).length;
+    dbg.bombs = g.bombs.length;
     dbg.frozen = g.enemies.filter((e) => (e.frozenT ?? 0) > 0).length;
     dbg.kegs = g.effects.filter((f) => f.kind === "cracker").length;
     dbg.wired = g.enemies.filter((e) => e.link).length;

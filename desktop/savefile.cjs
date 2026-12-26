@@ -47,4 +47,25 @@ function readSave(fs, file) {
   return main ? main.text : null;
 }
 
-module.exports = { writeSave, readSave };
+/**
+ * 옛 저장 폴더(한글 이름)에서 새 폴더로 옮겨 온다. 새 폴더에 세이브가 이미 있으면 아무것도 하지 않는다.
+ * 옛 것은 지우지 않는다. 설정(음량·키·색 보정)이 든 브라우저 저장소 폴더도 새 쪽에 없으면 복사한다.
+ */
+function migrateSave(fs, path, oldDir, newDir) {
+  if (path.resolve(oldDir) === path.resolve(newDir)) return false;
+  const file = path.join(newDir, "save.json");
+  if (fs.existsSync(file) || fs.existsSync(file + ".tmp")) return false;
+  const text = readSave(fs, path.join(oldDir, "save.json"));
+  if (text === null) return false;
+  try {
+    fs.mkdirSync(newDir, { recursive: true });
+    const from = path.join(oldDir, "Local Storage");
+    const to = path.join(newDir, "Local Storage");
+    if (fs.existsSync(from) && !fs.existsSync(to)) fs.cpSync(from, to, { recursive: true });
+  } catch {
+    // 설정을 못 옮겨도 세이브는 옮긴다
+  }
+  return writeSave(fs, file, text);
+}
+
+module.exports = { writeSave, readSave, migrateSave };
