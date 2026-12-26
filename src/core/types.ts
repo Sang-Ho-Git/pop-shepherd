@@ -589,6 +589,7 @@ export type GameEvent =
   | { type: "stage-clear"; vanished: number }
   | { type: "stall" }
   | { type: "stage-event"; name: string; sub: string }
+  | { type: "incident"; what: "altar-open" | "altar-taken" | "altar-gone" | "parade" }
   /** 우산 방울의 우산이 접힘 / 쌍둥이가 갈라짐 / 물총 발사 */
   | { type: "guard-break"; id: number; x: number; y: number }
   | { type: "split"; x: number; y: number; color: Color }
@@ -740,6 +741,8 @@ export interface Game {
   grid: SpatialHash;
   /** 우산이 멀쩡한 우산 방울들 (rebuildGrid가 채운다) */
   guards: Enemy[];
+  /** 이 스테이지의 작은 사건 (없으면 없음). x·y·left·hold는 제단이 선 뒤에 쓴다 */
+  incident?: { kind: "altar" | "parade"; at: number; x: number; y: number; left: number; hold: number; state: "wait" | "open" | "done" };
   /** 지난 스테이지 사건 수 */
   eventsDone: number;
   /** 레벨업 카드 고르기 (없으면 기본 봇 규칙) */

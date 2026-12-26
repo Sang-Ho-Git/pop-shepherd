@@ -502,6 +502,37 @@ function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: numbe
   }
 }
 
+/** 위험 제단: 바닥의 붉은 원, 서 있는 만큼 차오르는 테, 남은 시간 */
+function drawAltar(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
+  const c = g.incident;
+  if (!c || c.kind !== "altar" || c.state !== "open") return;
+  const [x, y] = toScreen(v, c.x, c.y);
+  const r = RULES.incidents.altar.radius * v.scale;
+  ctx.save();
+  ctx.fillStyle = `rgba(255,90,140,${0.16 + 0.08 * Math.sin(time * 5)})`;
+  ctx.strokeStyle = "#ff7ac3";
+  ctx.lineWidth = Math.max(2, 3 * v.scale);
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.setLineDash([8 * v.scale, 6 * v.scale]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  if (c.hold > 0) {
+    ctx.strokeStyle = "#ffe14d";
+    ctx.lineWidth = Math.max(3, 7 * v.scale);
+    ctx.beginPath();
+    ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * c.hold) / RULES.incidents.altar.holdSeconds);
+    ctx.stroke();
+  }
+  ctx.fillStyle = "#fff8e7";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `${Math.round(30 * v.scale)}px Jua, "Gowun Dodum", sans-serif`;
+  ctx.fillText(`! ${Math.ceil(c.left)}`, x, y);
+  ctx.restore();
+}
+
 /** 새 방울의 장식: 돌(금 간 무늬), 쌍둥이(가운데 금과 더듬이 둘), 아기(꼭지), 우산(우산과 덮는 범위), 물총(주둥이와 조준선) */
 function drawTrait(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, y: number, r: number, time: number): void {
   const line = Math.max(1, 2 * v.scale);
@@ -1277,6 +1308,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     }
   }
   // 바닥 경고는 적 아래, 탄은 적 위에 (drawHazards가 둘 다 그리므로 경고 먼저)
+  drawAltar(ctx, g, v, time);
   drawHazards(ctx, g, v, time);
   // 적 (보스는 맨 위에)
   // 화면 밖 적은 건너뛴다 (폰 세로 화면은 경기장의 1/3쯤만 보인다). 잔상·가시·표식이 닿는 여유를 두어 보이는 것은 그대로
