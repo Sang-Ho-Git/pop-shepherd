@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { popCluster } from "../src/combat/pops.ts";
 import { findCluster } from "../src/combat/match.ts";
-import { rebuildGrid, stateHash } from "../src/core/game.ts";
+import { spawnScheduled } from "../src/combat/bosses.ts";
+import { goalMet, rebuildGrid, stateHash } from "../src/core/game.ts";
 import { RULES } from "../src/core/rules.ts";
 import { CAMPAIGN, ENEMIES, stage } from "../src/data/index.ts";
 import { ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked } from "../src/progression/endless.ts";
@@ -104,5 +105,36 @@ describe("끝없는 밤: 기록과 코인", () => {
     expect(r.won).toBe(false);
     expect(r.reached).toBeGreaterThan(0);
     expect(r.reached).toBeLessThanOrEqual(3);
+  });
+});
+
+describe("깊은 밤", () => {
+  it("20대까지는 그대로고, 30·40·50부터 이름과 바닥 단계·방울 떼가 더해진다", () => {
+    for (let n = 1; n < 30; n++) {
+      const st = endlessStage(n, 3);
+      expect([st.night, st.twin], String(n)).toEqual([undefined, undefined]);
+    }
+    expect([31, 41, 51, 77].map((n) => endlessStage(n, 3).night)).toEqual([1, 2, 3, 3]);
+    expect(endlessStage(41, 3).name).toContain("분홍 새벽");
+    expect(endlessStage(31, 3).events!.length).toBeGreaterThan(0);
+    expect([30, 40, 50].every((n) => endlessStage(n, 3).note)).toBe(true);
+  });
+
+  it("10의 배수 보스는 둘이 함께 오고, 둘 다 터뜨려야 클리어다", () => {
+    for (const n of [30, 40, 50, 60]) {
+      const st = endlessStage(n, 3);
+      expect(st.twin, String(n)).toBeDefined();
+      expect(st.twin).not.toBe(st.boss!.kind);
+    }
+    expect(endlessStage(35, 3).twin).toBeUndefined();
+    const g = startStage(1, "olly", "stage30", null, null, false, true, { endless: { seed: 3 } });
+    g.time = g.stage!.boss!.at + 9;
+    spawnScheduled(g);
+    spawnScheduled(g);
+    expect(g.enemies.filter((e) => e.rank === "boss")).toHaveLength(2);
+    g.stats.bossKilled = 1;
+    expect(goalMet(g)).toBe(false);
+    g.stats.bossKilled = 2;
+    expect(goalMet(g)).toBe(true);
   });
 });

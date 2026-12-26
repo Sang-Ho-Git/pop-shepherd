@@ -42,6 +42,7 @@ const SCREENS = [
   ["설정", [click(/^설정$/)]],
   ["키 설정", [click(/^설정$/), click(/키 설정/)]],
   ["영구 강화", [click(/^영구 강화$/)]],
+  ["꾸미기", [click(/^꾸미기$/)]],
   ["일시정지", [start, async (p) => { await p.keyboard.press("Escape"); await p.waitForTimeout(200); }]],
   ["결과", [giveUp]],
 ];

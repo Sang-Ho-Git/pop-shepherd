@@ -414,7 +414,6 @@ function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: numbe
     }
   }
   drawTrait(ctx, v, e, x, y, r, time);
-  if (e.kind === "moon_bubble" && !ready(ART.foes.moon_bubble)) drawMoonDress(ctx, v, x, y, r, time);
   // 월식: 달 그림자 테 (그동안 피해를 받지 않는다)
   if ((e.boss?.eclipse ?? 0) > 0) {
     ctx.fillStyle = "rgba(10,8,40,0.45)";
@@ -600,42 +599,6 @@ function drawAltar(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number
 /** 장식 그림(web/art/charm-*)의 몸 반지름과 몸 가운데 (폭·높이에 대한 비율). tools/build-art.mjs의 charmSvg와 맞물린다 */
 const CHARM_ART = { r: 48 / 160, cx: 80 / 160, cy: 102 / 160 };
 const GUN_ART = { r: 98 / 160, cx: -34 / 160, cy: 60 / 132 };
-/** 보름달 방울의 임시 장식: 머리의 초승달 관, 둘레를 도는 별 셋, 나비넥타이 (그림 파일이 생기면 ART.foes로 바꾼다) */
-function drawMoonDress(ctx: CanvasRenderingContext2D, v: View, x: number, y: number, r: number, time: number): void {
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = Math.max(1, 2 * v.scale);
-  const cy = y - r * 1.12;
-  ctx.fillStyle = "#ffe9a6";
-  ctx.beginPath();
-  ctx.arc(x, cy, r * 0.46, Math.PI * 0.15, Math.PI * 1.35);
-  ctx.quadraticCurveTo(x - r * 0.05, cy + r * 0.02, x + r * 0.41, cy + r * 0.21);
-  ctx.fill();
-  ctx.stroke();
-  for (let k = 0; k < 3; k++) {
-    const a = time * 1.3 + (k * Math.PI * 2) / 3;
-    const sx = x + Math.cos(a) * r * 1.35;
-    const sy = y + Math.sin(a) * r * 1.1;
-    ctx.fillStyle = "#fff6b0";
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const q = (i * Math.PI) / 4;
-      const len = i % 2 ? r * 0.07 : r * 0.18;
-      ctx.lineTo(sx + Math.cos(q) * len, sy + Math.sin(q) * len);
-    }
-    ctx.fill();
-  }
-  ctx.fillStyle = "#ff7ac3";
-  ctx.beginPath();
-  for (const s of [-1, 1]) {
-    ctx.moveTo(x, y + r * 0.78);
-    ctx.lineTo(x + s * r * 0.36, y + r * 0.62);
-    ctx.lineTo(x + s * r * 0.36, y + r * 0.96);
-    ctx.closePath();
-  }
-  ctx.fill();
-  ctx.stroke();
-}
-
 /** 새 방울의 장식: 돌(바위 투구), 쌍둥이(꿰맨 자국과 구슬 둘), 아기(주름 모자), 우산(우산과 덮는 범위), 물총(물총과 조준선) */
 function drawTrait(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, y: number, r: number, time: number): void {
   const charm = (name: string, dy = 0): void => sprite(ctx, ART.charms[name] ?? null, x, y + dy, r / CHARM_ART.r, CHARM_ART.cx, CHARM_ART.cy);
@@ -755,6 +718,22 @@ function drawHazards(ctx: CanvasRenderingContext2D, g: Game, v: View, time: numb
     ctx.beginPath();
     ctx.arc(x, y, r + 3 * v.scale, 0, Math.PI * 2);
     ctx.stroke();
+  }
+}
+
+const NIGHT_TINT = ["rgba(150,70,230,0.24)", "rgba(255,96,150,0.22)", "rgba(16,30,110,0.42)"];
+
+/** 끝없는 밤의 깊은 밤: 바닥에 색을 덧입히고, 별바다에는 별을 뿌린다 (방울과 예고 표시보다 아래) */
+function drawNight(ctx: CanvasRenderingContext2D, g: Game, x: number, y: number, w: number, h: number, scale: number): void {
+  const night = g.stage?.night ?? 0;
+  if (!night) return;
+  ctx.fillStyle = NIGHT_TINT[night - 1]!;
+  ctx.fillRect(x, y, w, h);
+  if (night < 3) return;
+  ctx.fillStyle = "rgba(255,248,215,0.55)";
+  for (let i = 0; i < 46; i++) {
+    const r = (i % 3 === 0 ? 3.5 : 2) * scale;
+    ctx.fillRect(x + ((i * 0.6180339) % 1) * (w - r), y + ((i * 0.7548776) % 1) * (h - r), r, r);
   }
 }
 
@@ -1130,6 +1109,7 @@ function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: numbe
  * 메뉴 배경: 방울 나라의 밤 그림(web/art/menu.webp)을 화면에 꽉 차게 깔고, 반짝이는 별만 매 프레임 그린다.
  */
 export function drawMenuBackdrop(ctx: CanvasRenderingContext2D, time: number, night = false): void {
+  // 꾸미기 장식은 부른 쪽이 이 뒤에 덧그린다 (web/decor.ts)
   const cw = ctx.canvas.width;
   const ch = ctx.canvas.height;
   const img = ART.menu;
@@ -1220,6 +1200,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     ctx.fillStyle = GRASS_A;
     ctx.fillRect(ax, ay, bx - ax, by - ay);
   }
+  drawNight(ctx, g, ax, ay, bx - ax, by - ay, v.scale);
   // 울타리
   // 사탕 벽돌 테두리: 남색 외곽 + 분홍 벽돌 + 벽돌 이음매 + 바깥쪽 밝은 줄
   ctx.lineJoin = "round";
@@ -1335,6 +1316,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
         ctx.arc(x + Math.cos(a) * t.radius * 0.35 * v.scale, y + Math.sin(a) * t.radius * 0.35 * v.scale, t.radius * 0.14 * v.scale, 0, Math.PI * 2);
         ctx.stroke();
       }
+      // 어느 색으로 물드는지: 가운데 모양 표식
+      glyph(ctx, t.color, x, y, Math.max(10, t.radius * 0.3) * v.scale);
       continue;
     }
     // 자석 막대사탕: 크림색 막대 위에 색 사탕 (남색 외곽선)
@@ -1450,6 +1433,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     ctx.beginPath();
     ctx.arc(x, y, 7.5 * u, 0, Math.PI * 2);
     ctx.stroke();
+    // 색 띠만으로는 어느 색인지 알기 어려워 모양 표식도 얹는다
+    glyph(ctx, b.color, x, y, 13 * u);
     ctx.fillStyle = Math.floor(time * 10) % 2 ? "#ffe14d" : "#ff9f43";
     ctx.beginPath();
     ctx.arc(x + 14 * u, y - 15 * u, (2.8 + Math.sin(time * 20)) * u, 0, Math.PI * 2);
