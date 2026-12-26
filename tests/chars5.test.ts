@@ -66,7 +66,7 @@ describe("두근", () => {
     expect(nodesFor("thump").filter((n) => n.chars)).toHaveLength(3);
   });
 
-  it("갑옷이 대신 맞고 겹이 줄며, 연쇄가 나면 겹이 는다", () => {
+  it("갑옷이 대신 맞고 겹이 줄며, 연쇄가 모이면 겹이 는다", () => {
     const { g, w } = game("thump");
     run(g, 1);
     expect(w.charge).toBe(1); // 시작하자마자 한 겹
@@ -77,12 +77,15 @@ describe("두근", () => {
     g.player.iframes = 0;
     hurtPlayer(g, 10);
     expect(g.player.hp).toBe(hp - 10);
+    for (let i = 0; i < 89; i++) chargeOnPop(g, 3, 1);
+    expect(w.charge).toBe(0); // 연쇄 팝 90번이 모여야 한 겹
     chargeOnPop(g, 3, 1);
     expect(w.charge).toBe(1);
-    for (let i = 0; i < 9; i++) chargeOnPop(g, 3, 2);
-    expect(w.charge).toBe(2); // 겹 수 상한
-    chargeOnPop(g, 3, 0);
-    expect(w.charge).toBe(2);
+    for (let i = 0; i < 200; i++) chargeOnPop(g, 3, 2);
+    expect(w.charge).toBe(1); // 겹 수 상한
+    w.charge = 0;
+    for (let i = 0; i < 200; i++) chargeOnPop(g, 3, 0);
+    expect(w.charge).toBe(0); // 연쇄가 아닌 팝은 안 센다
   });
 
   it("해금: 넘긴 스테이지 누적 450", () => {

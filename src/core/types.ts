@@ -468,6 +468,8 @@ export const NO_INPUT: Input = { moveX: 0, moveY: 0, whistle: false };
 export interface WeaponInstance {
   /** 저금통에 모인 방울 수 */
   charge?: number;
+  /** 방울 갑옷의 다음 겹까지 모인 연쇄 팝 수 */
+  chained?: number;
   def: WeaponDef;
   level: WeaponLevel;
   cd: number;

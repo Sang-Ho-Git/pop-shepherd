@@ -36,7 +36,7 @@ export function weaponLevel(def: WeaponDef, lv: number | "evo", branch: string |
 }
 
 /** 작을수록 좋은 수치 (나머지는 클수록 좋다) */
-export const LOWER_IS_BETTER = new Set(["cooldown", "fuse", "minCushions", "minCluster", "secondDelay", "need", "min"]);
+export const LOWER_IS_BETTER = new Set(["cooldown", "fuse", "minCushions", "minCluster", "secondDelay", "need", "min", "per"]);
 
 function better(key: string, a: number, b: number): number {
   return LOWER_IS_BETTER.has(key) ? Math.min(a, b) : Math.max(a, b);
