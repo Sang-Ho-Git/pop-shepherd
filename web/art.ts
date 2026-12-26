@@ -142,7 +142,7 @@ export function portrait(id: string): { src: string; filter: string } | null {
 }
 
 /**
- * 아이콘 시트(8×13칸, 끝의 다섯 칸은 비어 있다)의 차례. tools/build-art.mjs의 ICON_ORDER와 맞물린다.
+ * 아이콘 시트(8×14칸, 끝의 다섯 칸은 비어 있다)의 차례. tools/build-art.mjs의 ICON_ORDER와 맞물린다.
  * 앞의 11칸은 무기, 다음 11칸은 패시브(data의 id 그대로), 그다음은 도전 카드 둘, 그다음은 회복·골드·한계 돌파 같은 그 밖의 것,
  * 그다음은 영구 강화 항목(data/meta_tree.json의 id), 끝은 나중에 더한 캐릭터 여덟의 무기와 강화, 바로 팡 카드 셋.
  */
@@ -164,10 +164,11 @@ const ICONS = [
   "prank", "prank_prickly", "prank_dry",
   "star_dust", "swap_hand", "twinkle_quilt", "twinkle_lamp", "twinkle_moon", "prank_shoes", "prank_bag", "prank_grin",
   "burst_paint", "burst_bombs", "burst_push",
+  "cheek_pouch", "echo_horn", "gulp_bib", "gulp_cheek", "gulp_belly", "echo_cape", "echo_voice", "echo_peak",
 ];
 /** 오늘의 장난 카드에 붙는 아이콘 (이름 앞에 CSS로 넣는다) */
 const PRANK_ICON: Record<string, string> = { swift: "swift_hooves", prickly: "prank_prickly", bare: "thick_fleece", dry: "prank_dry", pockets: "olly_saddle", bigshot: "tough" };
-const cell = (k: number): string => `${((k % 8) / 7) * 100}% ${(Math.floor(k / 8) / 12) * 100}%`;
+const cell = (k: number): string => `${((k % 8) / 7) * 100}% ${(Math.floor(k / 8) / 13) * 100}%`;
 /** 시트 주소는 한 번만 넣는다 (아이콘마다 넣으면 긴 데이터 주소가 되풀이된다) */
 if (typeof document !== "undefined") {
   const st = document.createElement("style");
