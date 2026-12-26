@@ -16,6 +16,8 @@ import type { FxMode } from "./quality.ts";
 import { runOutcome } from "../src/progression/outcome.ts";
 import { ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked } from "../src/progression/endless.ts";
 import { surgeMax } from "../src/progression/levelup.ts";
+import { addStage, contributions, emptyStory, LOW_HP, storyLines } from "../src/progression/story.ts";
+import type { RunStory } from "../src/progression/story.ts";
 import { BOONS, DAILY_BONUS, dailyChallenge, dailyKey, dailyMeta, isDailyUnlocked, recordDaily } from "../src/progression/daily.ts";
 import type { DailyChallenge, DailyRecord } from "../src/progression/daily.ts";
 import { activeCombos, combosWith } from "../src/progression/combos.ts";
@@ -388,6 +390,9 @@ interface Run {
   daily?: DailyChallenge;
   /** 켠 오늘의 장난 */
   pranks?: PrankId[];
+  /** 판 끝의 '이번 판 한마디'에 쓰는 기록 (없으면 아직 빈 것), 지금 스테이지에서 체력이 바닥이었던 시간 */
+  story?: RunStory;
+  lowTime?: number;
   locked?: string[];
   /** 업적용: 끝난 스테이지까지의 엘리트 처치, 성공한 도전 수, 무피해·보스·진화 */
   elites: number;
@@ -585,6 +590,8 @@ function beginStage(): void {
 /** 스테이지 하나의 기록을 런 기록에 더한다 */
 function addRunStats(): void {
   if (!run || !g) return;
+  run.story = addStage(run.story ?? emptyStory(), run.stageIndex + 1, g.weapons, g.stats.maxChain, run.lowTime ?? 0);
+  run.lowTime = 0;
   run.bestChain = Math.max(run.bestChain, g.stats.maxChain);
   run.cushionPops += g.stats.cushionPops;
   run.threeCushions += g.stats.threeCushions;
@@ -834,12 +841,37 @@ function finishDaily(won: boolean): null {
     el("h1", "", rec.won ? "방울 나라를 지켰다!" : "GAME OVER"),
     el("p", "lede", `${CHAR_NAME[rec.character] ?? rec.character} · Lv${g.player.level} · 클리어 ${rec.reached}/${CAMPAIGN.length} · ${clockText(rec.time)} · 터뜨린 방울 ${rec.pops}`),
     ...(res.best && rec.reached > 0 ? [el("p", "unlock-new", "오늘의 최고 기록!")] : []),
+    ...storyNodes(run.story ?? emptyStory(), []),
     ...(res.bonus > 0 ? [el("p", "coins", `코인 +${res.bonus}`), el("p", "small", `오늘 첫 완료 덤 ${DAILY_BONUS.base} + 스테이지당 ${DAILY_BONUS.perStage}`)] : []),
     ...(desktop && got.fresh.length > 0 ? [el("p", "unlock-new", `업적 달성: ${got.fresh.map(achievementName).join(", ")}`)] : []),
     row([button("다시 도전", startDaily), button("처음으로", () => renderTitle(), "btn ghost")]),
   ], botOnly() ? "panel" : "panel result-in");
   run = null;
   return null;
+}
+
+/** 결과 화면의 '이번 판 한마디'와 접어 둔 무기별 기여 막대 */
+function storyNodes(story: RunStory, firsts: string[]): HTMLElement[] {
+  const lines = storyLines(story, firsts);
+  const list = contributions(story);
+  const out: HTMLElement[] = [];
+  if (lines.length > 0) {
+    const box = el("div", "story");
+    box.append(el("strong", "", "이번 판 한마디"), ...lines.map((t) => el("span", "", t)));
+    out.push(box);
+  }
+  if (list.length > 0) {
+    const d = el("details", "contrib");
+    d.append(el("summary", "", "무기마다 맞힌 방울"));
+    const max = list[0]!.hits;
+    for (const c of list) {
+      const bar = el("span", "tbar");
+      bar.style.setProperty("--p", `${Math.round((100 * c.hits) / max)}%`);
+      d.append(row([el("span", "", c.name), bar, el("span", "n", String(c.hits))], "contrib-row"));
+    }
+    out.push(d);
+  }
+  return out;
 }
 
 function finishRun(won: boolean): RunNews | null {
@@ -858,6 +890,7 @@ function finishRun(won: boolean): RunNews | null {
   won = out.won;
   // 남은 인게임 골드도 코인으로 바뀐다 (완주·실패 모두)
   const goldLeft = g.player.gold;
+  const beforeRun = save;
   const rc = runCoins(Math.min(reached, CAMPAIGN.length), run.popped, goldLeft);
   const ec = endless ? endlessCoins(reached, run.popped, goldLeft) : null;
   const coins0 = ec ? ec.total : rc.total;
@@ -909,6 +942,8 @@ function finishRun(won: boolean): RunNews | null {
     extras = newlyUnlockedExtras(before, save);
   }
   screen = "result";
+  // 이 판에서 처음 해낸 것 (세이브에 적기 전과 견준다)
+  const firsts = run.dev ? [] : [...(won && beforeRun.wins === 0 ? ["15스테이지를 완주했다"] : []), ...(reached >= 5 && beforeRun.bestStage < 5 ? ["솜사탕 거인을 쓰러뜨렸다"] : []), ...(reached >= 10 && beforeRun.bestStage < 10 ? ["보름달 방울을 쓰러뜨렸다"] : [])];
   // 코인은 0에서 세어 올라간다 (결과 창이 멈춘 그림 같았다). 자동 판은 바로 최종 값.
   const coinLine = el("p", "coins coins-count", run.dev ? "시험 판이라 기록과 코인에 넣지 않았다" : `코인 +${botOnly() ? coins : 0}`);
   if (!run.dev && !botOnly() && coins > 0) {
@@ -930,6 +965,7 @@ function finishRun(won: boolean): RunNews | null {
     el("p", "eyebrow", `${run.hard ? "HARD · " : ""}${endless ? "끝없는 밤 · " : ""}${won ? "ALL CLEAR · 15스테이지 완주" : `STAGE ${run.stageIndex + 1}에서 쓰러짐`}`),
     el("h1", "", won ? "방울 나라를 지켰다!" : endless ? `STAGE ${reached} 돌파` : "GAME OVER"),
     el("p", "lede", `${CHAR_NAME[played] ?? played} · Lv${g.player.level} · 클리어 ${reached}${endless ? "" : `/${CAMPAIGN.length}`} · 터뜨린 방울 ${run.popped}`),
+    ...storyNodes(run.story ?? emptyStory(), firsts),
     ...(endless && !run.dev ? [el("p", "small", `끝없는 밤 최고 · ${CHAR_NAME[played] ?? played} ${save.characters[played]?.endlessBest ?? 0}스테이지 · 전체 ${save.endlessBest}스테이지`)] : []),
     el("p", "small", `가장 긴 연쇄 ${run.bestChain}${g.ball ? ` · 쿠션 팝 ${run.cushionPops} · 3쿠션 이상 ${run.threeCushions}` : ""}`),
     ...(found.length > 0 ? [el("p", "unlock-new", `도감에 새로: ${found.slice(0, 6).join(", ")}${found.length > 6 ? ` 외 ${found.length - 6}개` : ""}`)] : []),
@@ -2846,6 +2882,7 @@ function frame(now: number): void {
       while (acc >= DT && n < maxSteps) {
         prevEnemies = g.enemies;
         step(g, readInput());
+        if (run && !g.player.dead && g.player.hp < g.player.maxHp * LOW_HP) run.lowTime = (run.lowTime ?? 0) + DT;
         handleEvents(g);
         acc -= DT;
         n++;

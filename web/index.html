@@ -177,6 +177,13 @@
   .daily-pic { width: 160px; height: 120px; object-fit: cover; border-radius: 16px; border: 3px solid var(--ink); }
   .daily-past { margin: 0; }
   .title-modes { flex-wrap: wrap; }
+  .story { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 14px; border: 2px solid var(--plank-edge); border-radius: 12px; text-align: center; }
+  .story strong { font-family: var(--display); font-weight: 400; font-size: 14px; color: var(--sky); }
+  .story span { color: var(--cream); font-size: 15px; }
+  .contrib { font-size: 13px; color: var(--mute); }
+  .contrib summary { cursor: pointer; }
+  .contrib-row { display: grid; grid-template-columns: 9em minmax(80px, 240px) 4em; gap: 8px; align-items: center; margin-top: 3px; }
+  .contrib-row .tbar { display: block; height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--gold) var(--p), rgba(8,8,40,0.6) var(--p)); }
   .btn.start { font-size: 30px; padding: 16px 72px; min-width: 260px; }
   .title-modes .btn { min-width: 180px; }
   .btn.dev-toggle { font-size: 12px; opacity: 0.6; }
