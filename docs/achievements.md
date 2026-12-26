@@ -1,7 +1,7 @@
-# 스팀 업적 21개
+# 스팀 업적 23개
 
 판정은 `src/progression/achievements.ts`의 `earned(세이브)` 하나다. id는 스팀웍스에 같은 이름으로 등록한다. 숨김 업적은 없다.
-아이콘은 `assets/store/achievements/`에 256×256로 둔다. 21개 모두 달성·미달성 한 쌍이 있다.
+아이콘은 `assets/store/achievements/`에 256×256로 둔다. 달성·미달성 한 쌍씩이며, 끝없는 밤 업적 2개(`ENDLESS_20`, `ENDLESS_25`)는 아직 그림이 없다.
 
 ## 언제 달성되나
 - 판 중: 레벨업·보스/엘리트 처치·진화·큰 연쇄·스테이지 클리어·도전 성공·상자·상점 때 확인하고, 새 것은 한 줄로 알린다 (데스크톱판).
@@ -39,3 +39,5 @@
 | `META_FULL` | 끝까지 키웠다 | 한 캐릭터의 영구 강화를 100% 채운다 | save.ts `treeProgress` ≥ 1 | `META_FULL.png`, `META_FULL_locked.png` | 꽉 찬 별 트리 |
 | `ALL_WIN` | 일곱 친구의 밤 | 일곱 캐릭터 모두로 완주한다 | `characters[id].wins > 0` 일곱 모두 | `ALL_WIN.png`, `ALL_WIN_locked.png` | 일곱 친구가 나란히 선 모습 |
 | `ALL_HARD_WIN` | 일곱 친구의 매운 밤 | 일곱 캐릭터 모두로 하드를 완주한다 | `feats.hardWinners` 일곱 모두 (save.ts `recordRun`) | `ALL_HARD_WIN.png`, `ALL_HARD_WIN_locked.png` | 일곱 친구와 불꽃 왕관 |
+| `ENDLESS_20` | 잠 못 드는 밤 | 끝없는 밤에서 20스테이지를 넘긴다 | `endlessBest ≥ 20` (save.ts `recordRun`, 판 중에는 `liveFeats`) | `ENDLESS_20.png`, `ENDLESS_20_locked.png` | 초승달 아래 눈 비비는 방울 |
+| `ENDLESS_25` | 새벽이 올 때까지 | 끝없는 밤에서 25스테이지를 넘긴다 | `endlessBest ≥ 25` | `ENDLESS_25.png`, `ENDLESS_25_locked.png` | 해 뜨는 지평선과 방울 |
