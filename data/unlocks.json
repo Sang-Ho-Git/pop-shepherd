@@ -104,6 +104,11 @@
       "text": "하드 모드로 두 번 완주",
       "at": 34
     },
+    "stack": {
+      "any": [{ "kind": "total", "stat": "evolutions", "n": 90 }],
+      "text": "무기 진화 모두 합쳐 90번",
+      "at": 31
+    },
     "gulp": {
       "any": [{ "kind": "total", "stat": "cherries", "n": 600 }],
       "text": "체리 600개 줍기",

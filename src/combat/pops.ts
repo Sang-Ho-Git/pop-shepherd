@@ -5,6 +5,7 @@ import { SHOP } from "../data/index.ts";
 import { eclipseCap, specialDamageMul } from "./bosses.ts";
 import { milkDropMul } from "../core/stageNo.ts";
 import { breakGuard, guarded, splitOnDeath } from "./traits.ts";
+import { chargeOnPop } from "./charge.ts";
 
 /** 연쇄 단계 depth의 경험치 배율 */
 export function chainMultiplier(depth: number): number {
@@ -105,6 +106,7 @@ export function popCluster(g: Game, indices: number[], trigger: Enemy, color: Ma
   g.stats.xp += xp;
   dropGold(g, cx, cy, n * SHOP.goldPerPop * (1 + g.player.stats.gold_find) * bonus * mul * stageXpMul(g), n);
   recordPop(g, n, depth);
+  chargeOnPop(g, n);
   if (n >= RULES.record.bigPop) g.stats.bigPops++;
   g.stats.popsBy[by] = (g.stats.popsBy[by] ?? 0) + n;
   g.events.push({ type: "pop", ids, size: n, color, chainDepth: depth, xp, cushion, cushions, x: cx, y: cy, by });
