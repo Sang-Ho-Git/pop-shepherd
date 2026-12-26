@@ -180,7 +180,9 @@ function popWired(g: Game, popped: number[], depth: number, trigger: string): vo
  * 골드 주머니: 3마리 이상 팝은 그 자리에 주머니를 떨어뜨린다 (걸어가서 줍는다, 20초 뒤 사라짐).
  * 그보다 작은 팝(갈래 완성 효과의 2마리 팝)은 바로 들어온다.
  */
-function dropGold(g: Game, x: number, y: number, amount: number, n: number): void {
+function dropGold(g: Game, x: number, y: number, base: number, n: number): void {
+  // 갈림길의 골드 덤은 떨어질 때 붙는다 (주머니와 바로 들어오는 골드 모두)
+  const amount = base * (g.goldMul ?? 1);
   if (amount <= 0) return;
   if (n < RULES.match.minSize) {
     g.player.gold += amount;

@@ -1,3 +1,5 @@
+import { forkAfter, forkGame, forkStage, takeFork } from "../progression/fork.ts";
+import type { ForkId, ForkState } from "../progression/fork.ts";
 import { prankCoinMul, prankGame, prankStage } from "../progression/pranks.ts";
 import type { PrankId } from "../progression/pranks.ts";
 import { createGame, step } from "../core/game.ts";
@@ -133,6 +135,8 @@ export interface CampaignOptions {
   shop?: boolean;
   /** 색 공 규칙 (실험) */
   ballMode?: boolean;
+  /** 갈림길마다 고를 길 (없으면 갈림길 없음) */
+  fork?: ForkId;
   /** 끝없는 밤 (stages는 무시하고 죽을 때까지, maxStage까지) */
   endless?: boolean;
   maxStage?: number;
@@ -160,7 +164,7 @@ export function startStage(
   /** 색 공 규칙 (실험) */
   ballMode = false,
   /** 잠긴 무기(해금 전), 하드 모드 */
-  extra: { lockedWeapons?: string[]; hard?: boolean; /** false면 방울 나라 소식을 끈다 */ news?: boolean; /** 도전 카드 배율 */ dare?: { hpMul?: number; contactMul?: number }; endless?: { seed: number }; /** 오늘의 장난 */ pranks?: PrankId[]; /** 장난 세기를 덜어 낸다 (오늘의 도전) */ prankScale?: number } = {},
+  extra: { lockedWeapons?: string[]; hard?: boolean; /** false면 방울 나라 소식을 끈다 */ news?: boolean; /** 갈림길에서 고른 길 */ fork?: ForkState; /** 도전 카드 배율 */ dare?: { hpMul?: number; contactMul?: number }; endless?: { seed: number }; /** 오늘의 장난 */ pranks?: PrankId[]; /** 장난 세기를 덜어 낸다 (오늘의 도전) */ prankScale?: number } = {},
 ): Game {
   const startLv = meta?.specials.startWeaponLevel ?? 1;
   const n = Number(/\d+$/.exec(stageId)?.[0] ?? 0);
@@ -169,7 +173,8 @@ export function startStage(
   const base = extra.hard && !extra.endless ? hardStage(def, index, characterId) : def;
   const dared = extra.dare ? { ...base, enemyHpMul: base.enemyHpMul * (extra.dare.hpMul ?? 1), contactMul: (base.contactMul ?? 1) * (extra.dare.contactMul ?? 1) } : base;
   const pranks = extra.endless ? [] : (extra.pranks ?? []);
-  const st0 = prankStage(dared, pranks, extra.prankScale);
+  const fork = extra.fork && index < extra.fork.until ? extra.fork.id : "pass";
+  const st0 = forkStage(prankStage(dared, pranks, extra.prankScale), fork);
   const g = createGame({
     seed,
     character: meta?.character ?? character(characterId),
@@ -182,6 +187,7 @@ export function startStage(
     ballMode,
   });
   prankGame(g, pranks, extra.prankScale);
+  forkGame(g, fork);
   if (carry) {
     g.player.level = carry.level;
     g.player.passives = { ...carry.passives };
@@ -244,9 +250,10 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
   const out: StageResult[] = [];
   let carry: Carry | null = null;
   const meta = opts.applied ?? (opts.meta ? applyMeta(character(characterId), opts.meta) : null);
+  let forked: ForkState | undefined;
   const list = opts.endless ? Array.from({ length: opts.maxStage ?? 60 }, (_, i) => `stage${String(i + 1).padStart(2, "0")}`) : stages;
   for (const [i, id] of list.entries()) {
-    const g = startStage(seed * 100 + i, characterId, id, carry, meta, false, opts.ballMode ?? false, { lockedWeapons: opts.lockedWeapons, hard: opts.hard, endless: opts.endless ? { seed } : undefined, pranks: opts.pranks, prankScale: opts.prankScale });
+    const g = startStage(seed * 100 + i, characterId, id, carry, meta, false, opts.ballMode ?? false, { lockedWeapons: opts.lockedWeapons, hard: opts.hard, endless: opts.endless ? { seed } : undefined, pranks: opts.pranks, prankScale: opts.prankScale, fork: forked });
     const goldStart = g.player.gold;
     const revivesStart = g.player.revives;
     const hpStart = g.player.hp / g.player.maxHp;
@@ -315,6 +322,11 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
       const last = out[out.length - 1] as StageResult;
       last.bought = res.bought;
       last.evolved = [...chestEvolved, ...res.evolved];
+    }
+    // 갈림길: 측정에서는 늘 같은 길을 고른다
+    if (opts.fork && !opts.endless && forkAfter(i)) {
+      takeFork(g, opts.fork);
+      forked = { id: opts.fork, until: i + 1 + RULES.fork.stages };
     }
     carry = carryOf(g);
     opts.onCarry?.(i + 1, carry);

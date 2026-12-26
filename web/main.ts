@@ -24,6 +24,8 @@ import { BOONS, DAILY_BONUS, dailyChallenge, dailyKey, dailyMeta, isDailyUnlocke
 import type { DailyChallenge, DailyRecord } from "../src/progression/daily.ts";
 import { AIM_MODES, assistAim } from "../src/sim/aim.ts";
 import type { AimMode } from "../src/sim/aim.ts";
+import { forkAfter, forkOpen, pactWeapon, takeFork } from "../src/progression/fork.ts";
+import type { ForkId, ForkState } from "../src/progression/fork.ts";
 import { recordWeekly, STAMPS, stampsOf, weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
 import { activeCombos, combosWith } from "../src/progression/combos.ts";
 import { interruptedToast, restartNotices, tutorialMayShow } from "./notices.ts";
@@ -504,6 +506,9 @@ interface Run {
   daily?: DailyChallenge;
   /** 도전 중에 조준 도움을 켰다 */
   assisted?: boolean;
+  /** 갈림길에서 고른 길 (다음 다섯 스테이지), 이미 지나온 갈림길 */
+  fork?: ForkState;
+  forked?: number[];
   /** 켠 오늘의 장난 */
   pranks?: PrankId[];
   /** 판 끝의 '이번 판 한마디'에 쓰는 기록 (없으면 아직 빈 것), 지금 스테이지에서 체력이 바닥이었던 시간 */
@@ -664,7 +669,7 @@ function beginStage(): void {
   setHeroStars(starCount(save, run.character));
   setHeroSkin(wearsSkin(run.character));
   const id = stageId(run.stageIndex);
-  g = startStage(run.seed + run.stageIndex * 7919, run.character, id, run.carry, run.meta, true, ballMode, { lockedWeapons: run.locked, hard: run.hard, news: !auto?.nonews, endless: run.endless ? { seed: run.seed } : undefined, pranks: run.pranks, prankScale: run.daily ? RULES.pranks.dailyPower : 1, dare: darePick ? RULES.dare[darePick] : undefined });
+  g = startStage(run.seed + run.stageIndex * 7919, run.character, id, run.carry, run.meta, true, ballMode, { lockedWeapons: run.locked, hard: run.hard, news: !auto?.nonews, endless: run.endless ? { seed: run.seed } : undefined, pranks: run.pranks, prankScale: run.daily ? RULES.pranks.dailyPower : 1, dare: darePick ? RULES.dare[darePick] : undefined, fork: run.fork });
   stageDare = darePick;
   darePick = null;
   if (stageDare && auto) dbg.log.push(`도전 카드 s${run.stageIndex + 1} ${DARES[stageDare].name}`);
@@ -694,7 +699,7 @@ function beginStage(): void {
   stageNews = g.news ? (STAGE_NEWS[g.news] ?? null) : null;
   if (stageNews && auto) dbg.log.push(`소식 s${run.stageIndex + 1} ${stageNews.name}`);
   mission = run.stageIndex >= MISSION.from && run.stageIndex <= MISSION.to && st.clear !== "boss" ? (run.character === "cue" && ballMode ? { need: MISSION.cushionNeed[run.stageIndex - MISSION.from] ?? 30, got: 0, done: false, cushion: true } : { need: MISSION.need[run.stageIndex - MISSION.from] ?? 2, got: 0, done: false, cushion: false }) : null;
-  banner = { text: `${run.daily ? `${challengeName(run.daily)} · ` : ""}${run.hard ? "HARD · " : ""}${run.endless ? "끝없는 밤 · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${st.note ? ` · ${st.note}` : ""}${stageNews ? ` · 소식: ${stageNews.name} (${stageNews.text})` : ""}${mission ? ` · 도전: ${missionGoal()} (골드 +${MISSION.gold})` : ""}${stageDare ? ` · 도전 카드: ${DARES[stageDare].name} (${DARES[stageDare].risk})` : ""}`, t: stageNews || mission || stageDare || st.note ? 4.5 : 3 };
+  banner = { text: `${run.daily ? `${challengeName(run.daily)} · ` : ""}${run.hard ? "HARD · " : ""}${run.endless ? "끝없는 밤 · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${st.note ? ` · ${st.note}` : ""}${stageNews ? ` · 소식: ${stageNews.name} (${stageNews.text})` : ""}${mission ? ` · 도전: ${missionGoal()} (골드 +${MISSION.gold})` : ""}${stageDare ? ` · 도전 카드: ${DARES[stageDare].name} (${DARES[stageDare].risk})` : ""}${forkNow() ? ` · 갈림길: ${FORK_NAME[forkNow()!]}` : ""}`, t: stageNews || mission || stageDare || st.note ? 4.5 : 3 };
   // 클리어 순간에 뜬 업적 알림은 상점에 가려 다 못 봤을 수 있다: 다음 스테이지에서 다시
   const unread = interruptedToast(hint);
   if (unread) toasts.unshift(unread);
@@ -820,9 +825,55 @@ function endStage(): void {
     finishRun(true);
     return;
   }
+  if (forkAfter(run.stageIndex) && !run.forked?.includes(run.stageIndex) && forkOpen(save.runs, run)) return renderFork();
   shop = openShop(g, { extraSlots: run.meta.specials.shopSlots, freeRerolls: run.meta.specials.freeRerolls });
   screen = "shop";
   renderShop();
+}
+
+/** 갈림길 이름 */
+const FORK_NAME: Record<ForkId, string> = { crowd: "붐비는 길", pact: "대가를 치르는 길", pass: "곧장 가기" };
+
+/** 지금 스테이지에 걸려 있는 갈림길 */
+const forkNow = (): ForkId | null => (run?.fork && run.stageIndex < run.fork.until ? run.fork.id : null);
+
+/** 대장을 쓰러뜨린 뒤의 갈림길: 셋 중 하나를 고르고 정비 상점으로 */
+function renderFork(): void {
+  if (!run || !g) return;
+  screen = "shop";
+  const gg = g;
+  const up = pactWeapon(gg);
+  const stages = RULES.fork.stages;
+  const card = (id: ForkId, i: number, ic: HTMLElement | null, body: string, gain: string): HTMLButtonElement => {
+    const b = button("", () => {
+      const got = takeFork(gg, id);
+      run!.forked = [...(run!.forked ?? []), run!.stageIndex];
+      run!.fork = id === "pass" ? undefined : { id, until: run!.stageIndex + 1 + stages };
+      if (id === "pass") sfx.toggle(1);
+      else sfx.chest();
+      if (got.weapon) checkAchievements();
+      if (auto) dbg.log.push(`갈림길 s${run!.stageIndex + 1} ${FORK_NAME[id]}`);
+      endStage();
+    }, "card");
+    b.dataset.key = String(i + 1);
+    b.dataset.fork = id;
+    b.dataset.kind = `fork-${id}`;
+    b.append(cardHead(ic, FORK_NAME[id]), el("strong", "", gain), el("span", "", body));
+    return b;
+  };
+  const weapon = up ? gg.weapons.find((w) => w.def.id === up)! : null;
+  show([
+    el("p", "eyebrow", `STAGE ${run.stageIndex + 1} CLEAR!`),
+    el("h2", "", "갈림길"),
+    el("p", "lede", `고른 길은 다음 ${stages}스테이지 동안 이어진다`),
+    row([
+      card("crowd", 0, icon("tough"), `방울이 ${Math.round((1 / RULES.fork.crowd.intervalMul - 1) * 100)}% 더 자주 몰려오고, 받는 피해 +${Math.round((RULES.fork.crowd.contactMul - 1) * 100)}%`, `골드 +${Math.round((RULES.fork.crowd.goldMul - 1) * 100)}%`),
+      card("pact", 1, weapon ? icon(weapon.def.id) : icon("gold"), `최대 체력이 ${Math.round((1 - RULES.fork.pact.hpMul) * 100)}% 준다`, weapon ? `${weaponName(weapon.def.id)} +1단계` : `골드 +${RULES.fork.pact.gold}`),
+      card("pass", 2, uiIcon("flag"), "아무것도 바뀌지 않는다", "지금 그대로"),
+    ], "cards fork-cards"),
+  ], "panel shop fork");
+  // 실수로 고르지 않게 처음 초점은 '곧장 가기'
+  document.querySelector<HTMLElement>('button[data-fork="pass"]')?.focus({ preventScroll: true });
 }
 
 /** 정비 상점 앞: 스테이지에서 주운 상자를 하나씩 연다 */
@@ -2105,6 +2156,7 @@ function renderPause(): void {
     const surges = (Object.entries(game.player.surge) as [keyof typeof SURGE_NAMES, number][]).filter(([, n]) => (n ?? 0) > 0);
     const extra: HTMLElement[] = [
       ...combos.map((c) => chip(pairIcon(c.weapons), c.name, c.desc, "duo")),
+      ...(forkNow() ? [chip(icon(forkNow() === "crowd" ? "tough" : "gold"), FORK_NAME[forkNow()!], forkNow() === "crowd" ? "방울이 더 자주 몰려오고 골드를 더 번다" : "최대 체력이 줄었다")] : []),
       ...(game.player.boons ?? []).map((id) => chip(icon("boon"), cardInfo(game, { kind: "boon", id }).title, "이번 스테이지", "boon")),
       ...surges.map(([k, n]) => chip(icon("surge"), SURGE_NAMES[k], `×${n}`, "surge")),
       ...(run?.pranks ?? []).map((id) => chip(icon("prank"), PRANK_TEXT[id].name, "장난", "prank-on")),
@@ -3508,6 +3560,7 @@ function renderHud(game: Game): void {
     const tag = el("div", run?.hard ? "stage-tag hard" : "stage-tag", `${run?.daily ? `${challengeName(run.daily)} · ` : ""}${run?.hard ? "HARD · " : ""}${run?.endless ? "끝없는 밤 · " : ""}STAGE ${(run?.stageIndex ?? 0) + 1}`);
     if (stageNews) tag.append(el("span", "news", ` · ${stageNews.name}`));
     if (stageDare) tag.append(el("span", "dare", ` · ${DARES[stageDare].name}`));
+    if (forkNow()) tag.append(el("span", "dare", ` · ${FORK_NAME[forkNow()!]}`));
     missionEl = el("span", "news", missionText());
     tag.append(missionEl);
     mid.append(tag, goalEl);
@@ -4232,6 +4285,12 @@ function autoTick(dt: number): void {
       const w = g.weapons.find((x) => name.startsWith(weaponName(x.def.id)));
       const pick = w && botChooseBranch(w, g) === "B" ? 2 : 1;
       (overlay.querySelector(`button[data-key="${pick}"]`) as HTMLButtonElement | null)?.click();
+      return;
+    }
+    // 갈림길: 자동 플레이는 곧장 간다
+    const forkBtn = overlay.querySelector<HTMLButtonElement>('button[data-fork="pass"]');
+    if (forkBtn) {
+      forkBtn.click();
       return;
     }
     // 시뮬의 봇 상점과 같은 점수로 고른다 (체력이 60% 아래면 회복부터). 살 것이 없으면 다음 스테이지로
