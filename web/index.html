@@ -629,6 +629,9 @@
     width: min(calc(100% - 32px), calc(640px * var(--ui, 1))); margin: 0; padding: 10px 16px; text-align: center; pointer-events: none; box-sizing: border-box; word-break: keep-all;
     background: rgba(31,29,92,0.92); border: 3px solid var(--plank-edge); border-radius: 18px; font-size: calc(16px * var(--ui, 1)); line-height: 1.5; box-shadow: 0 0 0 3px var(--ink);
   }
+  /* 업적 알림: 조작 안내와 달리 금테와 트로피 */
+  #hint.award { border-color: var(--gold); color: #ffe9a0; font-family: var(--display); background: linear-gradient(180deg, rgba(91,66,153,0.96), rgba(51,36,110,0.96)); box-shadow: 0 0 0 3px var(--ink), 0 0 22px rgba(255,212,59,0.5); }
+  #hint.award::before { content: ""; display: inline-block; width: 1.9em; height: 1.9em; margin: -0.5em 0.5em -0.6em 0; background: var(--ui-trophy) center / contain no-repeat; }
   /* 터치 화면: 안내창이 오른쪽 아래 버튼(바꾸기·후!)을 덮지 않게 위쪽에 둔다 */
   @media (pointer: coarse) { #hint { bottom: auto; top: calc(132px + env(safe-area-inset-top, 0px)); } }
   #whistle {
