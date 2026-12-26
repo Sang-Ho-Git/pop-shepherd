@@ -27,6 +27,7 @@ import { interruptedToast, restartNotices, tutorialMayShow } from "./notices.ts"
 import type { Notice, RunNews } from "./notices.ts";
 import { achievementName, grant, THRESHOLD } from "../src/progression/achievements.ts";
 import type { Live } from "../src/progression/achievements.ts";
+import { guidesSeen, markGuide, wantsGuide } from "../src/progression/guide.ts";
 import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { FULL_STARS, SHINE_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
@@ -155,13 +156,43 @@ const CHAR_BLURB: Record<string, string> = {
   cue: "당구 고수. 조준선이 늘 보이고 쿠션에서 속도를 덜 잃는다. 브레이크 샷이 쿠션 길을 계산해 보조 공을 쏜다.",
   pale: "물감 장인. 터질 때 연쇄가 멀리 번진다. 색 웅덩이로 주변을 한 색으로 물들여 큰 무리를 만든다.",
   frost: "얼음 술사. 방울을 얼려 멈춰 세우고, 언 방울은 팝에 맞으면 더 멀리 날아 연쇄를 잇는다.",
-  boomer: "폭죽쟁이. 몸은 약하지만 한 방이 크다. 폭죽 통을 두고 빠지면 방울이 벽과 무리로 날아간다.",
+  boomer: "폭죽쟁이. 직격이 세고 방울을 멀리 날린다. 폭죽 통을 두고 빠지면 방울이 벽과 무리로 날아간다.",
   breeze: "바람 춤꾼. 가장 빠르고 멀리서도 줍는다. 부채 바람으로 방울을 한쪽으로 몰아 줄을 세운다.",
   spark: "번개 수리공. 떨어진 방울도 줄로 잇는다. 이은 것 하나만 터뜨리면 줄을 타고 모두 터진다.",
   sprout: "꽃밭 정원사. 새순을 심어 자리를 지킨다. 덩굴이 방울을 붙잡고, 꽃밭 안에서는 체력이 찬다.",
   yoyo: "요요 달인. 조준을 따라 요요를 끌고 다닌다. 알로 치고 곧게 당긴 줄로 방울을 쓸어 낸다.",
   twinkle: "별지기. 별을 떨어뜨려 방울을 무지개로 만든다. 무지개는 어느 색 공에도 터진다.",
   prank: "장난꾸러기. 방울의 자리를 몰래 바꿔 같은 색 셋을 만들어 낸다. 던지기만 하면 팡!",
+};
+/** 선택 카드의 한 줄: 그 캐릭터가 실제로 하는 일 */
+const CHAR_LINE: Record<string, string> = {
+  olly: "같은 색을 한 무리로 모은다",
+  shepherd: "방패로 막고 밀어낸다",
+  cue: "쿠션 길로 보조 공을 쏜다",
+  pale: "웅덩이로 한 색을 만든다",
+  frost: "얼려 멈추고 멀리 날린다",
+  boomer: "폭죽 통으로 크게 날린다",
+  breeze: "바람으로 방울을 쓸어 모은다",
+  spark: "줄로 이어 함께 터뜨린다",
+  sprout: "꽃밭에 붙잡고 회복한다",
+  yoyo: "요요와 줄로 쓸어 낸다",
+  twinkle: "별로 무지개 방울을 만든다",
+  prank: "자리를 바꿔 셋을 만든다",
+};
+/** 캐릭터를 처음 하는 판에 한 번 알려 주는 쓰는 법 */
+const CHAR_GUIDE: Record<string, string> = {
+  olly: "몽글: 짝꿍 방울이 같은 색을 모아 준다. 모인 무리에 공을 던지자",
+  shepherd: "뽀글: 범퍼 방패는 걷는 쪽 앞에 선다. 방울을 막아 주고, 공은 방패에서 튕긴다",
+  cue: "통통: 벽이나 블록에 한 번 튕겨 맞히면 더 세다. 조준선이 길을 보여 준다",
+  pale: "알록: 색 웅덩이가 방울을 한 색으로 물들인다. 그 색 공을 던지자",
+  frost: "꽁꽁: 언 방울은 터지는 충격을 받으면 더 멀리 난다. 언 방울 옆을 터뜨리자",
+  boomer: "펑펑: 폭죽 통은 발밑에 놓인다. 놓고 빠지면 방울이 날아가 부딪힌다",
+  breeze: "살랑: 부채 바람은 겨눈 쪽으로 분다. 방울을 모아 놓고 공을 던지자",
+  spark: "파직: 줄로 이어진 방울은 하나만 터뜨려도 다 따라 터진다",
+  sprout: "새록: 꽃밭 안에 서면 체력이 차고, 들어온 방울은 붙잡힌다",
+  yoyo: "빙글: 요요는 조준을 따라 움직인다. 줄을 휘둘러 방울을 쓸어 내자",
+  twinkle: "총총: 별 맞은 무지개 방울은 어느 색 공에도 터진다. 무지개를 노리자",
+  prank: "까불: 방울 자리가 바뀌어 같은 색 셋이 생긴다. 그곳에 같은 색 공을 던지자",
 };
 /** 기본값(1, 쿨다운은 0)과 다른 능력치 (선택 화면의 둘째 능력치 줄) */
 const STAT_NAME: [keyof CharacterDef["stats"], string][] = [
@@ -459,6 +490,7 @@ const AIM_GUIDE_SECONDS = 25;
 
 /** 이번 런에서 무기 이름 글자를 띄운 횟수 */
 let weaponNameShown: Record<string, number> = {};
+let guardSaid = 0;
 /** 첫 판 1스테이지의 첫 연쇄를 칭찬했는가 */
 let praisedChain = false;
 
@@ -475,6 +507,7 @@ function startRun(characterId: string, dev = false, force: { hard?: boolean; loc
   run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, extras: { bombPops: 0, bigPops: 0, longChains: 0, cherries: 0, cleanStages: 0 }, elites: 0, missions: 0, noHit: false, boss: false, evolved: [], dex: emptyDex(), seed: Math.floor(Math.random() * 1_000_000), endless: force.endless === true, hard: !force.endless && (force.hard ?? (!dev && hardMode && isHardUnlocked(save))), locked: dev && !force.lock ? [] : lockedWeapons(save), pranks: force.endless ? [] : (force.pranks ?? (!dev && isPranksUnlocked(save) ? chosenPranks() : [])) };
   if (force.daily) Object.assign(run, { daily: force.daily, seed: force.daily.seed, hard: false, locked: [], pranks: force.daily.pranks });
   weaponNameShown = {};
+  guardSaid = -10;
   praisedChain = false;
   resetQuality();
   // 시험 판은 하드·무기 잠금 없이 (기록에 남지 않는 연습). 자동 플레이 점검은 #auto-...-hard / -lock 으로 켠다
@@ -598,7 +631,18 @@ function beginStage(): void {
   if (unread) toasts.unshift(unread);
   hint = null;
   hintQueue = run.stageIndex === 0 && hintsLeft() > 0 ? [...HINTS_BALL] : [];
-  if (hintQueue.length > 0) {
+  const basics = hintQueue.length > 0;
+  // 첫 판 길잡이: 조작 안내가 나가는 판이면 그 뒤에. 띄우는 순간에 본 것으로 적는다
+  const who = run.character;
+  if (run.stageIndex === 0 && !run.daily && wantsGuide(save, who) && CHAR_GUIDE[who]) {
+    save = { ...save, guides: guidesSeen(save) };
+    hintQueue.push([basics ? 56 : 3, () => {
+      save = markGuide(save, who);
+      writeSave(store, save);
+      return CHAR_GUIDE[who]!;
+    }]);
+  }
+  if (basics) {
     try {
       localStorage.setItem(HINT_KEY, String(4 - hintsLeft()));
     } catch {
@@ -1404,10 +1448,9 @@ function renderSelect(endless = false): void {
       const own = el("span", "weapon", `시작 무기 · ${weaponName(ch.startWeapon)}`);
       const ownIcon = icon(ch.startWeapon);
       if (ownIcon) own.prepend(ownIcon);
-      // 한 줄 성격 = 소개 글의 첫 문장
       const name = el("strong", "", `${open ? "" : "🔒 "}${CHAR_NAME[id] ?? id}`);
       if (stars >= FULL_STARS) name.append(crown());
-      b.append(name, own, el("span", "trait", `${(CHAR_BLURB[id] ?? "").split(". ")[0]}.`));
+      b.append(name, own, el("span", "trait", CHAR_LINE[id] ?? ""));
       if (open) b.append(starRow(stars));
       if (open) {
         b.addEventListener("focus", () => showDetail(id));
@@ -1992,7 +2035,10 @@ function renderSettings(back: () => void): void {
     ], "row set-row"),
     row([
       el("span", "set-label", "조작 안내"),
-      button(hintsLeft() >= 3 ? "다음 판에 나온다" : "다시 보기", () => {
+      button(hintsLeft() >= 3 && save.guides?.length === 0 ? "다음 판에 나온다" : "다시 보기", () => {
+        // 캐릭터별 첫 판 길잡이도 함께 다시 나온다
+        save = { ...save, guides: [] };
+        writeSave(store, save);
         try {
           localStorage.removeItem(HINT_KEY);
         } catch {
@@ -2475,6 +2521,11 @@ function handleEvents(game: Game): void {
         break;
       }
       case "player-hit":
+        // 범퍼 방패를 든 동안에는 닿는 피해가 줄어든다: 배우는 동안 몇 번 알린다
+        if (!game.player.dead && game.walls.some((w) => w.carried) && game.time - guardSaid > 3 && (weaponNameShown["guard"] = (weaponNameShown["guard"] ?? 0) + 1) <= 5) {
+          guardSaid = game.time;
+          fx.push({ kind: "text", x: game.player.x, y: game.player.y - 40, t: 0, life: 1, color: "#ffe14d", text: "방패로 덜 아프다" });
+        }
         hitFlash = 0.25;
         shake = Math.min(14, shake + 6);
         if (!game.player.dead) sfx.hit();
@@ -2507,7 +2558,34 @@ function handleEvents(game: Game): void {
         }
         break;
       }
+      case "star-land": {
+        sfx.starfall();
+        fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.25, color: "#fff4aa", radius: 46 });
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * Math.PI * 2;
+          fx.push({ kind: "star", x: e.x, y: e.y, t: 0, life: 0.45, color: "#fff4aa", radius: 6, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130 });
+        }
+        if ((weaponNameShown["star-land"] = (weaponNameShown["star-land"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y - 26, t: 0, life: 1, color: "#fff4aa", text: "무지개!" });
+        break;
+      }
+      case "swap": {
+        // 바꿔치기: 두 자리를 서로 반대로 휜 두 줄로 잇는다 (방울이 순간이동한 것처럼 보이지 않게)
+        sfx.swap();
+        const mx = (e.ax + e.bx) / 2;
+        const my = (e.ay + e.by) / 2;
+        const ox = (e.by - e.ay) * 0.16;
+        const oy = -(e.bx - e.ax) * 0.16;
+        for (const [sign, color] of [[1, "#ff8fd8"], [-1, "#8ff0d0"]] as const) {
+          fx.push({ kind: "line", x: e.ax, y: e.ay, x2: mx + ox * sign, y2: my + oy * sign, t: 0, life: 0.5, color, radius: 5 });
+          fx.push({ kind: "line", x: mx + ox * sign, y: my + oy * sign, x2: e.bx, y2: e.by, t: 0, life: 0.5, color, radius: 5 });
+        }
+        fx.push({ kind: "ring", x: e.ax, y: e.ay, t: 0, life: 0.45, color: "#ff8fd8", radius: 34 });
+        fx.push({ kind: "ring", x: e.bx, y: e.by, t: 0, life: 0.45, color: "#8ff0d0", radius: 34 });
+        if ((weaponNameShown["swap"] = (weaponNameShown["swap"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.ax, y: e.ay - 26, t: 0, life: 1, color: "#ff8fd8", text: "바꿔!" });
+        break;
+      }
       case "zap": {
+        sfx.zap();
         // 번개 줄을 타고 따라 터짐: 터진 자리를 굵은 번개 모양으로 잇는다 (색이 아니라 꺾인 모양으로 알아본다)
         for (let k = 1; k < e.pts.length; k++) {
           const a = e.pts[k - 1]!;

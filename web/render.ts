@@ -804,6 +804,28 @@ function placeholderHero(id: string): HTMLImageElement | HTMLCanvasElement | nul
  */
 function drawFlowers(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
   const u = v.scale;
+  // 꽃밭 안에서 체력이 차는 동안: 머리 위로 떠오르는 초록 십자
+  const p = g.player;
+  if (!p.dead && p.hp < p.maxHp && g.flowers.some((f) => f.grow <= 0 && (f.weapon.level.params.heal ?? 0) > 0 && Math.hypot(p.x - f.x, p.y - f.y) <= f.radius)) {
+    const [px, py] = toScreen(v, p.x, p.y);
+    ctx.fillStyle = "#9dff7a";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.5 * u;
+    for (let k = 0; k < 3; k++) {
+      const rise = (time * 0.9 + k / 3) % 1;
+      const x = px + (k - 1) * 17 * u;
+      const y = py - (16 + rise * 34) * u;
+      const a = 6 * u;
+      const b = 2.2 * u;
+      ctx.globalAlpha = 1 - rise * 0.8;
+      ctx.beginPath();
+      for (const [dx, dy] of [[-b, -a], [b, -a], [b, -b], [a, -b], [a, b], [b, b], [b, a], [-b, a], [-b, b], [-a, b], [-a, -b], [-b, -b]] as const) ctx.lineTo(x + dx, y + dy);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
   for (const f of g.flowers) {
     const [x, y] = toScreen(v, f.x, f.y);
     const bloom = f.grow <= 0;
