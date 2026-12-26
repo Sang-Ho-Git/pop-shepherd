@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHARACTERS } from "../src/data/index.ts";
 import { newSave, parseSave, recordRun, serializeSave } from "../src/progression/save.ts";
-import { conditionProgress, newlyUnlocked, nextUnlock, UNLOCK_STATS, UNLOCKS } from "../src/progression/unlocks.ts";
+import { conditionProgress, emptyRunStats, newlyUnlocked, nextUnlock, UNLOCK_STATS, UNLOCKS } from "../src/progression/unlocks.ts";
 
 const run = (character: string, reached: number, extra: Record<string, number> = {}) => ({ character, reached, won: reached >= 15, coins: 0, ...extra });
 
@@ -26,16 +26,16 @@ describe("캐릭터 해금", () => {
     expect(newSave().unlocked).toEqual(["olly"]);
   });
 
-  it("스테이지 5를 클리어하면 양치기가, 적을 누적으로 많이 터뜨리면 팔레가 열린다 (어느 캐릭터로든)", () => {
+  it("스테이지 5를 클리어하면 양치기가, 색 폭탄을 누적으로 많이 터뜨리면 알록이 열린다 (어느 캐릭터로든)", () => {
     let s = recordRun(newSave(), run("olly", 4));
     expect(s.unlocked).toEqual(["olly"]);
     const before = s;
     s = recordRun(s, run("olly", 5));
     expect(newlyUnlocked(before, s)).toEqual(["shepherd"]);
-    const need = UNLOCKS.characters.pale!.any.find((c) => c.stat === "poppedEnemies")!.n;
-    s = recordRun(s, run("shepherd", 15, { poppedEnemies: need - 1 }));
+    const need = UNLOCKS.characters.pale!.any.find((c) => c.stat === "bombPops")!.n;
+    s = recordRun(s, run("shepherd", 15, { bombPops: need - 1 }));
     expect(s.unlocked).not.toContain("pale");
-    s = recordRun(s, run("shepherd", 1, { poppedEnemies: 1 }));
+    s = recordRun(s, run("shepherd", 1, { bombPops: 1 }));
     expect(s.unlocked).toContain("pale");
   });
 
@@ -49,13 +49,11 @@ describe("캐릭터 해금", () => {
     expect(s.unlocked).toContain("cue");
   });
 
-  it("3쿠션 팝으로도 큐가 열린다, 최고 기록은 한 판 기준", () => {
-    const need = UNLOCKS.characters.cue!.any.find((c) => c.stat === "threeCushions")!.n;
-    let s = recordRun(newSave(), run("olly", 1, { threeCushions: need, maxChain: 7 }));
+  it("최고 기록은 한 판 기준", () => {
+    let s = recordRun(newSave(), run("olly", 1, { threeCushions: 9, maxChain: 7 }));
     s = recordRun(s, run("olly", 1, { maxChain: 3 }));
-    expect(s.unlocked).toContain("cue");
     expect(s.bests.maxChain).toBe(7);
-    expect(s.bests.threeCushions).toBe(need);
+    expect(s.bests.threeCushions).toBe(9);
   });
 
   it("한 번 열린 캐릭터는 기록이 모자라도 다시 잠기지 않는다", () => {
@@ -87,13 +85,13 @@ describe("캐릭터 해금", () => {
     const r = parseSave(JSON.stringify({ ...newSave(), unlocked: ["gone", 3, "cue"], totals: { cushionPops: -4, reached: "x" }, bests: null }));
     if (!r.ok) throw new Error(r.error);
     expect(r.save.unlocked).toEqual(["olly", "cue"]);
-    expect(r.save.totals).toEqual({ poppedEnemies: 0, cushionPops: 0, threeCushions: 0, maxChain: 0, reached: 0 });
+    expect(r.save.totals).toEqual({ ...emptyRunStats(), reached: 0 });
     expect(r.save.bests.maxChain).toBe(0);
   });
 
   it("런 기록이 없는 RunResult(예전 호출)도 받는다", () => {
     const s = recordRun(newSave(), { character: "olly", reached: 3, won: false, coins: 10 });
-    expect(s.totals).toEqual({ poppedEnemies: 0, cushionPops: 0, threeCushions: 0, maxChain: 0, reached: 3 });
+    expect(s.totals).toEqual({ ...emptyRunStats(), reached: 3 });
   });
 });
 

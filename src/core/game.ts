@@ -108,6 +108,8 @@ export function createGame(cfg: GameConfig): Game {
       pops: 0,
       rootPops: 0,
       bombPops: 0,
+      bigPops: 0,
+      longChains: 0,
       bombDrops: 0,
       wrapUpPopped: 0,
       vanished: 0,

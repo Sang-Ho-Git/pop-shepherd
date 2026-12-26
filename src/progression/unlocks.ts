@@ -1,6 +1,7 @@
 import unlocksJson from "../../data/unlocks.json" with { type: "json" };
 import { CHARACTERS } from "../data/index.ts";
 import type { SaveData } from "./save.ts";
+import type { Game } from "../core/types.ts";
 
 /**
  * 캐릭터 해금 (런 밖). 처음에는 data/unlocks.json의 start만 열려 있고,
@@ -17,10 +18,20 @@ export interface RunStats {
   threeCushions: number;
   /** 가장 긴 연쇄 */
   maxChain: number;
+  /** 색 폭탄을 터뜨린 횟수 */
+  bombPops: number;
+  /** 한 번에 BIG_POP마리 이상 터뜨린 팝 수 */
+  bigPops: number;
+  /** 연쇄가 LONG_CHAIN단계까지 이어진 횟수 */
+  longChains: number;
+  /** 주운 체리 수 */
+  cherries: number;
+  /** 한 번도 안 맞고 넘긴 스테이지 수 */
+  cleanStages: number;
 }
 /** 누적 기록: 런 기록 + 클리어한 스테이지 수 합 */
 export type RunTotals = RunStats & { reached: number };
-export const RUN_STAT_KEYS = ["poppedEnemies", "cushionPops", "threeCushions", "maxChain"] as const satisfies readonly (keyof RunStats)[];
+export const RUN_STAT_KEYS = ["poppedEnemies", "cushionPops", "threeCushions", "maxChain", "bombPops", "bigPops", "longChains", "cherries", "cleanStages"] as const satisfies readonly (keyof RunStats)[];
 
 /** 조건에 쓸 수 있는 기록: 런 기록 + 클리어 스테이지(reached), 런 수(runs) */
 export type UnlockStat = keyof RunStats | "reached" | "runs" | "wins" | "evolved" | "winChars" | "hardWins" | "elites" | "evolutions";
@@ -40,6 +51,8 @@ export interface UnlockRule {
   any: UnlockCondition[];
   /** 선택 화면에 보일 조건 글 */
   text: string;
+  /** 보통 몇 판째에 열리는지 (캐릭터만. '다음 해금'을 고를 때 남은 판을 어림하는 데 쓴다) */
+  at?: number;
 }
 export interface UnlockData {
   start: string[];
@@ -52,7 +65,11 @@ export interface UnlockData {
 export const UNLOCKS = unlocksJson as UnlockData;
 
 export function emptyRunStats(): RunStats {
-  return { poppedEnemies: 0, cushionPops: 0, threeCushions: 0, maxChain: 0 };
+  return { poppedEnemies: 0, cushionPops: 0, threeCushions: 0, maxChain: 0, bombPops: 0, bigPops: 0, longChains: 0, cherries: 0, cleanStages: 0 };
+}
+/** 스테이지 하나가 끝났을 때 판 기록에 더할 값 (시뮬과 화면이 같이 쓴다) */
+export function stageExtras(s: Game["stats"], cleared: boolean): Pick<RunStats, "bombPops" | "bigPops" | "longChains" | "cherries" | "cleanStages"> {
+  return { bombPops: s.bombPops, bigPops: s.bigPops, longChains: s.longChains, cherries: s.milkPicked, cleanStages: cleared && s.damageTaken === 0 ? 1 : 0 };
 }
 export function emptyTotals(): RunTotals {
   return { ...emptyRunStats(), reached: 0 };
@@ -118,14 +135,17 @@ export function isCharacterUnlocked(save: SaveData, id: string): boolean {
   return save.unlocked.includes(id);
 }
 
-/** 아직 잠긴 캐릭터 중 가장 가까이 온 것과 그 조건 (다 열렸으면 null) */
+/**
+ * 아직 잠긴 캐릭터 중 가장 가까이 온 것과 그 조건 (다 열렸으면 null).
+ * 비율만 보면 '하드 완주 1/2'처럼 드물게 오르는 조건이 늘 앞서므로, 남은 비율 × 보통 열리는 판수(at)로 남은 판을 어림해 가장 작은 것을 고른다.
+ */
 export function nextUnlock(save: SaveData): { id: string; cond: UnlockCondition } | null {
-  let best: { id: string; cond: UnlockCondition; p: number } | null = null;
+  let best: { id: string; cond: UnlockCondition; left: number } | null = null;
   for (const [id, rule] of Object.entries(UNLOCKS.characters)) {
     if (!CHARACTERS[id] || isCharacterUnlocked(save, id)) continue;
     for (const cond of rule.any) {
-      const p = conditionProgress(save, cond);
-      if (!best || p > best.p) best = { id, cond, p };
+      const left = (1 - conditionProgress(save, cond)) * (rule.at ?? 10);
+      if (!best || left < best.left) best = { id, cond, left };
     }
   }
   return best && { id: best.id, cond: best.cond };

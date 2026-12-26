@@ -230,22 +230,18 @@ describe("요요", () => {
 describe("해금", () => {
   const r = (ch: string, extra: Record<string, unknown> = {}) => ({ character: ch, reached: 15, won: true, coins: 0, ...extra });
 
-  it("파직: 진화 누적 100번 (판 수로는 열리지 않는다)", () => {
+  it("파직: 긴 연쇄 누적, 새록: 서로 다른 캐릭터 8명으로 완주", () => {
     let s = newSave();
-    for (let i = 0; i < 32; i++) s = recordRun(s, { character: "olly", reached: 3, won: false, coins: 0, evolved: ["kick", "lasso", "herd_dog"] });
-    expect(statValue(s, "total", "evolutions")).toBe(96);
+    const need = UNLOCKS.characters.spark!.any[0]!.n;
+    s = recordRun(s, r("olly", { longChains: need - 1 }));
     expect(s.unlocked).not.toContain("spark");
     const before = s;
-    s = recordRun(s, r("olly", { evolved: ["kick", "lasso", "herd_dog", "shockwave"] }));
+    s = recordRun(s, r("olly", { longChains: 1 }));
     expect(newlyUnlocked(before, s)).toContain("spark");
-  });
-
-  it("새록: 넘긴 스테이지 누적 480", () => {
-    let s = newSave();
-    for (let i = 0; i < 31; i++) s = recordRun(s, r("olly"));
-    expect(s.totals.reached).toBe(465);
+    for (const ch of ["olly", "shepherd", "cue", "pale", "frost", "boomer", "breeze"]) s = recordRun(s, r(ch));
+    expect(statValue(s, "total", "winChars")).toBe(7);
     expect(s.unlocked).not.toContain("sprout");
-    s = recordRun(s, r("olly"));
+    s = recordRun(s, r("spark"));
     expect(s.unlocked).toContain("sprout");
   });
 
@@ -260,7 +256,7 @@ describe("해금", () => {
     const old = { version: 2, coins: 0, runs: 9, wins: 5, hardWins: 2, unlocked: ["olly", "sprout", "boomer"], totals: { reached: 100 } };
     const p = parseSave(JSON.stringify(old));
     if (!p.ok) throw new Error(p.error);
-    expect(p.save.unlocked).toEqual(expect.arrayContaining(["sprout", "boomer", "yoyo", "frost"]));
+    expect(p.save.unlocked).toEqual(expect.arrayContaining(["sprout", "boomer", "yoyo"]));
     expect(p.save.unlocked).not.toContain("spark");
   });
 });
