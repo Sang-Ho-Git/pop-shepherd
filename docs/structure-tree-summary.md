@@ -86,7 +86,7 @@
 
 12/24 새 캐릭터 셋(꽁꽁·펑펑·살랑)의 그림도 12/25에 넣었다 ●: `web/art/hero-<id>.webp`·`portrait-<id>.webp` 6장, 아이콘 12칸(무기 3 + 전용 강화 9), 해금 업적 3 × 2. 12/25에 늘어난 업적 13개의 아이콘도 넣었다 ● (목록은 `docs/achievements.md`).
 
-스팀 스크린샷은 `assets/store/screenshots/`(영어는 `screenshots-en/`)에 11장씩 있다 (선택 화면은 캐릭터가 늘면 다시 찍는다) (`tools/screenshots.mjs`로 다시 찍는다). 그림 바꿔 넣는 법은 `web/art/README.md`.
+스팀 스크린샷은 `assets/store/screenshots/`(영어는 `screenshots-en/`)에 13장씩 있다 (선택 화면은 캐릭터가 늘면 다시 찍는다) (`tools/screenshots.mjs`로 다시 찍는다). 그림 바꿔 넣는 법은 `web/art/README.md`.
 
 ## 9. 12/25에 더한 것
 - **캐릭터 일곱**: 꽁꽁(얼음 숨, 얼리기)·펑펑(폭죽 통)·살랑(부채 바람) 추가, 그림·아이콘·해금 업적 포함. 무기는 14종.
