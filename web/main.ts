@@ -1993,6 +1993,14 @@ let uiPref = (() => {
   }
 })();
 const UI_STEPS = [0, 1, 1.25, 1.5, 1.75, 2];
+const SHAKE_KEY = "pop-shepherd-shake";
+let shakeOn = (() => {
+  try {
+    return localStorage.getItem(SHAKE_KEY) !== "off";
+  } catch {
+    return true;
+  }
+})();
 const CVD_KEY = "pop-shepherd-color-assist";
 let colorAssist = (() => {
   try {
@@ -2126,7 +2134,9 @@ function renderSaveData(back: () => void, note = "", text = serializeSave(save),
         a.href = URL.createObjectURL(new Blob([serializeSave(save)], { type: "application/json" }));
         a.download = "pangclub-save.json";
         a.click();
-        URL.revokeObjectURL(a.href);
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        // 막힌 곳(웹 미리보기 등)에서는 아무 일도 안 일어날 수 있어 복사 길을 함께 알린다
+        again("파일 저장을 시작했다. 안 되면 '복사'로 글을 남기자");
       }, "btn ghost"),
       button("파일 불러오기", () => file.click(), "btn ghost"),
       button("붙여넣은 글 읽기", read, "btn ghost"),
@@ -2265,6 +2275,17 @@ function renderSettings(back: () => void): void {
     line("fx", "효과 줄이기",
       button(`${FX_LABEL[fxMode]}${fxMode === "auto" && quality.autoLow ? " (지금 줄임)" : ""}`, () => {
         setFxMode(FX_MODES[(FX_MODES.indexOf(fxMode) + 1) % FX_MODES.length]!);
+        again();
+      }, "btn ghost toggle"),
+    ),
+    line("fx", "화면 흔들림",
+      button(shakeOn ? "켜짐" : "꺼짐", () => {
+        shakeOn = !shakeOn;
+        try {
+          localStorage.setItem(SHAKE_KEY, shakeOn ? "on" : "off");
+        } catch {
+          // 기억하지 못해도 지금은 적용된다
+        }
         again();
       }, "btn ghost toggle"),
     ),
@@ -3426,7 +3447,7 @@ function frame(now: number): void {
     g.view = { w: Math.max(RULES.view.w * 0.5, canvas.width / v.scale), h: Math.max(RULES.view.h * 0.5, canvas.height / v.scale) };
     // 화면 흔들림: 팝·피격 때 잠깐 (줄인 움직임 설정이면 끈다)
     const calm = (REDUCED_MOTION?.matches ?? false) || lowEffects(quality, fxMode);
-    const sv = calm || shake <= 0 ? v : { ...v, ox: v.ox + (Math.random() - 0.5) * shake * v.scale, oy: v.oy + (Math.random() - 0.5) * shake * v.scale };
+    const sv = calm || !shakeOn || shake <= 0 ? v : { ...v, ox: v.ox + (Math.random() - 0.5) * shake * v.scale, oy: v.oy + (Math.random() - 0.5) * shake * v.scale };
     if (g.ball && screen === "play") {
       aimTick++;
       if (!aimCache || aimTick % 6 === 0) {
