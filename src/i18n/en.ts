@@ -368,6 +368,7 @@ export const EN: Record<string, string> = {
   "새로고침 (무료 {0})": "Reroll (free {0})",
   "새로고침 {0} 골드": "Reroll {0} gold",
   "정비 상점": "Pit Stop Shop",
+  "방울을 터뜨려 모은 골드로 산다. 남은 골드는 다음 정비로 이어진다": "Spend the gold you popped loose. What's left carries over to the next shop",
   "골드 {0} · 체력 {1}/{2}": "Gold {0} · HP {1}/{2}",
   "남은 골드는 판이 끝나면 영구 강화 코인이 된다. 멀리 갈수록 비율이 오른다 (지금 끝나면 코인 +{0})": "Leftover gold becomes upgrade coins when the run ends, at a better rate the farther you go (now: +{0})",
   "스테이지 {0}로": "To stage {0}",
