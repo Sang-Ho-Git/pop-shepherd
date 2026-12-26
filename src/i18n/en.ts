@@ -1050,6 +1050,8 @@ export const EN: Record<string, string> = {
   "별지기. 별을 떨어뜨려 방울을 무지개로 만든다. 무지개는 어느 색 공에도 터진다.": "Star keeper. Drops stars that turn bubbles rainbow. Rainbow pops with any color.",
   "장난꾸러기. 방울의 자리를 몰래 바꿔 같은 색 셋을 만들어 낸다. 던지기만 하면 팡!": "Little rascal. Sneakily swaps bubbles to line up three of a color. Just throw and pop!",
   "해 본 장난": "Pranks beaten",
+  "별지기.": "Star keeper.",
+  "장난꾸러기.": "Little rascal.",
   "별 다섯": "Five stars",
   "기본 옷": "Normal",
   "새 옷": "New look",
