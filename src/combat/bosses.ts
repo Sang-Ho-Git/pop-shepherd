@@ -152,7 +152,10 @@ export function tickBosses(g: Game): void {
       if (b.shieldT <= 0) b.shield = 0;
     }
     // 월식: 체력 선(2/3, 1/3)에 닿으면 eclipseTime 동안 피해를 받지 않는다. 공격은 계속한다
-    if ((b.eclipse ?? 0) > 0) b.eclipse = Math.max(0, b.eclipse! - DT);
+    if ((b.eclipse ?? 0) > 0) {
+      b.eclipse = Math.max(0, b.eclipse! - DT);
+      if (b.eclipse === 0) g.events.push({ type: "eclipse-end", id: e.id });
+    }
     const line = ECLIPSE_AT[b.eclipses ?? 0];
     if (p.eclipseTime && line !== undefined && e.hp <= e.maxHp * line + 1e-6) {
       b.eclipses = (b.eclipses ?? 0) + 1;

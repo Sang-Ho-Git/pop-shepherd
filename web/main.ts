@@ -16,7 +16,7 @@ import type { FxMode } from "./quality.ts";
 import { runOutcome } from "../src/progression/outcome.ts";
 import { ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked } from "../src/progression/endless.ts";
 import { surgeMax } from "../src/progression/levelup.ts";
-import { buyDecor, DECOR, shownDecor, toggleDecor } from "../src/progression/decor.ts";
+import { buyDecor, DECOR, DECOR_UNLOCK, decorOpen, shownDecor, toggleDecor, upgradeCount } from "../src/progression/decor.ts";
 import { drawDecor } from "./decor.ts";
 import { addStage, contributions, emptyStory, LOW_HP, rookieTip, storyLines } from "../src/progression/story.ts";
 import type { RunStory } from "../src/progression/story.ts";
@@ -796,6 +796,7 @@ function newlyFound(before: SaveData, after: SaveData): string[] {
 function startDaily(): void {
   const c = dailyChallenge(dailyKey(new Date()));
   startRun(c.character, false, { daily: c });
+  sfx.dailyStart();
 }
 
 const clockText = (sec: number): string => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
@@ -855,6 +856,10 @@ function finishDaily(won: boolean): null {
     ...(desktop && got.fresh.length > 0 ? [el("p", "unlock-new", `업적 달성: ${got.fresh.map(achievementName).join(", ")}`)] : []),
     row([button("다시 도전", startDaily), button("처음으로", () => renderTitle(), "btn ghost")]),
   ], botOnly() ? "panel" : "panel result-in");
+  if (!botOnly()) {
+    if (rec.won) sfx.win();
+    else sfx.dailyDone();
+  }
   run = null;
   return null;
 }
@@ -1009,6 +1014,9 @@ function finishRun(won: boolean): RunNews | null {
   if (!botOnly()) {
     if (won) sfx.win();
     else if (fresh.length > 0 || extras.weapons.length > 0 || extras.hard) sfx.unlock();
+    // 솜씨 별을 새로 채웠으면 반짝, 아니면 도감 새 항목에 조용한 두 방울 (둘 다 조금 늦게 난다)
+    if (!run.dev && starCount(save, played) > starCount(beforeRun, played)) sfx.star();
+    else if (found.length > 0) sfx.found();
   }
   // 완주하면 패널 위로 색 방울이 솟는다 (결과 창이 멈춘 그림 같았다)
   if (won && !botOnly()) {
@@ -1185,25 +1193,30 @@ function renderTitle(): void {
 /** 방울 나라 꾸미기: 코인으로 메뉴 배경의 장식을 사고, 산 것은 켜고 끈다 */
 function renderDecor(): void {
   screen = "meta";
+  const open = decorOpen(save);
   const cards = DECOR.map((d) => {
     const owned = save.decor.owned.includes(d.id);
     const off = save.decor.off.includes(d.id);
-    const short = !owned && save.coins < d.price;
+    const short = !owned && (!open || save.coins < d.price);
     const b = button("", () => {
+      const before = save;
       save = owned ? toggleDecor(save, d.id) : buyDecor(save, d.id);
+      if (owned) sfx.toggle(off ? 1 : 0);
+      else if (save !== before) sfx.buy();
       writeSave(store, save);
       renderDecor();
     }, owned ? (off ? "node decor" : "node decor done") : short ? "node decor short" : "node decor");
     // 못 사는 것도 꺼 두지 않는다: 패드·키보드로 둘러볼 수 있게 (눌러도 코인이 모자라면 그대로)
     if (short) b.setAttribute("aria-disabled", "true");
     b.dataset.decor = d.id;
-    b.append(el("strong", "", d.name), el("span", "", d.desc), el("span", "price", owned ? (off ? "숨김 · 눌러서 보이기" : "놓는 중 · 눌러서 숨기기") : short ? `${d.price} 코인 · ${d.price - save.coins} 모자람` : `${d.price} 코인`));
+    b.append(el("strong", "", d.name), el("span", "", d.desc), el("span", "price", owned ? (off ? "숨김 · 눌러서 보이기" : "놓는 중 · 눌러서 숨기기") : !open ? `${d.price} 코인 · 잠김` : short ? `${d.price} 코인 · ${d.price - save.coins} 모자람` : `${d.price} 코인`));
     return b;
   });
   show([
     el("p", "eyebrow sticky-coins", `코인 ${save.coins} · 장식 ${save.decor.owned.length}/${DECOR.length}`),
     el("h2", "", "방울 나라 꾸미기"),
     el("p", "small", "산 장식은 메뉴 배경에 놓인다. 게임의 힘은 달라지지 않는다."),
+    ...(open ? [] : [el("p", "small", `강해지는 게 먼저: 영구 강화를 ${DECOR_UNLOCK}번 찍으면 살 수 있다 (지금 ${upgradeCount(save)}번)`)]),
     row(cards, "decor-grid"),
     row([button("처음으로", () => renderTitle(), "btn ghost")]),
   ], "panel meta decor-panel");
@@ -1266,6 +1279,7 @@ function prankPicker(): HTMLElement {
         } catch {
           // 기억하지 못하면 이번 화면에서만 바뀌지 않는다
         }
+        sfx.toggle(picked ? 0 : 1);
         draw(id);
       }, picked ? "prank on" : "prank");
       b.setAttribute("aria-pressed", String(picked));
@@ -2499,7 +2513,9 @@ function handleEvents(game: Game): void {
         } as const;
         const [text, sub] = T[e.what];
         banner = { text, sub, t: e.what === "altar-gone" ? 1.2 : 2.6 };
-        if (e.what !== "altar-gone") sfx.warn();
+        if (e.what === "altar-open") sfx.altar();
+        else if (e.what === "parade") sfx.parade();
+        else if (e.what === "altar-taken") sfx.warn();
         break;
       }
       case "guard-break":
@@ -2546,6 +2562,7 @@ function handleEvents(game: Game): void {
         sfx.boss();
         shake = Math.min(18, shake + 10);
         const bossKind = game.enemies.find((x) => x.id === e.id)?.kind ?? "";
+        if (bossKind === "moon_bubble") sfx.moon();
         const bossName = game.enemyDefs[bossKind]?.name ?? "보스";
         banner = bossKind === "wool_giant"
           ? { text: `BOSS · ${bossName}`, sub: "빨간 바닥을 피하고, 머리 위 색 공을 맞혀라 · 돌진은 블록으로 유인", t: 3.5, mood: "boss" }
@@ -2566,7 +2583,11 @@ function handleEvents(game: Game): void {
       }
       case "eclipse":
         banner = { text: "월식!", sub: "잠깐 피해를 받지 않는다. 공격을 피해라", t: 2.4 };
-        sfx.warn();
+        sfx.eclipse();
+        break;
+      case "eclipse-end":
+        banner = { text: "월식 끝", sub: "다시 때릴 수 있다", t: 1.4 };
+        sfx.eclipseEnd();
         break;
       case "boss-phase":
         banner = { text: "PHASE 2", sub: "공격이 빨라진다", t: 2 };
@@ -2595,7 +2616,8 @@ function handleEvents(game: Game): void {
         break;
       }
       case "telegraph":
-        sfx.warn();
+        if (e.act === "spotlight") sfx.beam();
+        else sfx.warn();
         break;
       case "special-killed":
         if (e.rank === "boss") {

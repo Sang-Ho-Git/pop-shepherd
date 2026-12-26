@@ -1,6 +1,7 @@
 /**
  * 방울 나라 꾸미기: 코인으로 메뉴 배경에 놓는 장식을 모은다. 게임의 힘은 바꾸지 않는다 (영구 강화를 다 찍은 뒤 코인 쓸 곳).
- * 값의 합은 11,000코인: 완주 한 판이 400 안팎이라 30판쯤 모으면 다 산다.
+ * 값의 합은 11,000코인: 완주 한 판이 400 안팎(하드 800)이라 30판쯤(하드만 15판) 모으면 다 산다.
+ * 처음에는 잠겨 있다: 영구 강화를 DECOR_UNLOCK번 찍기 전에 장식에 코인을 써서 강해지는 게 늦어지지 않게.
  */
 import type { SaveData } from "./save.ts";
 
@@ -35,13 +36,21 @@ export function readDecor(v: unknown): DecorSave {
   return { owned, off: known(r.off).filter((id) => owned.includes(id)) };
 }
 
+/** 장식을 살 수 있게 되는 영구 강화 횟수 (모든 캐릭터 합) */
+export const DECOR_UNLOCK = 10;
+
+export const upgradeCount = (save: SaveData): number => Object.values(save.meta).reduce((a, p) => a + Object.values(p).reduce((b, n) => b + n, 0), 0);
+
+/** 이미 산 장식이 있으면 계속 열려 있다 (강화를 되돌려도) */
+export const decorOpen = (save: SaveData): boolean => save.decor.owned.length > 0 || upgradeCount(save) >= DECOR_UNLOCK;
+
 /** 지금 배경에 놓을 장식 */
 export const shownDecor = (save: SaveData): DecorId[] => DECOR.map((d) => d.id).filter((id) => save.decor.owned.includes(id) && !save.decor.off.includes(id));
 
-/** 사기. 이미 있거나 코인이 모자라면 그대로 */
+/** 사기. 아직 잠겼거나, 이미 있거나, 코인이 모자라면 그대로 */
 export function buyDecor(save: SaveData, id: string): SaveData {
   const d = DECOR.find((x) => x.id === id);
-  if (!d || save.decor.owned.includes(id) || save.coins < d.price) return save;
+  if (!d || !decorOpen(save) || save.decor.owned.includes(id) || save.coins < d.price) return save;
   return { ...save, coins: save.coins - d.price, decor: { ...save.decor, owned: [...save.decor.owned, id] } };
 }
 
