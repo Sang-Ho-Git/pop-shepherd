@@ -18,7 +18,7 @@ const cases = [
   { name: "evo", hash: "stage10-cue", lv: "evo", branch: "A", wait: 8000 },
 ];
 for (const c of cases) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
+  const ctx = await browser.newContext({ locale: "ko-KR", viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
   const p = await ctx.newPage();
   const errors = [];
   p.on("pageerror", (e) => errors.push(String(e)));
