@@ -9,4 +9,10 @@ describe("시뮬 불변식 퍼즈 (빠른 일부)", () => {
     expect(r.violations).toEqual([]);
     expect(r.stages).toBe(2);
   }, 60_000);
+
+  it("끝없는 밤: 뒤 스테이지(보스 포함)를 만들며 돌려도 불변식이 깨지지 않는다", () => {
+    const r = fuzzCampaign({ character: "olly", seed: 7, mode: "god", hard: false, meta: null, endless: true, stages: 20, seconds: 25 });
+    expect(r.violations).toEqual([]);
+    expect(r.stages).toBeGreaterThanOrEqual(16);
+  }, 120_000);
 });
