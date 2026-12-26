@@ -26,9 +26,13 @@ export const PALETTE: Record<Color, string> = {
 
 const GRASS_A = "#12163f";
 const OUTSIDE = "#080a24";
-const FENCE = "#ff6fb5";
-const FENCE_LIGHT = "#ffc2e2";
-const FENCE_DARK = "#a8327c";
+/** 울타리 사탕 벽돌 [벽돌, 밝은 줄, 이음매]: 구간마다 (분홍 / 보랏빛 / 민트 / 끝없는 밤은 금빛) */
+const FENCES = [
+  ["#ff6fb5", "#ffc2e2", "#a8327c"],
+  ["#b48bff", "#e6d6ff", "#6a3cc0"],
+  ["#5fe0b4", "#d0ffec", "#1f8a6c"],
+  ["#ffc65a", "#fff0c0", "#a8681c"],
+] as const;
 const INK = "#170f3a";
 
 /** 두 색을 섞는다 (#rrggbb, k=0이면 a, 1이면 b) */
@@ -89,12 +93,17 @@ export interface View {
  * 화면 배율: 기본은 1280×720 월드를 캔버스에 맞춘다. 세로 화면(휴대폰)에서는 그러면 너무 작아서,
  * 짧은 변에 월드 620px이 들어오도록 키운다 (보이는 범위는 좁아진다).
  */
-export function computeView(g: Game, cw: number, ch: number): View {
+/** 월드 1이 화면 몇 픽셀인가 */
+function computeScale(cw: number, ch: number): number {
   const vw = RULES.view.w;
   const vh = RULES.view.h;
   // 가로 화면(PC): 세로 620, 가로 1102(16:9 기준)가 늘 다 보이게 한다. 4:3에서 옆이 30% 좁아져 불리했다.
   // 세로 화면은 전처럼 짧은 변에 620을 맞춘다.
-  const scale = cw >= ch ? Math.min(ch / 620, cw / 1102) : Math.max(Math.min(cw / vw, ch / vh), Math.min(cw, ch) / 620);
+  return cw >= ch ? Math.min(ch / 620, cw / 1102) : Math.max(Math.min(cw / vw, ch / vh), Math.min(cw, ch) / 620);
+}
+
+export function computeView(g: Game, cw: number, ch: number): View {
+  const scale = computeScale(cw, ch);
   const hw = cw / scale / 2;
   const hh = ch / scale / 2;
   const clamp = (c: number, half: number, size: number, lo = 0, hi = 0): number => (half * 2 >= size ? size / 2 : Math.min(size - half + hi, Math.max(half - lo, c)));
@@ -999,6 +1008,212 @@ function paintNight(c: CanvasRenderingContext2D, night: number, w: number, h: nu
   c.restore();
 }
 
+/** 대장 스테이지의 바닥 한가운데에 까는 큰 무늬. 멀리서도 '여기는 대장 자리'로 읽히게, 방울보다는 옅게 */
+function paintBossFloor(c: CanvasRenderingContext2D, n: number, w: number, h: number, u: number): void {
+  const cx = w / 2;
+  const cy = h / 2;
+  const disc = (r: number, stops: [number, string][]): void => {
+    const g = c.createRadialGradient(cx, cy, 0, cx, cy, r);
+    for (const [k, col] of stops) g.addColorStop(k, col);
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(cx, cy, r, 0, Math.PI * 2);
+    c.fill();
+  };
+  const ring = (r: number, lw: number, col: string): void => {
+    c.strokeStyle = col;
+    c.lineWidth = lw * u;
+    c.beginPath();
+    c.arc(cx, cy, r, 0, Math.PI * 2);
+    c.stroke();
+  };
+  if (n === 5) {
+    // 솜사탕 성: 뭉게뭉게 테두리를 두른 분홍 융단과 네 귀퉁이의 솜사탕
+    c.fillStyle = "rgba(255,110,190,0.10)";
+    c.fillRect(0, 0, w, h);
+    const R = 360 * u;
+    c.fillStyle = "rgba(255,170,222,0.17)";
+    c.beginPath();
+    for (let k = 0; k < 20; k++) {
+      const a = (k / 20) * Math.PI * 2;
+      const x = cx + Math.cos(a) * R;
+      const y = cy + Math.sin(a) * R;
+      c.moveTo(x + 66 * u, y);
+      c.arc(x, y, 66 * u, 0, Math.PI * 2);
+    }
+    c.fill();
+    disc(R, [[0, "rgba(118,34,126,0.6)"], [0.8, "rgba(96,30,116,0.56)"], [1, "rgba(120,44,136,0.5)"]]);
+    ring(R * 0.9, 5, "rgba(255,196,232,0.32)");
+    ring(R * 0.82, 2.5, "rgba(255,196,232,0.22)");
+    // 돌돌 말린 사탕 무늬
+    c.strokeStyle = "rgba(255,190,232,0.16)";
+    c.lineWidth = 24 * u;
+    c.lineCap = "round";
+    for (let k = 0; k < 6; k++) {
+      c.beginPath();
+      for (let q = 0; q <= 16; q++) {
+        const a = (k / 6) * Math.PI * 2 + (q / 16) * 1.5;
+        const d = R * (0.16 + (q / 16) * 0.58);
+        c.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d);
+      }
+      c.stroke();
+    }
+    for (const [sx, sy] of [[0.1, 0.16], [0.9, 0.16], [0.1, 0.84], [0.9, 0.84]] as const) {
+      c.fillStyle = "rgba(255,190,230,0.2)";
+      c.beginPath();
+      for (const [dx, dy, r] of [[-1, 0.2, 0.7], [-0.2, -0.4, 0.95], [0.75, -0.1, 0.8], [0.1, 0.45, 0.8]] as const) {
+        c.moveTo(w * sx + dx * 74 * u + r * 74 * u, h * sy + dy * 74 * u);
+        c.arc(w * sx + dx * 74 * u, h * sy + dy * 74 * u, r * 74 * u, 0, Math.PI * 2);
+      }
+      c.fill();
+    }
+  } else if (n === 10) {
+    // 달빛 무도회: 바닥에 비친 큰 보름달, 달의 바다, 비스듬히 내려오는 달빛 줄기
+    c.fillStyle = "rgba(20,24,110,0.34)";
+    c.fillRect(0, 0, w, h);
+    const R = 330 * u;
+    c.save();
+    c.translate(cx, cy);
+    c.rotate(-0.55);
+    for (const [x, bw] of [[-560, 120], [-300, 70], [250, 90], [520, 150]] as const) {
+      const g = c.createLinearGradient(x * u, 0, (x + bw) * u, 0);
+      g.addColorStop(0, "rgba(190,210,255,0)");
+      g.addColorStop(0.5, "rgba(190,210,255,0.13)");
+      g.addColorStop(1, "rgba(190,210,255,0)");
+      c.fillStyle = g;
+      c.fillRect(x * u, -w, bw * u, w * 2);
+    }
+    c.restore();
+    disc(R * 1.5, [[0, "rgba(150,170,255,0.16)"], [0.66, "rgba(150,170,255,0.16)"], [1, "rgba(150,170,255,0)"]]);
+    disc(R, [[0, "rgba(104,116,200,0.4)"], [1, "rgba(76,88,176,0.44)"]]);
+    ring(R, 6, "rgba(226,234,255,0.34)");
+    c.fillStyle = "rgba(34,34,110,0.5)";
+    for (const [dx, dy, r] of [[-130, -90, 66], [70, -150, 38], [150, 20, 82], [-60, 110, 92], [110, 180, 40], [-210, 40, 34]] as const) {
+      c.beginPath();
+      c.arc(cx + dx * u, cy + dy * u, r * u, 0, Math.PI * 2);
+      c.fill();
+    }
+    // 달 둘레를 도는 별과 달 모양
+    c.fillStyle = "rgba(255,240,190,0.4)";
+    for (let k = 0; k < 24; k++) {
+      const a = (k / 24) * Math.PI * 2;
+      starShape(c, cx + Math.cos(a) * R * 1.17, cy + Math.sin(a) * R * 1.17, (k % 3 ? 6 : 13) * u, a);
+      c.fill();
+    }
+  } else {
+    // 무지개 궁전: 가운데서 퍼지는 무지개 고리와 금빛 햇살, 왕관
+    c.fillStyle = "rgba(70,40,130,0.26)";
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = "rgba(255,214,120,0.07)";
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      c.beginPath();
+      c.moveTo(cx, cy);
+      c.lineTo(cx + Math.cos(a - 0.09) * w, cy + Math.sin(a - 0.09) * w);
+      c.lineTo(cx + Math.cos(a + 0.09) * w, cy + Math.sin(a + 0.09) * w);
+      c.fill();
+    }
+    ["255,96,120", "255,170,80", "255,226,100", "96,226,150", "90,170,255", "176,120,255"].forEach((col, i) => ring((390 - i * 27) * u, 27, `rgba(${col},0.19)`));
+    disc(240 * u, [[0, "rgba(64,38,120,0.6)"], [1, "rgba(52,34,112,0.55)"]]);
+    ring(404 * u, 4, "rgba(255,240,200,0.32)");
+    ring(238 * u, 4, "rgba(255,240,200,0.3)");
+    c.fillStyle = "rgba(255,216,110,0.34)";
+    c.strokeStyle = "rgba(255,244,200,0.4)";
+    c.lineWidth = 5 * u;
+    c.lineJoin = "round";
+    c.beginPath();
+    for (const [dx, dy] of [[-104, 74], [-126, -52], [-54, 4], [0, -92], [54, 4], [126, -52], [104, 74]] as const) c.lineTo(cx + dx * u, cy + dy * u);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  }
+}
+
+/** 스테이지마다 바닥에 흩뿌리는 무늬: 그 스테이지의 이름에 맞춘 것 (개울=물방울, 꽃밭=꽃잎, 골짜기=구름, 블록=결정, 돌풍=바람결) */
+const FLOOR_MOTIF: Record<number, readonly ("drop" | "petal" | "cloud" | "gem" | "wind")[]> = {
+  2: ["drop"], 3: ["petal"], 4: ["cloud"], 6: ["petal"], 7: ["gem"], 8: ["wind"], 9: ["drop"], 11: ["drop", "cloud"], 12: ["petal", "wind"], 13: ["gem", "wind"], 14: ["petal", "cloud"],
+};
+/** 구간이 저물어 가는 색: 구간 안에서 뒤로 갈수록 조금씩 짙게 덮는다 (남색→보라 기운, 보라→자주 기운, 청록→남색 기운) */
+const BAND_TINT = ["120,60,190", "190,40,130", "40,60,190"];
+function paintStage(c: CanvasRenderingContext2D, n: number, w: number, h: number, u: number): void {
+  if (n < 1 || n > 15) return;
+  c.save();
+  if (n % 5 === 0) {
+    // 방울·붉은 예고가 묻히지 않는 세기로 (점검: 바닥 밝기를 앞 스테이지의 1.5배 안쪽으로)
+    c.globalAlpha = 0.62;
+    paintBossFloor(c, n, w, h, u);
+  } else {
+    const step = (n - 1) % 5;
+    if (step > 0) {
+      c.fillStyle = `rgba(${BAND_TINT[Math.floor((n - 1) / 5)]},${(0.035 * step).toFixed(3)})`;
+      c.fillRect(0, 0, w, h);
+    }
+    c.lineCap = c.lineJoin = "round";
+    (FLOOR_MOTIF[n] ?? []).forEach((kind, m) => {
+      const count = kind === "cloud" ? 13 : kind === "wind" ? 18 : 34;
+      for (let i = 0; i < count; i++) {
+        const x = ((i * 0.6180339 + m * 0.37 + n * 0.11) % 1) * w;
+        const y = ((i * 0.7548776 + m * 0.53 + n * 0.07) % 1) * h;
+        const s = (0.75 + ((i * 0.37) % 1) * 0.7) * u;
+        c.save();
+        c.translate(x, y);
+        if (kind === "cloud") {
+          c.fillStyle = "rgba(205,215,255,0.085)";
+          c.beginPath();
+          for (const [dx, dy, r] of [[-62, 10, 26], [-26, -10, 38], [22, -16, 44], [66, 8, 28]] as const) {
+            c.moveTo((dx + r) * s, dy * s);
+            c.arc(dx * s, dy * s, r * s, 0, Math.PI * 2);
+          }
+          c.rect(-66 * s, 8 * s, 132 * s, 27 * s);
+          c.fill("nonzero");
+        } else if (kind === "petal") {
+          c.rotate(i * 2.4);
+          c.fillStyle = i % 3 ? "rgba(255,168,214,0.17)" : "rgba(255,226,150,0.15)";
+          c.beginPath();
+          c.moveTo(0, -17 * s);
+          c.quadraticCurveTo(15 * s, -6 * s, 0, 17 * s);
+          c.quadraticCurveTo(-15 * s, -6 * s, 0, -17 * s);
+          c.fill();
+        } else if (kind === "drop") {
+          c.fillStyle = "rgba(140,220,255,0.15)";
+          c.beginPath();
+          c.moveTo(0, -20 * s);
+          c.quadraticCurveTo(15 * s, 0, 11 * s, 9 * s);
+          c.arc(0, 8 * s, 11.5 * s, 0.1, Math.PI - 0.1);
+          c.quadraticCurveTo(-15 * s, 0, 0, -20 * s);
+          c.fill();
+        } else if (kind === "gem") {
+          c.rotate(i * 1.3);
+          c.fillStyle = "rgba(190,180,255,0.13)";
+          c.strokeStyle = "rgba(220,214,255,0.2)";
+          c.lineWidth = 2 * s;
+          c.beginPath();
+          for (const [dx, dy] of [[0, -20], [12, -5], [8, 17], [-8, 17], [-12, -5]] as const) c.lineTo(dx * s, dy * s);
+          c.closePath();
+          c.fill();
+          c.stroke();
+          c.beginPath();
+          c.moveTo(0, -20 * s);
+          c.lineTo(0, 17 * s);
+          c.stroke();
+        } else {
+          c.strokeStyle = "rgba(214,232,255,0.13)";
+          c.lineWidth = 5 * s;
+          c.beginPath();
+          c.moveTo(-90 * s, 8 * s);
+          c.quadraticCurveTo(-20 * s, -14 * s, 46 * s, 0);
+          c.arc(48 * s, -19 * s, 19 * s, Math.PI / 2, -Math.PI * 0.8, true);
+          c.moveTo(-60 * s, 26 * s);
+          c.quadraticCurveTo(0, 12 * s, 64 * s, 24 * s);
+          c.stroke();
+        }
+        c.restore();
+      }
+    });
+  }
+  c.restore();
+}
+
 /** 깊은 밤의 살아 있는 부분: 몇 별만 반짝인다. 바닥 그림이 아직 없을 때는 색만 덮는다 */
 function drawNight(ctx: CanvasRenderingContext2D, g: Game, x: number, y: number, w: number, h: number, scale: number, time: number, baked: boolean): void {
   const night = g.stage?.night ?? 0;
@@ -1024,32 +1239,94 @@ function drawNight(ctx: CanvasRenderingContext2D, g: Game, x: number, y: number,
 }
 
 /** 스테이지 묶음마다 바닥 그림을 바꾼다 (1~5 남색 밤, 6~10 보라 놀이방, 11~15 청록 물가, 16~ 끝없는 밤) */
-function floorTheme(g: Game): number {
-  const n = Number(/\d+/.exec(g.stage?.id ?? "")?.[0] ?? 1);
-  return Math.min(ART.floors.length - 1, Math.max(0, Math.floor((n - 1) / 5)));
+const stageNo = (g: Game): number => Number(/\d+/.exec(g.stage?.id ?? "")?.[0] ?? 1);
+const floorTheme = (n: number): number => Math.min(ART.floors.length - 1, Math.max(0, Math.floor((n - 1) / 5)));
+
+/** 다 그린(또는 그리는 중인) 바닥 한 장. bands만큼 그렸다 */
+interface Floor {
+  canvas: HTMLCanvasElement;
+  x: CanvasRenderingContext2D;
+  img: HTMLImageElement;
+  /** 크기를 뺀 이름 (판 크기·스테이지·밤) */
+  id: string;
+  rs: number;
+  stage: number;
+  night: number;
+  bands: number;
+}
+/** 바닥을 이만큼의 가로 띠로 나눠 칠한다: 통째로 칠하면 한 번에 40~90ms가 들어 스테이지 시작이 툭 끊겼다 */
+const FLOOR_BANDS = 16;
+let floorNow: Floor | null = null;
+let floorNext: Floor | null = null;
+
+const floorScale = (aw: number, ah: number, scale: number): number => Math.min(scale, Math.sqrt(6_000_000 / (aw * ah)));
+const floorId = (aw: number, ah: number, stage: number, night: number): string => `${aw}x${ah}n${night}s${stage}`;
+
+function newFloor(aw: number, ah: number, scale: number, stage: number, night: number): Floor | null {
+  const img = ART.floors[floorTheme(stage)];
+  if (typeof document === "undefined" || !img || !ready(img)) return null;
+  const rs = floorScale(aw, ah, scale);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.ceil(aw * rs);
+  canvas.height = Math.ceil(ah * rs);
+  // 여러 번 읽어도 그래픽 카드에 남아 있게 (willReadFrequently를 안 적으면 브라우저가 느린 쪽으로 옮긴다)
+  const x = canvas.getContext("2d", { alpha: false, willReadFrequently: false });
+  if (!x) return null;
+  x.imageSmoothingQuality = "high";
+  return { canvas, x, img, id: floorId(aw, ah, stage, night), rs, stage, night, bands: 0 };
 }
 
-let grassCache: { canvas: HTMLCanvasElement; key: string; rs: number } | null = null;
+/** 바닥을 from번 띠부터 to번 띠 앞까지 칠한다 (띠 끝은 픽셀에 딱 맞아 이음매가 없다) */
+function paintFloor(f: Floor, to: number): void {
+  const { x, canvas: c } = f;
+  const y0 = Math.floor((c.height * f.bands) / FLOOR_BANDS);
+  const y1 = Math.floor((c.height * to) / FLOOR_BANDS);
+  x.save();
+  x.beginPath();
+  x.rect(0, y0, c.width, y1 - y0);
+  x.clip();
+  x.drawImage(f.img, 0, 0, c.width, c.height);
+  if (floorTheme(f.stage) < 3) paintStage(x, f.stage, c.width, c.height, f.rs);
+  if (f.night > 0) paintNight(x, Math.min(3, f.night), c.width, c.height, f.rs);
+  x.restore();
+  f.bands = to;
+}
+
+/**
+ * 다음에 쓸 바닥을 메뉴가 떠 있는 동안 한 프레임에 한 띠씩 미리 칠한다 (정비 화면 → 다음 스테이지, 제목·캐릭터 선택 → 1스테이지).
+ * 다 칠하기 전에 판이 시작되면 남은 띠만 마저 칠한다.
+ */
+export function prepareFloor(stage: number, night: number, cw: number, ch: number): void {
+  const { w: aw, h: ah } = RULES.arena;
+  const scale = computeScale(cw, ch);
+  const id = floorId(aw, ah, stage, night);
+  const rs = floorScale(aw, ah, scale);
+  if (floorNow?.id === id && floorNow.rs >= rs) return;
+  if (floorNext?.id !== id || floorNext.rs !== rs) {
+    floorNext = newFloor(aw, ah, scale, stage, night);
+    return;
+  }
+  if (floorNext.bands >= FLOOR_BANDS) return;
+  paintFloor(floorNext, floorNext.bands + 1);
+  // 그리기 명령은 쓰일 때까지 미뤄진다: 한 점을 읽어 이 띠를 지금 칠하게 한다 (안 읽으면 판 첫 프레임에 몰려 나눈 보람이 없었다)
+  floorNext.x.getImageData(0, 0, 1, 1);
+}
+
 /**
  * 바닥 그림(web/art/floorN.webp)을 화면 배율에 맞춰 한 번 늘려 둔다 (매 프레임 큰 그림을 늘리지 않게).
  * 600만 픽셀을 넘지 않는 배율까지만 만들고 그 위로는 늘려 붙인다.
+ * 판 도중에 해상도가 낮아지면 큰 것을 그대로 쓴다: 느려서 낮춘 순간에 새로 칠하면 더 끊긴다.
  */
-function grassImage(aw: number, ah: number, scale: number, theme: number, night: number): { canvas: HTMLCanvasElement; rs: number } | null {
-  const img = ART.floors[theme];
-  if (typeof document === "undefined" || !ready(img)) return null;
-  const rs = Math.min(scale, Math.sqrt(6_000_000 / (aw * ah)));
-  const key = `${aw}x${ah}@${rs.toFixed(3)}#${theme}n${night}`;
-  if (grassCache?.key === key) return grassCache;
-  const c = document.createElement("canvas");
-  c.width = Math.ceil(aw * rs);
-  c.height = Math.ceil(ah * rs);
-  const x = c.getContext("2d", { alpha: false });
-  if (!x) return null;
-  x.imageSmoothingQuality = "high";
-  x.drawImage(img, 0, 0, c.width, c.height);
-  if (night > 0) paintNight(x, Math.min(3, night), c.width, c.height, rs);
-  grassCache = { canvas: c, key, rs };
-  return grassCache;
+function grassImage(aw: number, ah: number, scale: number, night: number, stage: number): Floor | null {
+  const id = floorId(aw, ah, stage, night);
+  const rs = floorScale(aw, ah, scale);
+  if (floorNow?.id === id && floorNow.rs >= rs) return floorNow;
+  const f = floorNext?.id === id && floorNext.rs >= rs ? floorNext : newFloor(aw, ah, scale, stage, night);
+  if (!f) return null;
+  if (f.bands < FLOOR_BANDS) paintFloor(f, FLOOR_BANDS);
+  if (f === floorNext) floorNext = null;
+  floorNow = f;
+  return f;
 }
 
 /** 바닥에 드리운 그림자 (물건이 바닥에 놓여 보이게). 부드럽게 번진 그림 한 장을 늘려 쓴다 */
@@ -1514,8 +1791,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   if (by < ch) ctx.fillRect(0, Math.floor(by), cw, ch - Math.floor(by));
   if (ax > 0) ctx.fillRect(0, 0, Math.ceil(ax), ch);
   if (bx < cw) ctx.fillRect(Math.floor(bx), 0, cw - Math.floor(bx), ch);
-  const theme = floorTheme(g);
-  const grass = grassImage(g.arena.w, g.arena.h, v.scale, theme, g.stage?.night ?? 0);
+  const theme = floorTheme(stageNo(g));
+  const grass = grassImage(g.arena.w, g.arena.h, v.scale, g.stage?.night ?? 0, stageNo(g));
   if (grass) {
     // 미리 그려 둔 바닥에서 보이는 부분만 복사
     const k = grass.rs / v.scale;
@@ -1530,6 +1807,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   }
   drawNight(ctx, g, ax, ay, bx - ax, by - ay, v.scale, time, !!grass);
   // 울타리
+  const [FENCE, FENCE_LIGHT, FENCE_DARK] = FENCES[Math.min(FENCES.length - 1, theme)]!;
   // 사탕 벽돌 테두리: 남색 외곽 + 분홍 벽돌 + 벽돌 이음매 + 바깥쪽 밝은 줄
   ctx.lineJoin = "round";
   ctx.strokeStyle = INK;
