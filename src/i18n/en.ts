@@ -978,7 +978,7 @@ export const EN: Record<string, string> = {
   /* ── 무기 짝 효과 ── */
   "짝 효과": "Duo bonus",
   "짝": "Duo",
-  "모아서 뻥": "Gather and boom",
+  "모아서 팡": "Gather and boom",
   "벽치기": "Wall kick",
   "빙글 채찍": "Twirl whip",
   "달콤한 물감": "Sweet paint",

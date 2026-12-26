@@ -1,5 +1,5 @@
 [
-  {"id": "gather_blast", "name": "모아서 뻥", "weapons": ["shockwave", "magnet_totem"], "desc": "연쇄 범위 +8%", "bonus": {"chain_radius": 0.08}},
+  {"id": "gather_blast", "name": "모아서 팡", "weapons": ["shockwave", "magnet_totem"], "desc": "연쇄 범위 +8%", "bonus": {"chain_radius": 0.08}},
   {"id": "wall_kick", "name": "벽치기", "weapons": ["kick", "reflect_wall"], "desc": "날리는 힘 +8%", "bonus": {"knock_power": 0.08}},
   {"id": "twirl_rope", "name": "빙글 채찍", "weapons": ["lasso", "whirlwind"], "desc": "무기 범위 +8%", "bonus": {"area": 0.08}},
   {"id": "sweet_paint", "name": "달콤한 물감", "weapons": ["paint_gun", "magnet_totem"], "desc": "줍는 거리 +20%", "bonus": {"pickup": 0.2}},
