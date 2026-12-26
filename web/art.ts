@@ -131,11 +131,17 @@ const ICONS = [
   "spark_wire", "seed_pot", "yoyo",
   "spark_boots", "spark_coil", "spark_core", "sprout_bark", "sprout_sun", "sprout_rain", "yoyo_glove", "yoyo_string",
   "yoyo_bead",
+  "prank", "prank_prickly", "prank_dry",
 ];
+/** 오늘의 장난 카드에 붙는 아이콘 (이름 앞에 CSS로 넣는다) */
+const PRANK_ICON: Record<string, string> = { swift: "swift_hooves", prickly: "prank_prickly", echo: "shockwave", dry: "prank_dry", pockets: "olly_saddle", bigshot: "tough" };
+const cell = (k: number): string => `${((k % 8) / 7) * 100}% ${(Math.floor(k / 8) / 10) * 100}%`;
 /** 시트 주소는 한 번만 넣는다 (아이콘마다 넣으면 긴 데이터 주소가 되풀이된다) */
 if (typeof document !== "undefined") {
   const st = document.createElement("style");
-  st.textContent = `.ico { background-image: url("${icons}"); }`;
+  st.textContent = `.ico, .prank strong::before, .pranks > button::before { background-image: url("${icons}"); }
+.pranks > button::before { background-position: ${cell(ICONS.indexOf("prank"))}; }
+${Object.entries(PRANK_ICON).map(([id, ic]) => `.prank[data-prank="${id}"] strong::before { background-position: ${cell(ICONS.indexOf(ic))}; }`).join("\n")}`;
   document.head.append(st);
 }
 /**
@@ -162,7 +168,7 @@ export function icon(id: string, evo = false): HTMLElement | null {
   const e = document.createElement("i");
   e.className = evo ? "ico evo" : "ico";
   e.setAttribute("aria-hidden", "true");
-  e.style.backgroundPosition = `${((k % 8) / 7) * 100}% ${(Math.floor(k / 8) / 10) * 100}%`;
+  e.style.backgroundPosition = cell(k);
   return e;
 }
 
