@@ -33,7 +33,7 @@
   "cue": {
     "id": "cue",
     "name": "통통 (당구)",
-    "contactCut": 0.3,
+    "contactCut": 0.4,
     "startWeapon": "break_shot",
     "stats": {
       "max_hp": 125,
@@ -104,7 +104,7 @@
       "knock_power": 1,
       "cooldown": 0,
       "area": 1,
-      "chain_radius": 1.2,
+      "chain_radius": 1,
       "direct_dmg": 1,
       "pickup": 1,
       "armor": 1,
@@ -167,7 +167,7 @@
       "cooldown": 0,
       "area": 1,
       "chain_radius": 1,
-      "direct_dmg": 1.2,
+      "direct_dmg": 1,
       "pickup": 1,
       "armor": 1,
       "regen": 0,
