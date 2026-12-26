@@ -139,6 +139,9 @@ export function checkState(g: Game, bad: (rule: string, detail: string) => void,
     }
   }
   for (const f of g.effects) num("effect.t", f.t);
+  for (const f of g.flowers) for (const v of [f.x, f.y, f.t, f.grow, f.radius]) num("flower", v);
+  for (const w of g.weapons) for (const y of w.yoyos ?? []) for (const v of [y.x, y.y, y.t, y.tx, y.ty]) num("yoyo", v);
+  for (const e of g.enemies) if (e.link) num("link.t", e.link.t);
   for (const b of g.balls) for (const v of [b.x, b.y, b.vx, b.vy, b.travel]) num("ball", v);
   for (const s of g.shots) for (const v of [s.x, s.y, s.vx, s.vy, s.t]) num("shot", v);
   for (const h of g.hazards) for (const v of [h.x, h.y, h.t, h.dmg]) num("hazard", v);
@@ -149,7 +152,7 @@ export function checkState(g: Game, bad: (rule: string, detail: string) => void,
     num("weapon.hits", w.hits);
   }
 
-  const sizes: Record<string, number> = { effects: g.effects.length, totems: g.totems.length, walls: g.walls.length, balls: g.balls.length, shots: g.shots.length, hazards: g.hazards.length, golds: g.golds.length, milks: g.milks.length, bombs: g.bombs.length, chests: g.chests.length, held: g.held.length, lastHit: Math.max(0, ...g.weapons.map((w) => w.lastHit?.size ?? 0)) };
+  const sizes: Record<string, number> = { effects: g.effects.length, flowers: g.flowers.length, yoyos: Math.max(0, ...g.weapons.map((w) => w.yoyos?.length ?? 0)), totems: g.totems.length, walls: g.walls.length, balls: g.balls.length, shots: g.shots.length, hazards: g.hazards.length, golds: g.golds.length, milks: g.milks.length, bombs: g.bombs.length, chests: g.chests.length, held: g.held.length, lastHit: Math.max(0, ...g.weapons.map((w) => w.lastHit?.size ?? 0)) };
   for (const [k, v] of Object.entries(sizes)) peak(peaks, k, v);
   peak(peaks, "적", alive);
   if (g.stage) peak(peaks, "적 상한 초과", alive - g.stage.maxAlive);
