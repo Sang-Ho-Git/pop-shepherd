@@ -25,13 +25,13 @@ Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three
 - In a pinch, puff the crowd away.
 
 **A run**
-- 15 stages. Most ask you to survive; stages 5, 10 and 15 are bosses (Cotton Candy Giant, Full Moon Bubble, Rainbow King).
-- Level up and pick one of three cards. 17 weapons and 11 passives; matching pairs evolve, and some weapon duos add a perk.
+- 15 stages. Most ask you to survive; stages 5, 10 and 15 are bosses (Cotton Candy Giant, Full Moon Bubble, Rainbow King). The Full Moon Bubble is weak to chains and shrugs off all damage while eclipsed.
+- Level up and pick one of three cards. 19 weapons and 11 passives; matching pairs evolve, and some weapon duos add a perk.
 - Between stages, spend gold at the Pit Stop Shop, or take a dare for a bigger reward.
 - Stages change the floor: soda streams, fog, flower bumpers, blocks, gusts.
-- After your first win, Endless Night opens: how far can you go?
+- After your first win, Endless Night opens: how far can you go? From stages 30, 40 and 50 the night changes color, new swarms pass, and bosses can come in pairs.
 
-**Ten heroes**
+**Twelve heroes**
 - Puffy (gather): your first friend. A buddy bubble herds one color together.
 - Fizzy (shield): bats bubbles back with a bumper shield.
 - Bouncy (billiards): plans bank shots with Break Shot.
@@ -42,13 +42,16 @@ Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three
 - Zappy (lightning): wires up same-color bubbles that are apart; pop one and they all pop.
 - Sprouty (sprout): plants flowerbeds whose vines catch bubbles, and heals inside them.
 - Twirly (yo-yo): drags a yo-yo along your aim, striking and sweeping with the string.
+- Twinkly (star): sprinkles stardust that turns bubbles rainbow for a moment, so they match any color.
+- Cheeky (prank): swaps bubbles around to complete a group of three.
 
 **Between runs**
 - Spend coins on upgrades; meet goals to unlock heroes and weapons.
 - Even a short first run buys one upgrade, and "Play again" starts the next one at once.
 - After your first win, a Daily Challenge: the same hero and rules for everyone, each day.
-- A collection screen tracks heroes, weapons, bubbles and awards.
-- Steam achievements. After a win: Hard mode (tougher bubbles, double coins) and mischief rules for extra coins.
+- A collection screen tracks heroes, weapons, bubbles and achievements.
+- Steam achievements. After a win: Hard mode (tougher bubbles, double coins) and Tonight's pranks (six rules such as Bare night and No cherries tonight) for extra coins.
+- Spend coins on ten menu decorations. Earn five mastery stars per hero for a new outfit and a crown.
 
 **On PC**
 - Keyboard and mouse or gamepad, rebindable keys, colorblind colors, UI size, fullscreen, reduced effects. English and Korean.

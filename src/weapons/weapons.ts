@@ -825,6 +825,7 @@ export function fireWeapons(g: Game): void {
       continue;
     }
     if (w.level.params.wire) tickWires(g);
+    if (w.level.params.stardust) tickStars(g);
     w.cd = Math.max(0, w.cd - DT);
     if (w.cd > 0) continue;
     let hits: number;
@@ -839,10 +840,10 @@ export function fireWeapons(g: Game): void {
         hits = w.level.params.garden ? fireSeed(g, w, buf) : w.level.params.paint ? firePuddle(g, w, buf) : fireZone(g, w, buf);
         break;
       case "pull":
-        hits = firePull(g, w, buf);
+        hits = w.level.params.swap ? fireSwap(g, w, buf) : firePull(g, w, buf);
         break;
       case "projectile":
-        hits = w.level.params.wire ? fireWire(g, w, buf) : w.level.params.bank ? fireBank(g, w) : fireProjectile(g, w, buf);
+        hits = w.level.params.stardust ? fireStars(g, w, buf) : w.level.params.wire ? fireWire(g, w, buf) : w.level.params.bank ? fireBank(g, w) : fireProjectile(g, w, buf);
         break;
       case "wall":
         hits = fireWall(g, w, buf);
@@ -935,6 +936,8 @@ export function tickEffects(g: Game): void {
     if (f.kind === "pulse") {
       const hit = pulseOnce(g, f.weapon, f.radius, f.knock, f.coneDeg, buf);
       f.weapon.hits += hit.length;
+    } else if (f.kind === "star") {
+      landStar(g, f, buf);
     } else if (f.kind === "cracker") {
       explodeKeg(g, f, buf);
     } else if (f.kind === "fan") {
@@ -1702,4 +1705,134 @@ function tickYoyo(g: Game, w: WeaponInstance, buf: number[]): void {
   const before = w.yoyos.length;
   w.yoyos = w.yoyos.filter((y) => !(y.phase === "back" && y.t < 0));
   if (before > 0 && w.yoyos.length === 0) w.cd = cooldownOf(g, lv);
+}
+
+/* ───────────────────────── 총총·까불 전용 무기 ───────────────────────── */
+
+/** 별이 떨어지기까지 (s) */
+const STAR_FALL = 0.6;
+
+/** 일반 방울이면서 색 공으로 맞출 수 있는 색인가 */
+const matchable = (e: Enemy): boolean => !e.dead && e.rank === "normal" && (MATCH_COLORS as readonly string[]).includes(e.color);
+
+/** e에 닿아 있는 같은 색 무리 중 가장 큰 것의 크기 (e와 다른 색). 무지개가 되면 그만큼 무리가 자란다 */
+function helps(list: Enemy[], e: Enemy): number {
+  const count: Record<string, number> = {};
+  for (const o of list) {
+    if (o === e || o.color === e.color) continue;
+    const reach = e.radius + o.radius + TOUCH_SLACK;
+    if ((o.x - e.x) ** 2 + (o.y - e.y) ** 2 <= reach * reach) count[o.color] = (count[o.color] ?? 0) + 1;
+  }
+  return Math.max(0, ...Object.values(count));
+}
+
+/**
+ * 별가루 (projectile 모듈 재사용): 사거리 안에서 무지개가 되면 가장 쓸모 있는 방울(다른 색 무리에 닿은 것)부터 stars마리를 골라
+ * 별을 떨어뜨린다. 맞은 방울은 glow초 동안 무지개가 되어 어느 색 공과도 맞는다.
+ */
+function fireStars(g: Game, w: WeaponInstance, buf: number[]): number {
+  const p = g.player;
+  const lv = w.level;
+  const range = param(lv, "range") * p.stats.area;
+  const falling = new Set(g.effects.flatMap((f) => (f.kind === "star" ? [f.id] : [])));
+  const near = enemiesWithin(g, p.x, p.y, range, buf).filter(matchable);
+  const options = near
+    .filter((e) => !e.star && !falling.has(e.id))
+    .map((e) => ({ e, score: helps(near, e), d: Math.hypot(e.x - p.x, e.y - p.y) }))
+    .sort((a, b) => b.score - a.score || a.d - b.d || a.e.id - b.e.id)
+    .slice(0, param(lv, "stars"));
+  if (options.length === 0) return -1;
+  options.forEach((o, k) => {
+    const t = STAR_FALL + k * 0.08;
+    g.effects.push({ kind: "star", t, total: t, weapon: w, id: o.e.id, x: o.e.x, y: o.e.y });
+  });
+  firedIds = [];
+  return 0;
+}
+
+function landStar(g: Game, f: { weapon: WeaponInstance; id: number; x: number; y: number }, buf: number[]): void {
+  const w = f.weapon;
+  const lv = w.level;
+  const e = g.enemies.find((x) => x.id === f.id && !x.dead);
+  const x = e?.x ?? f.x;
+  const y = e?.y ?? f.y;
+  g.events.push({ type: "star-land", x, y });
+  if (e && matchable(e)) {
+    e.star = { t: param(lv, "glow"), color: e.color };
+    e.color = "rainbow";
+    e.cause = w.def.id;
+    if (e.state !== "launched") hold(e, param(lv, "stun"));
+    w.hits++;
+    damage(g, e, lv.damage);
+  }
+  const burst = lv.params.burst ?? 0;
+  if (burst <= 0) return;
+  const knock = knockOf(g, lv);
+  for (const o of enemiesWithin(g, x, y, burst, buf)) {
+    if (o === e || o.rank !== "normal") continue;
+    launch(o, o.x - x, o.y - y, knock, src(lv));
+    markCause(o, w.def.id);
+    w.hits++;
+  }
+}
+
+/** 무지개 시간이 끝나면 원래 색으로 (그사이 칠해져 다른 색이 됐으면 그대로) */
+function tickStars(g: Game): void {
+  for (const e of g.enemies) {
+    if (!e.star || (e.star.t -= DT) > 0) continue;
+    if (e.color === "rainbow") e.color = e.star.color;
+    delete e.star;
+  }
+}
+
+/**
+ * 바꿔치기 (pull 모듈 재사용): 같은 색이 딱 둘 닿아 있는 곳을 찾아, 그 옆의 다른 색 방울을 떨어져 있는 같은 색 방울과 자리를 바꾼다.
+ * 그 자리에 같은 색 셋이 모여 공 한 번에 터진다. swaps곳까지. surprise면 밀려난 방울이 옮겨 간 자리에 충격파.
+ */
+function fireSwap(g: Game, w: WeaponInstance, buf: number[]): number {
+  const p = g.player;
+  const lv = w.level;
+  const range = param(lv, "range") * p.stats.area;
+  const near = enemiesWithin(g, p.x, p.y, range, buf).filter((e) => matchable(e) && e.state !== "launched");
+  const used = new Set<Enemy>();
+  const slack = RULES.physics.contactSlack;
+  const touching = (a: Enemy, b: Enemy): boolean => Math.hypot(a.x - b.x, a.y - b.y) <= a.radius + b.radius + TOUCH_SLACK;
+  const byDist = [...near].sort((a, b) => (a.x - p.x) ** 2 + (a.y - p.y) ** 2 - ((b.x - p.x) ** 2 + (b.y - p.y) ** 2) || a.id - b.id);
+  let made = 0;
+  const ids: number[] = [];
+  for (const a of byDist) {
+    if (made >= param(lv, "swaps")) break;
+    if (used.has(a)) continue;
+    const group = touchingGroup(near, [a], slack);
+    if (group.length !== 2 || group.some((e) => used.has(e))) continue;
+    const x = byDist.find((e) => e.color !== a.color && !used.has(e) && group.some((m) => touching(m, e)));
+    if (!x) continue;
+    const y = byDist.find((e) => e.color === a.color && !used.has(e) && !group.includes(e) && !group.some((m) => touching(m, e)) && e !== x);
+    if (!y) continue;
+    const [ax, ay, bx, by] = [x.x, x.y, y.x, y.y];
+    x.x = bx;
+    x.y = by;
+    y.x = ax;
+    y.y = ay;
+    for (const e of [...group, x, y]) used.add(e);
+    for (const e of [x, y]) {
+      hold(e, param(lv, "stun"));
+      e.cause = w.def.id;
+      ids.push(e.id);
+    }
+    g.events.push({ type: "swap", ax, ay, bx, by });
+    damage(g, x, lv.damage);
+    const surprise = lv.params.surprise ?? 0;
+    if (surprise > 0) {
+      for (const o of enemiesWithin(g, bx, by, surprise, [])) {
+        if (o === x || used.has(o) || o.rank !== "normal") continue;
+        launch(o, o.x - bx, o.y - by, knockOf(g, lv), src(lv));
+        markCause(o, w.def.id);
+      }
+    }
+    made++;
+  }
+  if (made === 0) return -1;
+  firedIds = ids;
+  return ids.length;
 }

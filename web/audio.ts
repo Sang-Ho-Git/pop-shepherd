@@ -105,6 +105,8 @@ export const SOUND_GAP: Record<string, number> = {
   pop: 25, stick: 60, cushion: 45, hit: 120, warn: 300, throwBall: 50, chest: 180, whistle: 150,
   clear: 400, levelUp: 200, tick: 200, boss: 800, evolve: 500, bomb: 200, boom: 120, heal: 150,
   death: 1000, revive: 1000, unlock: 600, win: 2000, buy: 80, frost: 250, gust: 250,
+  moon: 800, eclipse: 1000, eclipseEnd: 1000, beam: 300, altar: 600, parade: 600,
+  dailyStart: 600, dailyDone: 2000, toggle: 80, star: 800, found: 800, zap: 200, starfall: 150, swap: 250,
 };
 const lastPlayed: Record<string, number> = {};
 function gate(name: string): boolean {
@@ -287,10 +289,76 @@ export const sfx = {
     tone(1320, 0.07, "triangle", 0.16);
     tone(1760, 0.14, "triangle", 0.14, undefined, 0.06);
   },
+  /** 보름달 방울 등장: 보스 소리 위에 높고 긴 달빛 음 셋 */
+  moon(): void {
+    [19, 23, 26].forEach((s, i) => tone(comboPitch(0) * Math.pow(2, s / 12), 0.7, "sine", 0.08, undefined, 0.35 + i * 0.18));
+  },
+  /** 월식 시작: 빛이 꺼지듯 길게 내려간다 */
+  eclipse(): void {
+    tone(660, 0.8, "sine", 0.22, 110);
+    tone(445, 0.8, "triangle", 0.1, 74, 0.05);
+    noise(0.6, 0.1, 1800, 200, 0, 0.7);
+  },
+  /** 월식 끝: 빛이 돌아오듯 올라가며 반짝 (이제 때릴 수 있다) */
+  eclipseEnd(): void {
+    tone(220, 0.4, "sine", 0.2, 880);
+    [9, 12].forEach((s, i) => blip(comboPitch(s), 0.09, 0.16, 0.3 + i * 0.09, 1.25));
+  },
+  /** 달빛 줄 예고: 높은 데서 빛이 모이는 소리 (다른 예고의 낮은 두 방울과 구별) */
+  beam(): void {
+    tone(520, 0.4, "triangle", 0.14, 1560);
+    noise(0.35, 0.06, 3000, 6000, 0, 2);
+  },
+  /** 위험 제단이 열림: 낮게 두 번 두드리고 올라간다 */
+  altar(): void {
+    tone(196, 0.18, "triangle", 0.24);
+    tone(196, 0.18, "triangle", 0.24, undefined, 0.2);
+    tone(294, 0.4, "sine", 0.2, 392, 0.4);
+  },
+  /** 무지개 소풍: 통통 튀는 물방울 행렬 */
+  parade(): void {
+    [5, 7, 9, 7, 10, 12].forEach((s, i) => blip(comboPitch(s) * 0.75, 0.09, 0.15, i * 0.09, 1.35));
+  },
+  /** 오늘의 도전 시작: "준비, 땅!" */
+  dailyStart(): void {
+    [0, 0, 7].forEach((s, i) => blip(comboPitch(0) * Math.pow(2, s / 12), 0.12, 0.2, i * 0.16, 1.2));
+  },
+  /** 오늘의 도전을 마침 (완주가 아니어도) */
+  dailyDone(): void {
+    [0, 4, 7, 12].forEach((s, i) => blip(comboPitch(0) * Math.pow(2, s / 12), 0.14, 0.18, i * 0.1, 1.15));
+  },
+  /** 켜고 끄기 (장난·장식): 켜면 올라가고 끄면 내려간다 */
+  toggle(on: number): void {
+    blip(on ? 520 : 700, 0.07, 0.18, 0, on ? 1.5 : 0.65);
+  },
+  /** 솜씨 별 달성: 높은 반짝임 셋 (앞의 팡파르와 겹치지 않게 조금 늦게) */
+  star(): void {
+    [12, 16, 19].forEach((s, i) => tone(comboPitch(0) * Math.pow(2, s / 12) * 2, 0.25, "sine", 0.12, undefined, 0.5 + i * 0.1));
+  },
+  /** 도감 새 항목: 조용한 두 방울 */
+  found(): void {
+    blip(880, 0.08, 0.1, 0.45, 1.3);
+    blip(1175, 0.09, 0.1, 0.55, 1.3);
+  },
   /** 얼음 숨: 맑게 사각거린다 */
   frost(): void {
     noise(0.16, 0.12, 5200, 6800, 0, 2);
     blip(1760, 0.08, 0.07, 0.03, 1.2);
+  },
+  /** 번개 줄을 타고 터짐: 짧게 "지직" */
+  zap(): void {
+    noise(0.09, 0.14, 3800, 7000, 0, 3);
+    tone(1500, 0.07, "triangle", 0.1, 600);
+  },
+  /** 별가루가 떨어짐: 높은 "띵" */
+  starfall(): void {
+    blip(1568, 0.1, 0.1, 0, 1.25);
+    blip(2093, 0.12, 0.07, 0.06, 1.15);
+  },
+  /** 바꿔치기: 오르락내리락 "뾰롱" */
+  swap(): void {
+    tone(520, 0.1, "sine", 0.16, 900);
+    tone(900, 0.1, "sine", 0.13, 520, 0.08);
   },
   /** 부채 바람: 낮은 "휙" */
   gust(): void {

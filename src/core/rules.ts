@@ -268,6 +268,11 @@ export const RULES = {
       cushion: {},
     } as Record<string, Partial<Record<"rainbow" | "chain_radius" | "luck" | "move_speed" | "area" | "knock_power" | "cooldown", number>>>,
     boonCushionUp: 1,
+    /**
+     * '바로 팡' 카드 (12/26): 빌드가 꽉 차면 레벨업이 작은 덤 고르기뿐이라, 체력이 minHp 이상이면 회복 대신 그 자리에서 일어나는 카드를 낸다.
+     * paint = 가까운 방울 count마리를 지금 공 색으로, bombs = 둘레에 색 폭탄 count개, push = 큰 밀어내기 (입바람 세기 × knockMul, 연쇄 없음)
+     */
+    burst: { minHp: 0.6, paint: { radius: 380, count: 14 }, bombs: { count: 3, dist: 140 }, push: { radius: 460, knockMul: 1.5 } },
     /** Lv5 이상 무기의 진화 짝 패시브 카드 가중치 배율 */
     partnerMul: 2,
     /** 짝 무기가 캐릭터의 무기 풀에 없는 패시브 카드의 가중치 배율 (11/30) */
@@ -299,13 +304,17 @@ export const RULES = {
    */
   pranks: {
     maxBonus: 1,
+    /** 겹쳐 켤 때 각 장난의 세기 (켠 수 1~6). 효과가 곱해져 둘만 켜도 완주가 막히던 것을 막는다 */
+    stack: [1, 0.5, 0.36, 0.28, 0.23, 0.19],
+    /** 오늘의 도전은 고른 장난이 아니라 주어지는 장난이라 세기를 덜어 낸다 */
+    dailyPower: 0.4,
     list: {
-      swift: { bonus: 0.2, speedMul: 1.15 },
-      prickly: { bonus: 0.4, contactMul: 1.5 },
-      echo: { bonus: 0.25, shockMul: 0.65 },
-      dry: { bonus: 0.15 },
-      pockets: { bonus: 0.1, slots: 3 },
-      bigshot: { bonus: 0.1, hpMul: 2 },
+      swift: { bonus: 0.15, speedMul: 1.75 },
+      prickly: { bonus: 0.2, contactMul: 3 },
+      bare: { bonus: 0.2, iframeMul: 0.5 },
+      dry: { bonus: 0.1, hpMul: 0.5 },
+      pockets: { bonus: 0.1, slots: 1 },
+      bigshot: { bonus: 0.1, hpMul: 2, damageMul: 6 },
     },
   },
   dare: { tough: { hpMul: 1.3 }, spicy: { contactMul: 1.3 }, spicyGold: 80, fromStage: 3 },

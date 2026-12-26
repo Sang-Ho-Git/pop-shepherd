@@ -48,7 +48,7 @@
     "perLevel": {
       "cooldown": 0.06
     },
-    "note": "쿨다운 -6% / 레벨 (진화: 반사벽)"
+    "note": "쿨다운 -6% / 레벨 (진화: 반사벽·바꿔치기)"
   },
   "thick_fleece": {
     "id": "thick_fleece",
@@ -79,7 +79,7 @@
     "perLevel": {
       "rainbow": 0.05
     },
-    "note": "짝마다 무지개 방울이 함께 나올 확률 +5% / 레벨 (진화: 페인트 총)"
+    "note": "짝마다 무지개 방울이 함께 나올 확률 +5% / 레벨 (진화: 페인트 총·별가루)"
   },
   "guiding_star": {
     "id": "guiding_star",

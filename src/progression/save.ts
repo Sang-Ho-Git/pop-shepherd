@@ -7,6 +7,8 @@ import type { Lang } from "../i18n/translate.ts";
 import { emptyDex, mergeDex, readDex } from "./dex.ts";
 import type { Dex } from "./dex.ts";
 import { emptyDaily, readDaily } from "./daily.ts";
+import { emptyDecor, readDecor } from "./decor.ts";
+import type { DecorSave } from "./decor.ts";
 import type { DailySave } from "./daily.ts";
 import { addFeats, emptyFeats } from "./achievements.ts";
 import type { Feats, Live } from "./achievements.ts";
@@ -105,8 +107,14 @@ export interface SaveData {
   dex: Dex;
   /** 고른 화면 언어. 없으면 기기 언어 */
   lang?: Lang;
+  /** 새 옷(색 바꾼 모습)을 입힌 캐릭터. 솜씨 별 셋부터 고를 수 있다 (장식뿐) */
+  skins?: string[];
+  /** 첫 판 길잡이를 본 캐릭터 (guide.ts. 없으면 해 본 캐릭터를 본 것으로 친다) */
+  guides?: string[];
   /** 오늘의 도전 기록 (없던 세이브는 빈 값) */
   daily: DailySave;
+  /** 방울 나라 꾸미기 (없던 세이브는 빈 값) */
+  decor: DecorSave;
 }
 
 /** 런 결과 중 세이브에 필요한 것 (시뮬의 CampaignReport와 같은 이름). 런 기록이 없으면 0으로 본다. */
@@ -122,6 +130,8 @@ export interface RunResult extends Partial<RunStats>, Pick<Live, "elites" | "lev
   endless?: boolean;
   /** 켠 오늘의 장난 수 */
   pranks?: number;
+  /** 켠 장난 (완주하면 해 본 장난에 남는다) */
+  prankIds?: string[];
   /** 첫 판 선물을 받는 판 (사람이 한 판, 진행 측정 도구). firstRunGift 참고 */
   firstGift?: boolean;
   /** 이번 판에 본 것 (도감) */
@@ -129,7 +139,7 @@ export interface RunResult extends Partial<RunStats>, Pick<Live, "elites" | "lev
 }
 
 export function newSave(): SaveData {
-  const s: SaveData = { version: SAVE_VERSION, coins: 0, meta: {}, metaRefund: 0, runs: 0, wins: 0, bestStage: 0, hardWins: 0, hardBest: 0, endlessBest: 0, characters: {}, unlocked: [], totals: emptyTotals(), bests: emptyRunStats(), feats: emptyFeats(), achieved: [], daily: emptyDaily(), dex: emptyDex() };
+  const s: SaveData = { version: SAVE_VERSION, coins: 0, meta: {}, metaRefund: 0, runs: 0, wins: 0, bestStage: 0, hardWins: 0, hardBest: 0, endlessBest: 0, characters: {}, unlocked: [], totals: emptyTotals(), bests: emptyRunStats(), feats: emptyFeats(), achieved: [], daily: emptyDaily(), decor: emptyDecor(), dex: emptyDex() };
   return { ...s, unlocked: refreshUnlocks(s) };
 }
 
@@ -162,6 +172,7 @@ export function recordRun(save: SaveData, r: RunResult): SaveData {
   }
   const feats = addFeats(save.feats, r);
   if (won && r.hard && !feats.hardWinners.includes(r.character)) feats.hardWinners = [...feats.hardWinners, r.character];
+  if (won && r.prankIds?.length) feats.prankKinds = [...new Set([...feats.prankKinds, ...r.prankIds])].sort();
   const next: SaveData = {
     ...save,
     dex: mergeDex(save.dex, r.dex ?? {}),
@@ -330,6 +341,9 @@ export function parseSave(text: string): ParseResult {
     dex: readDex(o.dex),
     lang: o.lang === "ko" || o.lang === "en" ? o.lang : undefined,
     daily: readDaily(o.daily),
+    ...(Array.isArray(o.skins) ? { skins: strings(o.skins) } : {}),
+    ...(Array.isArray(o.guides) ? { guides: strings(o.guides) } : {}),
+    decor: readDecor(o.decor),
   };
   // 예전 세이브(unlocked 없음)도, 해금 규칙이 바뀐 경우도 같은 규칙으로: 기록으로 열릴 것은 열고, 없는 캐릭터는 버린다
   return { ok: true, dropped, save: { ...save, unlocked: refreshUnlocks(save) } };
@@ -345,7 +359,7 @@ function strings(v: unknown): string[] {
 
 function readFeats(v: unknown): Feats {
   const r = record(v);
-  return { ...r, elites: count(r.elites), level: count(r.level), missions: count(r.missions), noHit: count(r.noHit) > 0 ? 1 : 0, boss: count(r.boss) > 0 ? 1 : 0, evolved: strings(r.evolved), evolutions: Math.max(count(r.evolutions), strings(r.evolved).length), evoBranches: strings(r.evoBranches), hardWinners: strings(r.hardWinners) };
+  return { ...r, elites: count(r.elites), level: count(r.level), missions: count(r.missions), noHit: count(r.noHit) > 0 ? 1 : 0, boss: count(r.boss) > 0 ? 1 : 0, evolved: strings(r.evolved), evolutions: Math.max(count(r.evolutions), strings(r.evolved).length), evoBranches: strings(r.evoBranches), prankKinds: strings(r.prankKinds), hardWinners: strings(r.hardWinners) };
 }
 
 function readStats(v: unknown): RunStats {
