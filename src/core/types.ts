@@ -805,6 +805,8 @@ export interface Game {
   noMilk?: boolean;
   noRegen?: boolean;
   hpMul?: number;
+  /** 갈림길: 골드 배율 */
+  goldMul?: number;
   iframeMul?: number;
   bare?: boolean;
   specialMul?: number;
