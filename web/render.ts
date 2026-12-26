@@ -59,6 +59,8 @@ export interface Fx {
   half?: number;
   /** text: 글자 크기 배율 (기본 1) */
   size?: number;
+  /** text: 먼저 뜬 글과 겹치지 않게 내린 만큼 (처음 그릴 때 정해 둔다. 월드 단위) */
+  shift?: number;
 }
 
 /** 화면 모드의 추가 정보 (색 공 조준) */
@@ -1460,6 +1462,14 @@ export function drawMenuBackdrop(ctx: CanvasRenderingContext2D, time: number, ni
   ctx.globalAlpha = 1;
 }
 
+/** 튀어나오는 글이 비켜 갈 가로 띠 (캔버스 픽셀의 위·아래): 위쪽 HUD, 배너, 연쇄 총합 */
+let textZones: readonly (readonly [number, number])[] = [];
+export function setTextZones(z: readonly (readonly [number, number])[]): void {
+  textZones = z;
+}
+/** 이번 프레임에 놓은 글 자리 [왼쪽, 위, 오른쪽, 아래] */
+const placedText: [number, number, number, number][] = [];
+
 export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: Fx[], time: number, aim: Aim | null = null): void {
   const cw = ctx.canvas.width;
   const ch = ctx.canvas.height;
@@ -2178,6 +2188,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   }
 
   // 효과
+  placedText.length = 0;
   for (const f of fx) {
     const [x, y] = toScreen(v, f.x, f.y);
     // t가 음수면 아직 나올 차례가 아니다 (늦게 터지는 효과)
@@ -2398,8 +2409,36 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       // 화면 끝에서 글자가 잘리지 않게 안쪽으로 당긴다
       const half = ctx.measureText(f.text).width / 2 + lw + 20 * v.scale;
       const tx = ctx.canvas.width > half * 2 ? Math.min(ctx.canvas.width - half, Math.max(half, x)) : x;
-      const ty = Math.max(26 * size * v.scale, y - 30 * v.scale * k);
       const px1 = 22 * size * v.scale;
+      const up = px1 * 1.05;
+      const down = px1 * 0.4;
+      const rise = Math.max(26 * size * v.scale, y - 30 * v.scale * k);
+      const hw = half - 20 * v.scale;
+      if (f.shift === undefined) {
+        // 처음 뜰 때 먼저 뜬 글과 겹치면 한 줄씩 내린다. 너무 멀어지면 제자리에 둔다
+        let at = rise;
+        for (let n = 0; n < 4; n++) {
+          const hit = placedText.find(([l, a, r, b]) => tx + hw > l && tx - hw < r && at + down > a && at - up < b);
+          if (!hit) break;
+          at = hit[3] + up + 1;
+        }
+        f.shift = at - rise > 90 * v.scale ? 0 : (at - rise) / v.scale;
+      }
+      let ty = rise + f.shift * v.scale;
+      // 위쪽 HUD·연쇄 총합·배너 자리는 비켜 그 아래로 (띠는 위에서 아래 차례)
+      let moved = false;
+      for (const [a, b] of textZones)
+        if (ty + down > a && ty - up < b) {
+          ty = b + up;
+          moved = true;
+        }
+      // 비켜 온 글끼리 한 줄에 몰리지 않게 이어서 쌓는다
+      for (let n = 0; moved && n < 4; n++) {
+        const hit = placedText.find(([l, a, r, b]) => tx + hw > l && tx - hw < r && ty + down > a && ty - up < b);
+        if (!hit) break;
+        ty = hit[3] + up + 1;
+      }
+      placedText.push([tx - hw, ty - up, tx + hw, ty + down]);
       ctx.save();
       ctx.translate(tx, ty - px1 * 0.35);
       if (!lowFx) ctx.scale(pop, pop);
