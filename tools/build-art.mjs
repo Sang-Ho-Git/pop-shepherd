@@ -1272,7 +1272,7 @@ function keyartSvg() {
   );
 }
 
-/* ───────────── 아이콘 시트 (8×12칸, 원화 한 칸 96px, 구우면 80px) ─────────────
+/* ───────────── 아이콘 시트 (8×13칸, 원화 한 칸 96px, 구우면 80px) ─────────────
  * HUD에서는 20px로 보이므로 한 칸에 물체 하나, 굵은 외곽선. 바탕 모양과 색이 종류다:
  * 무기 = 파란 둥근 네모, 패시브 = 분홍 동그라미, 도전 카드 = 주황 팔각, 그 밖(회복·골드·강화 갈래) = 청록 동그라미.
  * 차례는 web/art.ts의 ICONS와 맞물린다. 물체는 가운데 (0, 0), ±46 안에 그린다. */
@@ -1298,6 +1298,8 @@ const ICON_ORDER = [
   "prank", "prank_prickly", "prank_dry",
   // 열한째·열두째 캐릭터: 전용 무기 둘과 전용 강화 여섯
   "star_dust", "swap_hand", "twinkle_quilt", "twinkle_lamp", "twinkle_moon", "prank_shoes", "prank_bag", "prank_grin",
+  // 바로 팡 카드 셋 (고르면 그 자리에서 터지는 것이라 폭발 모양 바탕)
+  "burst_paint", "burst_bombs", "burst_push",
 ];
 function iconsSvg() {
   const w = 6.5;
@@ -1396,25 +1398,29 @@ function iconsSvg() {
     prank_shoes: p("M-34 -26H-4V0C10 0 22 6 28 -2C34 -12 24 -18 18 -14C16 -28 36 -34 43 -18C50 4 38 28 18 28H-34Z", "url(#ipu)") + p("M-40 -34H2V-20H-40Z", "#ffe9f6") + p("M-36 26H20V37H-36Z", "#ffd43b") + c(20, -14, 7.5, "url(#igd)", `stroke="${INK}" stroke-width="4.5"`) + hi("M-26 -12V14", 5),
     prank_bag: p("M-22 -20C-46 4 -44 40 -16 40H16C44 40 46 4 22 -20Z", "url(#ipu)") + p("M-24 -38Q-12 -30 0 -38Q12 -30 24 -38L18 -20H-18Z", "#c89bff") + tube("M-20 -19H20", 5, "#ffd43b") + line("M-11 4C-11 -8 13 -8 12 4C12 13 0 11 0 20", 7, "#ffffff") + c(0, 30, 4.2, "#fff", "") + hi("M-29 16Q-30 2 -22 -7", 5),
     prank_grin: c(0, 0, 38, "url(#igd)") + line("M-24 -10Q-15 -20 -6 -10M8 -14L26 -8", 6, INK) + p("M-25 6Q2 18 27 -2Q28 28 2 30Q-20 30 -25 6Z", "#fff", `stroke="${INK}" stroke-width="5.5" stroke-linejoin="round"`) + line("M-9 13V28M7 13V29M20 7L21 21", 3.5, INK) + hi(arc(0, 0, 29, 200, 240), 5),
+    burst_paint: p("M10 -46L-22 4H-2L-14 26L30 -14H8L26 -46Z", "url(#igd)") + p("M-40 30C-42 18 -28 16 -20 20C-10 10 12 12 18 20C30 16 44 22 40 32C36 44 14 40 6 43C-4 48 -14 42 -22 43C-34 44 -39 40 -40 30Z", "url(#ipk)") + c(-36, 6, 5.5, "#ff86c8") + c(38, 4, 6.5, "#ff86c8") + hi("M-28 28Q-22 24 -14 25", 5),
+    burst_bombs: [[-20, 16, "#42a5ff"], [22, 16, "#ffd43b"], [1, -16, "#ff5470"]].map(([x, y, k]) => tube(`M${x + 9} ${y - 16}Q${x + 13} ${y - 25} ${x + 21} ${y - 23}`, 4, "#fff3d6") + c(x, y, 18, "#3a3560") + `<circle cx="${x}" cy="${y}" r="10.500" fill="none" stroke="${k}" stroke-width="5.5"/>` + hi(arc(x, y, 12.5, 200, 250), 4) + `<path d="${spark(x + 22, y - 24, 9)}" fill="#ffe14d"/>`).join(""),
+    burst_push: [0, 90, 180, 270].map((a) => `<g transform="rotate(${a + 45})">` + line("M-17 -32Q0 -46 17 -32", 9 + w * 1.7, INK) + line("M-17 -32Q0 -46 17 -32", 9, "#ffffff") + line("M-10 -22Q0 -30 10 -22", 6 + w * 1.5, INK) + line("M-10 -22Q0 -30 10 -22", 6, "#bfeaff") + `</g>`).join("") + c(0, 0, 13, "url(#icy)") + hi(arc(0, 0, 7, 200, 250), 4),
     aim: c(0, 0, 34, "#fff") + c(0, 0, 23, "#ff5470", "") + c(0, 0, 12, "#fff", "") + c(0, 0, 5.5, "#ff5470", "") + tube("M0 -44V-30M0 44V30M-44 0H-30M44 0H30", 5, "#ffd43b"),
   };
   // 뜻이 같은 항목은 무기·패시브 그림을 청록 바탕에 다시 얹는다
   Object.assign(ICON, { fleece: ICON.thick_fleece, shock: ICON.shockwave, boots: ICON.swift_hooves, sh_pen: ICON.hurdle, cue_rail: ICON.reflect_wall, cue_break: ICON.break_shot, olly_rope: ICON.herd_dog, breeze_fan: ICON.fan_wind });
-  const kind = (i) => (i < 11 || ["frost_breath", "firework_keg", "fan_wind", "spark_wire", "seed_pot", "yoyo", "star_dust", "swap_hand"].includes(ICON_ORDER[i]) ? "weapon" : i < 22 ? "passive" : i < 24 ? "dare" : "etc");
+  const kind = (i) => (i < 11 || ["frost_breath", "firework_keg", "fan_wind", "spark_wire", "seed_pot", "yoyo", "star_dust", "swap_hand"].includes(ICON_ORDER[i]) ? "weapon" : ICON_ORDER[i].startsWith("burst_") ? "burst" : i < 22 ? "passive" : i < 24 ? "dare" : "etc");
   const PLATE = {
     weapon: `<rect x="-44" y="-44" width="88" height="88" rx="22" fill="url(#pw)" stroke="${INK}" stroke-width="5"/><rect x="-39.500" y="-39.500" width="79" height="79" rx="18" fill="none" stroke="#8fd8ff" stroke-width="4"/>`,
     passive: `<circle r="45" fill="url(#pp)" stroke="${INK}" stroke-width="5"/><circle r="40.500" fill="none" stroke="#ffb0dc" stroke-width="4"/>`,
     dare: `<path d="${roundPoly(Array.from({ length: 8 }, (_, k) => polar(0, 0, 47, 22.5 + k * 45)), 5)}" fill="url(#pd)" stroke="${INK}" stroke-width="5"/><path d="${roundPoly(Array.from({ length: 8 }, (_, k) => polar(0, 0, 42, 22.5 + k * 45)), 5)}" fill="none" stroke="#ffd08a" stroke-width="4"/>`,
+    burst: `<path d="${roundPoly(starPts(0, 0, 47, 0.82, 12), 3)}" fill="url(#pb)" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="${roundPoly(starPts(0, 0, 41, 0.82, 12), 3)}" fill="none" stroke="#ffe9a0" stroke-width="3.5" stroke-linejoin="round"/>`,
     etc: `<circle r="45" fill="url(#pe)" stroke="${INK}" stroke-width="5"/><circle r="40.500" fill="none" stroke="#a8f5e0" stroke-width="4"/>`,
   };
   // 물체는 바탕보다 조금 작게: 바탕 모양(종류)이 20px에서도 보이게
-  const cells = ICON_ORDER.map((id, i) => `<g transform="translate(${(i % 8) * 96 + 48} ${Math.floor(i / 8) * 96 + 48})">${PLATE[kind(i)]}<g transform="scale(${kind(i) === "weapon" ? 0.82 : 0.76})">${ICON[id]}</g></g>`).join("");
+  const cells = ICON_ORDER.map((id, i) => `<g transform="translate(${(i % 8) * 96 + 48} ${Math.floor(i / 8) * 96 + 48})">${PLATE[kind(i)]}<g transform="scale(${kind(i) === "weapon" ? 0.82 : kind(i) === "burst" ? 0.68 : 0.76})">${ICON[id]}</g></g>`).join("");
   const g3 = (id, a, b, z) => lin(id, [[0, a], [0.5, b], [1, z]], 0.2, 0, 0.8, 1);
   return svg(
     768,
-    1152,
+    1248,
     `<defs>${g3("igd", "#fff6b0", "#ffd43b", "#e8940f")}${g3("ird", "#ff9aa8", "#ff4a68", "#c01f48")}${g3("ipk", "#ffd0ea", "#ff86c8", "#e0489c")}${g3("ibl", "#b0dcff", "#42a5ff", "#2068c8")}${g3("icy", "#e0fbff", "#7ee8ff", "#3a9fdc")}${g3("igr", "#b4ffd0", "#3ddc84", "#169a58")}${g3("ior", "#ffd89a", "#ff9d3c", "#d85a1c")}${g3("ipu", "#d0b8ff", "#8f6bff", "#5530c0")}${g3("ist", "#ffffff", "#c0c8e4", "#7f88b0")}${rad("iwh", [[0, "#ffffff"], [0.6, "#f6f2ff"], [1, "#b8b0e0"]], 0.38, 0.32, 0.78)}
-      ${lin("pw", [[0, "#4a63d8"], [1, "#2b2f92"]])}${lin("pp", [[0, "#b0449c"], [1, "#6a2478"]])}${lin("pd", [[0, "#e0702c"], [1, "#94301c"]])}${lin("pe", [[0, "#2a9a94"], [1, "#1a5470"]])}
+      ${lin("pw", [[0, "#4a63d8"], [1, "#2b2f92"]])}${lin("pp", [[0, "#b0449c"], [1, "#6a2478"]])}${lin("pd", [[0, "#e0702c"], [1, "#94301c"]])}${lin("pb", [[0, "#ff8a4a"], [1, "#c8285a"]])}${lin("pe", [[0, "#2a9a94"], [1, "#1a5470"]])}
     </defs>${cells}`,
   );
 }
@@ -1450,7 +1456,7 @@ const ASSETS = [
   ["cotton", cottonSvg(), 96, 96, 0.9],
   ["glove", gloveSvg(), 96, 96, 0.9],
   ["drop", dropSvg(), 108, 72, 0.9],
-  ["icons", iconsSvg(), 640, 960, 0.82],
+  ["icons", iconsSvg(), 640, 1040, 0.82],
   // 게임에 넣지 않는 상점용 그림
   ["keyart", keyartSvg(), 1920, 1080, 0.92, "assets/store"],
 ];

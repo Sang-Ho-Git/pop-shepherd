@@ -40,7 +40,7 @@ function mix(a: string, b: string, k: number): string {
 }
 
 export interface Fx {
-  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap";
+  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap" | "bolt";
   x: number;
   y: number;
   t: number;
@@ -804,6 +804,28 @@ function placeholderHero(id: string): HTMLImageElement | HTMLCanvasElement | nul
  */
 function drawFlowers(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
   const u = v.scale;
+  // 꽃밭 안에서 체력이 차는 동안: 머리 위로 떠오르는 초록 십자
+  const p = g.player;
+  if (!p.dead && p.hp < p.maxHp && g.flowers.some((f) => f.grow <= 0 && (f.weapon.level.params.heal ?? 0) > 0 && Math.hypot(p.x - f.x, p.y - f.y) <= f.radius)) {
+    const [px, py] = toScreen(v, p.x, p.y);
+    ctx.fillStyle = "#9dff7a";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.5 * u;
+    for (let k = 0; k < 3; k++) {
+      const rise = (time * 0.9 + k / 3) % 1;
+      const x = px + (k - 1) * 17 * u;
+      const y = py - (16 + rise * 34) * u;
+      const a = 6 * u;
+      const b = 2.2 * u;
+      ctx.globalAlpha = 1 - rise * 0.8;
+      ctx.beginPath();
+      for (const [dx, dy] of [[-b, -a], [b, -a], [b, -b], [a, -b], [a, b], [b, b], [b, a], [-b, a], [-b, b], [-a, b], [-a, -b], [-b, -b]] as const) ctx.lineTo(x + dx, y + dy);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
   for (const f of g.flowers) {
     const [x, y] = toScreen(v, f.x, f.y);
     const bloom = f.grow <= 0;
@@ -1853,6 +1875,23 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.moveTo(x, y);
       ctx.lineTo(x2, y2);
       ctx.stroke();
+      ctx.globalAlpha = 1;
+    } else if (f.kind === "bolt") {
+      // 물감 벼락: 위에서 (x, y)로 꽂히는 지그재그. 꽂힌 뒤 가늘어지며 사라진다
+      const u = v.scale;
+      const down = Math.min(1, k * 4);
+      const w = (1 - k) * u;
+      const pts = [[34, -230], [6, -150], [26, -140], [-6, -66], [14, -58], [0, 0]] as const;
+      const n = Math.max(2, Math.ceil(down * pts.length));
+      ctx.lineCap = ctx.lineJoin = "round";
+      ctx.globalAlpha = Math.min(1, (1 - k) * 2.2);
+      ctx.beginPath();
+      for (const [dx, dy] of pts.slice(0, n)) ctx.lineTo(x + dx * u, y + dy * u);
+      for (const [col, lw] of [[INK, 17], [f.color, 11], ["#ffffff", 3.5]] as const) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = lw * w;
+        ctx.stroke();
+      }
       ctx.globalAlpha = 1;
     } else if (f.kind === "swap") {
       // 바꿔치기: 두 자리를 잇는 굽은 화살표 둘이 엇갈려 지나가고, 가운데서 마술 장갑이 휙 돈다
