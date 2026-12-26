@@ -67,12 +67,14 @@ export function stageKinds(stageId: string): string[] {
     }
   };
   walk(st);
+  // 아기 방울은 쌍둥이가 터져야 나온다
+  if (found.has("twin")) found.add("baby");
   return [...found];
 }
 
 /** 캠페인이나 끝없는 밤에 나오는 적 (수집률은 이것만 센다) */
 export function obtainableEnemies(): string[] {
-  const all = new Set([...CAMPAIGN.flatMap(stageKinds), ...ENDLESS.kinds]);
+  const all = new Set([...CAMPAIGN.flatMap(stageKinds), ...ENDLESS.kinds, ...(ENDLESS.kinds.includes("twin") ? ["baby"] : [])]);
   return Object.keys(ENEMIES).filter((id) => all.has(id));
 }
 
