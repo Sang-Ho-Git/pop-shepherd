@@ -149,8 +149,8 @@ function setHardMode(on: boolean): void {
   }
 }
 
-const CHAR_ORDER = ["olly", "shepherd", "cue", "pale", "frost", "boomer", "breeze", "spark", "sprout", "yoyo", "twinkle", "prank"];
-const CHAR_NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글", twinkle: "총총", prank: "까불" };
+const CHAR_ORDER = ["olly", "shepherd", "cue", "pale", "frost", "boomer", "breeze", "spark", "sprout", "yoyo", "twinkle", "prank", "gulp", "echo"];
+const CHAR_NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글", twinkle: "총총", prank: "까불", gulp: "후룩", echo: "야호" };
 /** 캐릭터 소개. 숫자는 쓰지 않는다 (능력치 줄이 data/characters.json에서 만든다: 예전에 소개의 체력·쿨다운이 데이터와 어긋났다) */
 const CHAR_BLURB: Record<string, string> = {
   olly: "모으기 달인. 느리지만 단단하다. 짝꿍 방울이 같은 색을 한 무리로 모아 주어, 한 방에 크게 터뜨린다. 처음이라면 몽글.",
@@ -165,6 +165,8 @@ const CHAR_BLURB: Record<string, string> = {
   yoyo: "요요 달인. 조준을 따라 요요를 끌고 다닌다. 알로 치고 곧게 당긴 줄로 방울을 쓸어 낸다.",
   twinkle: "별지기. 별을 떨어뜨려 방울을 무지개로 만든다. 무지개는 어느 색 공에도 터진다.",
   prank: "장난꾸러기. 방울의 자리를 몰래 바꿔 같은 색 셋을 만들어 낸다. 던지기만 하면 팡!",
+  gulp: "간식쟁이. 가까운 방울을 삼켜 멀리 있는 같은 색 무리에 토해 낸다. 다가오는 방울이 곧 탄약이다.",
+  echo: "메아리꾼. 던진 색 공을 메아리가 한 번 더 던진다. 잘 겨눌수록 두 배로 터진다.",
 };
 /** 선택 카드의 한 줄: 그 캐릭터가 실제로 하는 일 */
 const CHAR_LINE: Record<string, string> = {
@@ -180,6 +182,8 @@ const CHAR_LINE: Record<string, string> = {
   yoyo: "요요와 줄로 쓸어 낸다",
   twinkle: "별로 무지개 방울을 만든다",
   prank: "자리를 바꿔 셋을 만든다",
+  gulp: "삼켜서 무리에 쏟아 낸다",
+  echo: "던진 공이 한 번 더 나간다",
 };
 /** 캐릭터를 처음 하는 판에 한 번 알려 주는 쓰는 법 */
 const CHAR_GUIDE: Record<string, string> = {
@@ -195,6 +199,8 @@ const CHAR_GUIDE: Record<string, string> = {
   yoyo: "빙글: 요요는 조준을 따라 움직인다. 줄을 휘둘러 방울을 쓸어 내자",
   twinkle: "총총: 별 맞은 무지개 방울은 어느 색 공에도 터진다. 무지개를 노리자",
   prank: "까불: 방울 자리가 바뀌어 같은 색 셋이 생긴다. 그곳에 같은 색 공을 던지자",
+  gulp: "후룩: 가까운 방울을 삼켜 무리에 쏟아 낸다. 쏟은 곳에 같은 색 공을 던지자",
+  echo: "야호: 색 공을 던지면 메아리 공이 뒤따른다. 잘 겨눠 던지면 두 번 터진다",
 };
 /** 기본값(1, 쿨다운은 0)과 다른 능력치 (선택 화면의 둘째 능력치 줄) */
 const STAT_NAME: [keyof CharacterDef["stats"], string][] = [
@@ -2888,6 +2894,26 @@ function handleEvents(game: Game): void {
         fx.push({ kind: "ring", x: e.ax, y: e.ay, t: 0, life: 0.45, color: "#ff8fd8", radius: 34 });
         fx.push({ kind: "ring", x: e.bx, y: e.by, t: 0, life: 0.45, color: "#8ff0d0", radius: 34 });
         if ((weaponNameShown["swap"] = (weaponNameShown["swap"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.ax, y: e.ay - 26, t: 0, life: 1, color: "#ff8fd8", text: "바꿔!" });
+        break;
+      }
+      case "gulp": {
+        // 볼주머니: 삼킨 자리에서 입으로, 입에서 겨눈 무리로
+        sfx.gulp();
+        const p = game.player;
+        for (const f of e.from) {
+          fx.push({ kind: "line", x: f.x, y: f.y, x2: p.x, y2: p.y, t: 0, life: 0.3, color: "#ffb08a", radius: 5 });
+          fx.push({ kind: "ring", x: f.x, y: f.y, t: 0, life: 0.3, color: "#ffb08a", radius: 24 });
+        }
+        fx.push({ kind: "line", x: p.x, y: p.y, x2: e.x, y2: e.y, t: 0, life: 0.35, color: "#ff8060", radius: 4 });
+        fx.push({ kind: "ring", x: p.x, y: p.y, t: 0, life: 0.35, color: "#ffb08a", radius: 46 });
+        if (e.boss) fx.push({ kind: "line", x: p.x, y: p.y, x2: e.boss.x, y2: e.boss.y, t: 0, life: 0.35, color: "#ffb08a", radius: 7 });
+        if ((weaponNameShown["gulp"] = (weaponNameShown["gulp"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: p.x, y: p.y - 44, t: 0, life: 1, color: "#ffb08a", text: "후룩!" });
+        break;
+      }
+      case "echo": {
+        sfx.echo();
+        for (let k = 0; k < 3; k++) fx.push({ kind: "ring", x: e.x, y: e.y, t: -k * 0.08, life: 0.4, color: "#6ef0dc", radius: 36 + k * 20 });
+        if ((weaponNameShown["echo"] = (weaponNameShown["echo"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y - 44, t: 0, life: 0.9, color: "#6ef0dc", text: "야호!" });
         break;
       }
       case "zap": {

@@ -26,7 +26,7 @@ function arg(name: string, fallback: string): string {
 const mode = process.argv[2] ?? "coins";
 const variant = arg("variant", "base");
 const ballMode = process.argv.includes("--ball");
-const chars = arg("chars", "shepherd,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo,twinkle,prank").split(",");
+const chars = arg("chars", "shepherd,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo,twinkle,prank,gulp,echo").split(",");
 const workers = Number(arg("workers", String(availableParallelism())));
 const seedStart = Number(arg("seed-start", "11"));
 

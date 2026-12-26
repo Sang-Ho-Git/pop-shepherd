@@ -36,6 +36,8 @@ const CASES: Record<string, [SaveData, SaveData]> = {
   UNLOCK_YOYO: [unlocked("yoyo"), base],
   UNLOCK_TWINKLE: [unlocked("twinkle"), base],
   UNLOCK_PRANK: [unlocked("prank"), base],
+  UNLOCK_GULP: [unlocked("gulp"), base],
+  UNLOCK_ECHO: [unlocked("echo"), base],
   CHAIN_6: [best(6), best(5)],
   CHAIN_12: [best(12), best(11)],
   LEVEL_40: [feats({ level: 40 }), feats({ level: 39 })],
