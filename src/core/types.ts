@@ -596,7 +596,7 @@ export type GameEvent =
   /** 바꿔치기: 두 방울이 자리를 바꿨다 */
   | { type: "swap"; ax: number; ay: number; bx: number; by: number }
   /** 볼주머니: from 자리의 방울들을 삼켜 (x, y) 쪽으로 뿜었다 */
-  | { type: "gulp"; from: { x: number; y: number }[]; x: number; y: number }
+  | { type: "gulp"; from: { x: number; y: number }[]; x: number; y: number; boss?: { x: number; y: number } }
   | { type: "echo"; x: number; y: number }
   /** 별가루가 떨어진 자리 */
   | { type: "star-land"; x: number; y: number }

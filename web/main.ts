@@ -2695,6 +2695,7 @@ function handleEvents(game: Game): void {
         }
         fx.push({ kind: "line", x: p.x, y: p.y, x2: e.x, y2: e.y, t: 0, life: 0.35, color: "#ff8060", radius: 4 });
         fx.push({ kind: "ring", x: p.x, y: p.y, t: 0, life: 0.35, color: "#ffb08a", radius: 46 });
+        if (e.boss) fx.push({ kind: "line", x: p.x, y: p.y, x2: e.boss.x, y2: e.boss.y, t: 0, life: 0.35, color: "#ffb08a", radius: 7 });
         if ((weaponNameShown["gulp"] = (weaponNameShown["gulp"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: p.x, y: p.y - 44, t: 0, life: 1, color: "#ffb08a", text: "후룩!" });
         break;
       }

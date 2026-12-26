@@ -1914,7 +1914,10 @@ function fireGulp(g: Game, w: WeaponInstance, buf: number[]): number {
     damage(g, e, lv.damage);
     ids.push(e.id);
   });
-  g.events.push({ type: "gulp", from, x: at.x, y: at.y });
+  // 대장이 범위 안에 있으면 삼킨 몫만큼 한 입 맞힌다 (뿜은 방울만으로는 엘리트·보스를 못 건드린다)
+  const boss = enemiesWithin(g, p.x, p.y, range, []).filter((e) => e.rank !== "normal").sort((a, b) => dist(a) - dist(b) || a.id - b.id)[0];
+  if (boss) damage(g, boss, lv.damage * food.length);
+  g.events.push({ type: "gulp", from, x: at.x, y: at.y, ...(boss ? { boss: { x: boss.x, y: boss.y } } : {}) });
   firedIds = ids;
   return ids.length;
 }
