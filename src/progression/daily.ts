@@ -48,6 +48,8 @@ export interface DailyRecord {
   time: number;
   pops: number;
   character: string;
+  /** 조준 도움을 켜고 한 기록 */
+  assist?: boolean;
 }
 
 export interface DailySave {
@@ -117,9 +119,8 @@ export function recordDaily(save: SaveData, r: DailyRecord): { save: SaveData; b
   // 한 스테이지도 못 넘긴 판(바로 접기)은 '완료'로 치지 않는다
   const first = r.reached >= 1 && d.bonusDate !== r.date;
   const bonus = first ? DAILY_BONUS.base + DAILY_BONUS.perStage * r.reached : 0;
-  // 완주한 도전의 장난은 해 본 장난에 남고, 장난으로 열리는 캐릭터는 여기서도 열린다
-  const kinds = r.won ? [...new Set([...save.feats.prankKinds, ...dailyChallenge(r.date).pranks])].sort() : save.feats.prankKinds;
-  const next: SaveData = { ...save, coins: save.coins + bonus, feats: { ...save.feats, prankKinds: kinds }, daily: { ...d, history, days: d.days + (first ? 1 : 0), bonusDate: first ? r.date : d.bonusDate } };
+  // 도전의 장난은 해 본 장난에 적지 않는다: 까불 해금에서 '도전 완료'는 하나로만 친다 (unlocks.ts)
+  const next: SaveData = { ...save, coins: save.coins + bonus, daily: { ...d, history, days: d.days + (first ? 1 : 0), bonusDate: first ? r.date : d.bonusDate } };
   return {
     save: { ...next, unlocked: refreshUnlocks(next) },
     bonus,
@@ -133,7 +134,7 @@ export function readRecords(v: unknown): DailyRecord[] {
   const str = (x: unknown): string => (typeof x === "string" ? x : "");
   return (Array.isArray(v) ? v : [])
     .filter((x): x is Record<string, unknown> => !!x && typeof x === "object" && /^\d{4}-\d\d-\d\d$/.test(str((x as Record<string, unknown>).date)))
-    .map((x) => ({ date: str(x.date), reached: Math.min(15, num(x.reached)), won: x.won === true, time: num(x.time), pops: num(x.pops), character: str(x.character) }))
+    .map((x) => ({ date: str(x.date), reached: Math.min(15, num(x.reached)), won: x.won === true, time: num(x.time), pops: num(x.pops), character: str(x.character), ...(x.assist === true ? { assist: true } : {}) }))
     .slice(0, HISTORY);
 }
 

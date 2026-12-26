@@ -39,11 +39,14 @@ function isJson(text) {
   }
 }
 
-/** 시작할 때 쓸 세이브 글 (없으면 null). 임시 파일이 본 파일보다 새것이고 온전한 JSON이면 그것 */
+/**
+ * 시작할 때 쓸 세이브 글 (없으면 null). 임시 파일이 온전한 JSON이고, 본 파일이 없거나 더 낡았거나 깨졌으면 그것.
+ * (본 파일에 바로 덮어쓰다 끊기면 잘린 본 파일이 임시 파일보다 새것으로 남는다)
+ */
 function readSave(fs, file) {
   const main = read(fs, file);
   const tmp = read(fs, file + ".tmp");
-  if (tmp && isJson(tmp.text) && (!main || tmp.time > main.time)) return tmp.text;
+  if (tmp && isJson(tmp.text) && (!main || tmp.time > main.time || !isJson(main.text))) return tmp.text;
   return main ? main.text : null;
 }
 

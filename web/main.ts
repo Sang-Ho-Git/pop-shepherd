@@ -22,6 +22,8 @@ import { addStage, contributions, emptyStory, LOW_HP, rookieTip, storyLines } fr
 import type { RunStory } from "../src/progression/story.ts";
 import { BOONS, DAILY_BONUS, dailyChallenge, dailyKey, dailyMeta, isDailyUnlocked, recordDaily } from "../src/progression/daily.ts";
 import type { DailyChallenge, DailyRecord } from "../src/progression/daily.ts";
+import { AIM_MODES, assistAim } from "../src/sim/aim.ts";
+import type { AimMode } from "../src/sim/aim.ts";
 import { recordWeekly, STAMPS, stampsOf, weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
 import { activeCombos, combosWith } from "../src/progression/combos.ts";
 import { interruptedToast, restartNotices, tutorialMayShow } from "./notices.ts";
@@ -479,6 +481,8 @@ interface Run {
   endless?: boolean;
   /** 오늘의 도전 (일반 기록·해금에는 넣지 않는다) */
   daily?: DailyChallenge;
+  /** 도전 중에 조준 도움을 켰다 */
+  assisted?: boolean;
   /** 켠 오늘의 장난 */
   pranks?: PrankId[];
   /** 판 끝의 '이번 판 한마디'에 쓰는 기록 (없으면 아직 빈 것), 지금 스테이지에서 체력이 바닥이었던 시간 */
@@ -833,7 +837,18 @@ function renderChestScreen(): void {
     ...chestLog.map((t, i) => {
       // 방금 연 상자의 보상은 튀어나오며 방울이 솟는다 (진화는 금색)
       const p = el("p", `lede reward${i === chestFresh ? " reward-new" : ""}${t.includes("진화!") ? " reward-evo" : ""}`, t);
-      p.prepend(...(chestIcons[i] ?? []).map((x) => (x.startsWith("evo:") ? icon(x.slice(4), true) : rewardIcon(x))).filter((x) => x !== null));
+      // 방금 진화한 무기는 글 위에 크게 세우고 뒤에서 빛살이 돈다. 나머지는 글 앞의 작은 그림
+      const got = chestIcons[i] ?? [];
+      const stage = i === chestFresh ? el("span", "evo-row") : null;
+      for (const x of got) {
+        const ic = x.startsWith("evo:") ? icon(x.slice(4), true) : null;
+        if (!stage || !ic) continue;
+        const pic = el("span", "evo-pic");
+        pic.append(ic);
+        stage.append(pic);
+      }
+      p.prepend(...got.filter((x) => !stage || !x.startsWith("evo:")).map((x) => (x.startsWith("evo:") ? icon(x.slice(4), true) : rewardIcon(x))).filter((x) => x !== null));
+      if (stage && stage.childElementCount > 0) p.prepend(stage);
       if (i === chestFresh) {
         const burst = el("span", "reward-burst");
         for (let k = 0; k < 12; k++) {
@@ -913,7 +928,8 @@ const dailyRow = (r: DailyRecord, title = r.date.slice(5).replace("-", "/")): HT
     s.prepend(uiIcon(ic));
     return s;
   };
-  line.append(el("strong", "", title), cell(r.won ? "trophy" : "flag", `클리어 ${r.reached}`), cell("clock", clockText(r.time)), cell("bubble", String(r.pops)));
+  if (r.assist) line.title = "조준 도움 사용";
+  line.append(el("strong", "", r.assist ? `${title} · 도움` : title), cell(r.won ? "trophy" : "flag", `클리어 ${r.reached}`), cell("clock", clockText(r.time)), cell("bubble", String(r.pops)));
   return line;
 };
 
@@ -940,7 +956,7 @@ function renderDaily(week = false): void {
     ], "daily-top"),
     el("p", "small", week
       ? "한 주 동안 같은 판이다. 영구 강화는 표준 상태이고, 도장은 주마다 새로 받는다."
-      : "영구 강화는 모두 같은 표준 상태다. 내 기록과 해금에는 들어가지 않고, 하루 첫 완료에 코인 덤이 있다."),
+      : "영구 강화는 모두 같은 표준 상태다. 내 기록에는 들어가지 않고, 하루 첫 완료에 코인 덤이 있다."),
     ...(week ? [row(STAMPS.map((s, i) => {
       const got = stampsOf(today) > i;
       const card = el("div", got ? "stamp got" : "stamp");
@@ -958,7 +974,7 @@ function renderDaily(week = false): void {
 }
 
 /** 방금 끝난 판의 결과 (자동 플레이 점검이 읽는다. 화면 글자에서 뽑으면 결과 화면을 바꿀 때 어긋난다) */
-let lastOutcome = { won: false, reached: 0 };
+let lastOutcome = { won: false, reached: 0, level: 0 };
 
 /** 오늘의 도전이 끝난 뒤: 그날의 최고 기록과 코인 덤만 남긴다 */
 function finishDaily(won: boolean): null {
@@ -968,8 +984,8 @@ function finishDaily(won: boolean): null {
     addRunStats();
   }
   const out = runOutcome(run.stageIndex, CAMPAIGN.length, won, g.phase === "cleared");
-  lastOutcome = out;
-  const rec: DailyRecord = { date: run.daily.date, reached: out.reached, won: out.won, time: Math.round(run.dex.playSeconds), pops: run.popped, character: run.character };
+  lastOutcome = { ...out, level: g.player.level };
+  const rec: DailyRecord = { date: run.daily.date, reached: out.reached, won: out.won, time: Math.round(run.dex.playSeconds), pops: run.popped, character: run.character, ...(run.assisted ? { assist: true } : {}) };
   const before = save;
   const week = run.daily.week === true;
   const name = challengeName(run.daily);
@@ -989,6 +1005,7 @@ function finishDaily(won: boolean): null {
       stat("bubble", "터뜨린 방울", rec.pops),
     ], "stat-row"),
     ...(res.best && rec.reached > 0 ? [el("p", "unlock-new", week ? "이번 주 최고 기록!" : "오늘의 최고 기록!")] : []),
+    ...(rec.assist ? [el("p", "small", "조준 도움을 켠 기록")] : []),
     ...storyNodes(run.story ?? emptyStory(), []),
     ...(res.gained.length > 0
       ? [row(res.gained.map((i) => {
@@ -1064,7 +1081,7 @@ function finishRun(won: boolean): RunNews | null {
   // 클리어 연출 중에 판을 접어도 방금 깬 스테이지는 센다
   const endless = run.endless === true;
   const out = runOutcome(run.stageIndex, endless ? Infinity : CAMPAIGN.length, won, g.phase === "cleared");
-  lastOutcome = out;
+  lastOutcome = { ...out, level: g.player.level };
   const reached = out.reached;
   won = out.won;
   // 남은 인게임 골드도 코인으로 바뀐다 (완주·실패 모두)
@@ -1367,6 +1384,10 @@ function renderDecor(): void {
       save = owned ? toggleDecor(save, d.id) : buyDecor(save, d.id);
       if (owned) sfx.toggle(off ? 1 : 0);
       else if (save !== before) sfx.buy();
+      // 마지막 장식을 사는 순간의 업적
+      const got = grant(save);
+      save = got.save;
+      if (desktop) for (const id of got.fresh) desktop.achieve(id);
       writeSave(store, save);
       renderDecor();
     }, owned ? (off ? "node decor" : "node decor done") : short ? "node decor short" : "node decor");
@@ -1859,6 +1880,8 @@ function waitingForChain(game: Game): boolean {
 /** 생존형 스테이지 끝 카운트다운 (남은 5초부터 큰 숫자 5·4·3·2·1, 보스·엘리트형은 해당 없음) */
 const COUNTDOWN_FROM = 5;
 let lastCount = 0;
+/** 배너 부제의 줄 수 (그릴 때 정해진다) */
+let bannerLines = 1;
 /**
  * 화면 위쪽에 함께 뜨는 글의 자리를 위에서 아래로 나눈다: HUD(스테이지·시계·보스 체력) → 연쇄 총합 → 배너.
  * 세로 화면처럼 HUD와 배너 사이가 좁으면 연쇄 총합은 배너 아래로 간다. 판 위의 글(CHAIN 등)은 이 띠들을 비켜 뜬다.
@@ -1868,7 +1891,7 @@ function topZones(scale: number): { bannerY: number; summaryY: number; all: [num
   const tall = canvas.height > canvas.width;
   // 끝 카운트다운 숫자(위쪽)가 떠 있으면 배너는 그 아래로
   const bannerY = Math.max(hudEnd + 54 * scale, canvas.height * (tall ? 0.16 : lastCount > 0 ? 0.42 : 0.3));
-  const band: [number, number] | null = banner && screen === "play" ? [bannerY - 50 * scale, bannerY + (banner.sub ? (tall ? 76 : 46) : 16) * scale] : null;
+  const band: [number, number] | null = banner && screen === "play" ? [bannerY - 50 * scale, bannerY + (16 + bannerLines * 30) * scale] : null;
   const half = (chainSummary?.big ? 26 : 21) * scale;
   let summaryY = Math.max(hudEnd + half, canvas.height * 0.14);
   if (band && summaryY + half > band[0]) summaryY = band[1] + half + 4 * scale;
@@ -2072,6 +2095,16 @@ let shakeOn = (() => {
     return localStorage.getItem(SHAKE_KEY) !== "off";
   } catch {
     return true;
+  }
+})();
+const AIM_KEY = "pop-shepherd-aim";
+const AIM_LABEL: Record<AimMode, string> = { off: "꺼짐", soft: "약하게", auto: "자동" };
+let aimMode: AimMode = (() => {
+  try {
+    const v = localStorage.getItem(AIM_KEY) as AimMode;
+    return AIM_MODES.includes(v) ? v : "off";
+  } catch {
+    return "off";
   }
 })();
 const CVD_KEY = "pop-shepherd-color-assist";
@@ -2351,7 +2384,7 @@ function renderSettings(back: () => void): void {
         again();
       }, "btn ghost toggle"),
     ),
-    line("fx", "화면 흔들림",
+    line("shake", "화면 흔들림",
       button(shakeOn ? "켜짐" : "꺼짐", () => {
         shakeOn = !shakeOn;
         try {
@@ -2374,6 +2407,17 @@ function renderSettings(back: () => void): void {
         }
         again();
       }, "btn ghost toggle"),
+    ),
+    line("aim", "조준 도움",
+      button(AIM_LABEL[aimMode], () => {
+        aimMode = AIM_MODES[(AIM_MODES.indexOf(aimMode) + 1) % AIM_MODES.length]!;
+        try {
+          localStorage.setItem(AIM_KEY, aimMode);
+        } catch {
+          // 기억하지 못해도 지금은 적용된다
+        }
+        again();
+      }, "btn ghost toggle aim-mode"),
     ),
     line("key", "키보드", button("키 설정", () => renderKeys(again), "btn ghost toggle")),
     // 판 중(일시정지)에는 세이브를 바꾸지 않는다
@@ -2685,6 +2729,10 @@ function readInput(): Input {
   }
   const swapBall = swapTap;
   swapTap = false;
+  if (g && aimMode !== "off") {
+    aim = assistAim(g, aim, aimMode);
+    if (run?.daily) run.assisted = true;
+  }
   return { moveX: x, moveY: y, whistle, aimX: aim?.x, aimY: aim?.y, throwBall, swapBall };
 }
 
@@ -3236,11 +3284,8 @@ function handleEvents(game: Game): void {
         for (let k = 0; k < 3; k++) fx.push({ kind: "ring", x: game.player.x, y: game.player.y, t: -0.14 * k, life: 0.7, color: k === 1 ? "#ff7ac3" : "#ffe14d", radius: 120 + k * 80 });
         for (let k = 0; k < 24; k++) {
           const a = (k / 24) * Math.PI * 2;
-          fx.push({ kind: "star", x: game.player.x, y: game.player.y, t: 0, life: 0.9, color: k % 2 ? "#ffe14d" : "#fff8e7", radius: k % 2 ? 15 : 10, vx: Math.cos(a) * (k % 2 ? 300 : 230), vy: Math.sin(a) * (k % 2 ? 300 : 230) });
+          fx.push({ kind: "star", x: game.player.x, y: game.player.y, t: 0, life: 0.9, color: k % 2 ? "#ffe14d" : "#fff8e7", radius: 9, vx: Math.cos(a) * 240, vy: Math.sin(a) * 240 });
         }
-        // 무엇이 진화했는지 그림으로: 빛살을 두른 무기 아이콘이 주인공 아래에 뜬다 (위쪽은 배너 자리)
-        fx.push({ kind: "rays", x: game.player.x, y: game.player.y + 80, t: 0, life: 1.9, color: "#ffd84a", radius: 190 });
-        fx.push({ kind: "icon", x: game.player.x, y: game.player.y + 80, t: 0, life: 1.9, color: "#ffffff", radius: 36, icon: e.weapon });
         banner = { text: "EVOLVE!", sub: `${weaponName(e.weapon)} 진화`, t: 2.5, mood: "evolve" };
         break;
       case "level-up":
@@ -3656,7 +3701,16 @@ function frame(now: number): void {
       // 영어는 통째로 옮긴 뒤에 나눈다 (한국어를 먼저 나누면 " · "이 든 문구가 표와 안 맞았다)
       const sub = currentLang() === "en" ? translate(banner.sub) : banner.sub;
       let lines = sub ? [sub] : [];
-      if (sub && ctx.measureText(sub).width > canvas.width * 0.9) lines = sub.split(" · ");
+      if (sub && ctx.measureText(sub).width > canvas.width * 0.9) {
+        // 넘치면 " · "에서 나누되 한 줄에 들어가는 만큼 묶는다 (하나씩 쌓으니 다섯 줄이 주인공을 덮었다)
+        lines = [];
+        for (const part of sub.split(" · ")) {
+          const joined = lines.length > 0 ? `${lines[lines.length - 1]} · ${part}` : part;
+          if (lines.length > 0 && ctx.measureText(joined).width <= canvas.width * 0.86) lines[lines.length - 1] = joined;
+          else lines.push(part);
+        }
+      }
+      bannerLines = lines.length;
       const lh = 30 * v.scale;
       const top = cy - 50 * v.scale;
       const h = 66 * v.scale + lines.length * lh;
@@ -4103,8 +4157,8 @@ function autoTick(dt: number): void {
   if (screen === "result") {
     if (!dbg.result) {
       const lede = koText(overlay.querySelector(".lede"));
-      const { won, reached } = lastOutcome;
-      dbg.result = { won, reached, level: Number(/Lv(\d+)/.exec(lede)?.[1] ?? 0) };
+      const { won, reached, level } = lastOutcome;
+      dbg.result = { won, reached, level };
       dbg.log.push(`결과: ${won ? "완주" : "실패"} · ${lede}`);
       a.runs++;
     }
