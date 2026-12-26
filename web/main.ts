@@ -49,7 +49,7 @@ import type { PrankId } from "../src/progression/pranks.ts";
 import { currentLang, koText, setLang } from "./i18n.ts";
 import { defaultLang, LANG_LABEL, LANGS, translate } from "../src/i18n/translate.ts";
 import type { CharacterDef, StageDef } from "../src/core/types.ts";
-import { icon, portrait, SKIN_FILTER } from "./art.ts";
+import { icon, portrait, skinFilter } from "./art.ts";
 import { computeView, drawBubble, drawMenuBackdrop, drawWorld, PALETTE, setColorAssist, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
@@ -1329,7 +1329,7 @@ function face(id: string): HTMLImageElement | null {
   const img = document.createElement("img");
   img.src = p.src;
   img.alt = "";
-  img.style.filter = [p.filter, wearsSkin(id) ? SKIN_FILTER : ""].filter(Boolean).join(" ");
+  img.style.filter = [p.filter, wearsSkin(id) ? skinFilter(id) : ""].filter(Boolean).join(" ");
   return img;
 }
 /** 이름 옆 왕관: 솜씨 별 다섯 (글꼴에 없는 글자라 모양으로 그린다) */
@@ -2453,6 +2453,16 @@ function handleEvents(game: Game): void {
           const a = (k / 14) * Math.PI * 2;
           fx.push({ kind: "spark", x: e.x, y: e.y, t: 0, life: 0.5, color: k % 2 ? "#ffd43b" : "#7ee8ff", radius: 3, vx: Math.cos(a) * e.radius * 2.2, vy: Math.sin(a) * e.radius * 2.2 });
         }
+        break;
+      case "star-land":
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.35, color: "#ffe27a", radius: 34 });
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * Math.PI * 2 + 0.3;
+          fx.push({ kind: "star", x: e.x, y: e.y, t: 0, life: 0.45, color: ["#ffe14d", "#ff86c8", "#7ee8ff"][k % 3]!, radius: 7, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90 });
+        }
+        break;
+      case "swap":
+        fx.push({ kind: "swap", x: e.ax, y: e.ay, x2: e.bx, y2: e.by, t: 0, life: 0.6, color: "#c89bff" });
         break;
       case "gust": {
         sfx.gust();

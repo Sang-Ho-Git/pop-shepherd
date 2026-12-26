@@ -2,7 +2,7 @@ import { RULES } from "../src/core/rules.ts";
 import type { Color, Enemy, Game } from "../src/core/types.ts";
 import { BLADE_RADIUS } from "../src/weapons/weapons.ts";
 import { predictBallPath } from "../src/combat/ball.ts";
-import { ART, ready, PLACEHOLDER, SKIN_FILTER } from "./art.ts";
+import { ART, ready, PLACEHOLDER, skinFilter } from "./art.ts";
 import { FULL_STARS, SHINE_STARS } from "../src/progression/mastery.ts";
 
 /**
@@ -40,7 +40,7 @@ function mix(a: string, b: string, k: number): string {
 }
 
 export interface Fx {
-  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust";
+  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap";
   x: number;
   y: number;
   t: number;
@@ -1060,7 +1060,7 @@ function skinned(id: string, art: HTMLImageElement | HTMLCanvasElement): HTMLIma
   c.height = art instanceof HTMLImageElement ? art.naturalHeight : art.height;
   const cx = c.getContext("2d");
   if (!cx) return art;
-  cx.filter = SKIN_FILTER;
+  cx.filter = skinFilter(id);
   cx.drawImage(art, 0, 0);
   skinCache.set(id, c);
   return c;
@@ -1075,6 +1075,8 @@ function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: numbe
   ctx.save();
   ctx.translate(x, y + r);
   ctx.scale((1 - bob) * heroSide, 1 + bob);
+  // 색을 돌린 그림은 캔버스라 기본 화질로 줄이면 깨져 보인다 (restore에서 되돌아간다)
+  if (art instanceof HTMLCanvasElement) ctx.imageSmoothingQuality = "high";
   sprite(ctx, art, 0, -r, (r * HERO_ART.w) / HERO_ART.r, HERO_ART.cx / HERO_ART.w, HERO_ART.cy / HERO_ART.w);
   // 얼굴 (그림과 같이 뒤집히므로 가로 방향은 늘 앞쪽이 +)
   const fx = Math.abs(faceX) * r * 0.16;
@@ -1487,6 +1489,45 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   for (const e of g.enemies) if (e.rank === "normal" && onScreen(e)) drawEnemy(ctx, v, e, time);
   for (const e of g.enemies) if (e.rank !== "normal") drawEnemy(ctx, v, e, time);
   drawWires(ctx, g, v, time);
+  // 별가루: 비스듬히 떨어지는 별과 꼬리, 떨어질 자리의 작은 고리
+  for (const f of g.effects) {
+    if (f.kind !== "star") continue;
+    const e = g.enemies.find((o) => o.id === f.id && !o.dead);
+    const [x, y] = toScreen(v, e?.x ?? f.x, e?.y ?? f.y);
+    const u = v.scale;
+    const left = Math.max(0, Math.min(1, f.t / f.total));
+    const sx = x - 120 * left * u;
+    const sy = y - 250 * left * u;
+    ctx.strokeStyle = `rgba(255,226,122,${0.9 - left * 0.6})`;
+    ctx.lineWidth = 2 * u;
+    ctx.beginPath();
+    ctx.ellipse(x, y, (12 + 16 * left) * u, (12 + 16 * left) * u, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    if (!lowFx) {
+      // 무지개빛 꼬리 셋
+      ["#ff86c8", "#ffe14d", "#7ee8ff"].forEach((c, k) => {
+        ctx.globalAlpha = 0.6;
+        ctx.strokeStyle = c;
+        ctx.lineCap = "round";
+        ctx.lineWidth = (5 - k) * u;
+        ctx.beginPath();
+        ctx.moveTo(sx + (k - 1) * 4 * u, sy - (k - 1) * 2 * u);
+        ctx.lineTo(sx - (26 - Math.abs(k - 1) * 8) * u + (k - 1) * 4 * u, sy - (54 - Math.abs(k - 1) * 16) * u - (k - 1) * 2 * u);
+        ctx.stroke();
+      });
+      ctx.globalAlpha = 1;
+    }
+    ctx.fillStyle = "#ffe14d";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4 * u;
+    ctx.lineJoin = "round";
+    starShape(ctx, sx, sy, 18 * u, time * 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fffbe0";
+    starShape(ctx, sx, sy, 8.5 * u, time * 7);
+    ctx.fill();
+  }
   // 별을 맞아 무지개가 된 방울: 머리 위 작은 별 (끝나기 직전에는 깜빡인다)
   for (const e of g.enemies) {
     if (!e.star || e.dead || (e.star.t < 0.8 && Math.floor(time * 10) % 2)) continue;
@@ -1812,6 +1853,63 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.moveTo(x, y);
       ctx.lineTo(x2, y2);
       ctx.stroke();
+      ctx.globalAlpha = 1;
+    } else if (f.kind === "swap") {
+      // 바꿔치기: 두 자리를 잇는 굽은 화살표 둘이 엇갈려 지나가고, 가운데서 마술 장갑이 휙 돈다
+      const [x2, y2] = toScreen(v, f.x2 ?? f.x, f.y2 ?? f.y);
+      const u = v.scale;
+      const mx = (x + x2) / 2;
+      const my = (y + y2) / 2;
+      const bend = 0.28;
+      const nx = -(y2 - y) * bend;
+      const ny = (x2 - x) * bend;
+      const go = Math.min(1, k * 2.2);
+      ctx.lineCap = ctx.lineJoin = "round";
+      ctx.globalAlpha = Math.min(1, (1 - k) * 2);
+      for (const [ax, ay, bx, by, s, col] of [[x, y, x2, y2, 1, "#c89bff"], [x2, y2, x, y, -1, "#ffd43b"]] as const) {
+        const at = (q: number): [number, number] => {
+          const cx = mx + nx * s;
+          const cy = my + ny * s;
+          return [(1 - q) ** 2 * ax + 2 * (1 - q) * q * cx + q * q * bx, (1 - q) ** 2 * ay + 2 * (1 - q) * q * cy + q * q * by];
+        };
+        const from = Math.max(0, go - 0.55);
+        ctx.beginPath();
+        for (let q = 0; q <= 12; q++) ctx.lineTo(...at(from + ((go - from) * q) / 12));
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 8 * u;
+        ctx.stroke();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 4.5 * u;
+        ctx.stroke();
+        const [hx, hy] = at(go);
+        const [px0, py0] = at(Math.max(0, go - 0.06));
+        const a = Math.atan2(hy - py0, hx - px0);
+        ctx.fillStyle = col;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2.2 * u;
+        ctx.beginPath();
+        for (const [d, t] of [[13, 0], [10, 2.35], [10, -2.35]] as const) ctx.lineTo(hx + Math.cos(a + t) * d * u, hy + Math.sin(a + t) * d * u);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      // 두 자리의 뽀얀 연기
+      for (const [qx, qy] of [[x, y], [x2, y2]] as const)
+        for (let q = 0; q < (lowFx ? 0 : 6); q++) {
+          const a = (q / 6) * Math.PI * 2 + 0.4;
+          const d = (10 + 22 * Math.sqrt(k)) * u;
+          ctx.globalAlpha = 0.65 * (1 - k);
+          ctx.fillStyle = q % 2 ? "#f2e6ff" : "#ffffff";
+          ctx.beginPath();
+          ctx.arc(qx + Math.cos(a) * d, qy + Math.sin(a) * d, 8 * (1 - k * 0.5) * u, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      ctx.globalAlpha = Math.min(1, (1 - k) * 2.5);
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate((k - 0.4) * 2.4);
+      sprite(ctx, ART.glove, 0, 0, 46 * u * Math.min(1, k * 6));
+      ctx.restore();
       ctx.globalAlpha = 1;
     } else if (f.kind === "gust") {
       // 부채 바람: 옅은 부채꼴 위로 초승달 물결 셋이 잇따라 밀려 나간다 (끊긴 줄이 바람결로 보인다)
