@@ -83,14 +83,22 @@ const PATTERNS: Record<string, string[]> = {
   summoner: ["slam"],
   chameleon: ["tongue"],
   armored: ["dash"],
-  wool_giant: ["slam", "fan", "dash"],
-  rainbow: ["splash", "fan", "splash", "dash"],
+  wool_giant: ["slam", "fan", "dash", "rain"],
+  rainbow: ["splash", "fan", "splash", "dash", "ring"],
 };
+
+/** 보스의 공격 순서. 끝없는 밤에서는 스테이지가 다른 보스의 패턴(extra)을 섞는다 */
+function patternsOf(g: Game, b: { ai: string }): string[] | undefined {
+  const list = PATTERNS[b.ai];
+  const extra = g.stage?.boss?.extra;
+  return list && extra ? [...list, ...extra] : list;
+}
 
 /** 다음에 쓸 공격 (없으면 null). 봇이 돌진을 바위로 유인할 때 본다 */
 export function nextAttack(e: Enemy): string | null {
   const b = e.boss;
   const list = b ? PATTERNS[b.ai] : undefined;
+  // 끝없는 밤에서 섞인 패턴은 봇의 돌진 유인에는 쓰지 않는다
   if (!b || !list || !b.params.atkEvery) return null;
   return list[b.atkN % list.length] ?? null;
 }
@@ -169,7 +177,7 @@ export function tickBosses(g: Game): void {
       e.vy = 0;
       continue;
     }
-    const list = PATTERNS[b.ai];
+    const list = e.rank === "boss" ? patternsOf(g, b) : PATTERNS[b.ai];
     if (!list || !p.atkEvery) continue;
     b.atkCd -= DT;
     if (b.atkCd > 0) continue;
@@ -214,6 +222,25 @@ function startAttack(g: Game, e: Enemy, act: string): void {
     case "fan":
       hazard(g, e, { kind: "cone", act, x: e.x, y: e.y, ang, len: p.fanLen ?? 560, spread: ((p.fanSpread ?? 35) * Math.PI) / 180, r: two ? (p.fanN2 ?? p.fanN ?? 7) : (p.fanN ?? 7), t: windup * 0.9 });
       break;
+    case "rain": {
+      // 솜뭉치 비: 플레이어 둘레 여기저기에 차례로 떨어진다. 첫 원은 서 있던 자리
+      const n = two ? (p.rainN2 ?? 7) : (p.rainN ?? 5);
+      for (let i = 0; i < n; i++) {
+        const a = g.rng.range(0, Math.PI * 2);
+        const d = i === 0 ? 0 : g.rng.range(90, 260);
+        const x = Math.min(g.arena.w - 20, Math.max(20, pl.x + Math.cos(a) * d));
+        const y = Math.min(g.arena.h - 20, Math.max(20, pl.y + Math.sin(a) * d));
+        hazard(g, e, { kind: "circle", act, x, y, r: p.rainR ?? 55, t: windup + i * 0.18 });
+      }
+      break;
+    }
+    case "ring": {
+      // 무지개 고리: 틈 하나만 빼고 사방으로 탄. 틈은 플레이어가 있는 쪽에서 비껴 난다
+      const gap = ((p.ringGap ?? 34) * Math.PI) / 180;
+      const open = ang + (g.rng.next() < 0.5 ? -1 : 1) * g.rng.range(0.7, 1.3);
+      hazard(g, e, { kind: "cone", act, x: e.x, y: e.y, ang: open + Math.PI, len: p.ringLen ?? 420, spread: Math.PI - gap, r: two ? (p.ringN2 ?? 22) : (p.ringN ?? 17), t: windup * 1.3 });
+      break;
+    }
     case "tongue":
       hazard(g, e, { kind: "line", act, x: e.x, y: e.y, ang, len: p.tongueLen ?? 340, r: p.tongueW ?? 20, t: windup * 0.85 });
       break;
@@ -273,6 +300,16 @@ export function tickHazards(g: Game): void {
       continue;
     }
     switch (h.act) {
+      case "rain":
+        if (inHazard(h, pl.x, pl.y, pl.radius)) strike(g, h.dmg, h.act);
+        // 떨어진 솜뭉치는 약점 색 방울이 된다: 모아 터뜨리면 보스에게 약점 팝
+        if (g.enemies.length < (g.stage?.maxAlive ?? Infinity)) {
+          const c = (e.boss!.weak ?? stageColors(g)[0]) as MatchColor;
+          const b = spawnEnemy(g, "jelly", c, h.x, h.y);
+          b.state = "stunned";
+          b.stunT = 0.8;
+        }
+        break;
       case "slam":
       case "splash":
       case "tongue":
@@ -283,6 +320,7 @@ export function tickHazards(g: Game): void {
           summonRing(g, h.x, h.y, h.r * 0.6, e.boss!.params.slamSummon, [c]);
         }
         break;
+      case "ring":
       case "fan": {
         const n = Math.max(1, Math.round(h.r));
         const sp = RULES.boss.shotSpeed * (e.boss!.params.shotSpeedMul ?? 1);

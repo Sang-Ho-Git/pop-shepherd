@@ -402,7 +402,7 @@ export interface StageDef {
   /** 정해진 시각에 나오는 엘리트 (시각 순) */
   elites?: { at: number; kind: string }[];
   /** 보스 (처치형 스테이지) */
-  boss?: { at: number; kind: string };
+  boss?: { at: number; kind: string; /** 끝없는 밤: 다른 보스에게서 빌려 와 섞는 공격 */ extra?: string[] };
   /** 정해진 시각의 짧은 사건: 화면 밖 사방에서 같은 종류의 방울이 pairs쌍 몰려온다 (시각 순) */
   events?: { at: number; enemy: string; pairs: number; name: string; sub: string }[];
   /** 스테이지 시작 알림에 덧붙이는 글 (새 방울 소개) */
