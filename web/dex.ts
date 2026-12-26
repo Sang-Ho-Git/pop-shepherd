@@ -1,12 +1,15 @@
 // 도감 화면: 모은 것과 남은 것. 목록은 데이터에서 읽는다 (캐릭터·무기·적·업적이 늘면 저절로 늘어난다).
 // main.ts의 화면 도구를 넘겨받는다 (main.ts와 덜 얽히게).
 import { CHARACTERS, ENEMIES, WEAPONS } from "../src/data/index.ts";
+import { COMBOS } from "../src/progression/combos.ts";
+import { FULL_STARS, starsOf } from "../src/progression/mastery.ts";
 import { ACHIEVEMENTS, earned } from "../src/progression/achievements.ts";
 import { achievementProgress, branchesOf, canEvolve, collection, knownDex, obtainableEnemies, obtainableWeapons, percent } from "../src/progression/dex.ts";
 import type { SaveData } from "../src/progression/save.ts";
-import { ART, icon, portrait } from "./art.ts";
+import { icon, portrait } from "./art.ts";
 import badgesUrl from "./art/badges.webp";
 import { BADGE_COLS, BADGE_IDS } from "./badges.ts";
+import { enemyPortrait } from "./render.ts";
 
 export interface DexUi {
   el: (tag: string, cls?: string, text?: string) => HTMLElement;
@@ -16,6 +19,8 @@ export interface DexUi {
   charName: (id: string) => string;
   /** 잠긴 캐릭터의 조건과 진행 글 */
   lockText: (id: string) => string;
+  /** 솜씨 별 줄 */
+  starRow: (n: number) => HTMLElement;
   back: () => void;
 }
 
@@ -99,14 +104,20 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
       if (face.filter) img.style.filter = face.filter;
       pic = img;
     }
-    return card(ui, open ? "" : "locked", [
+    const stars = starsOf(save, id);
+    const got = stars.filter((s) => s.done).length;
+    const next = stars.find((s) => !s.done);
+    return card(ui, open ? (got >= FULL_STARS ? "mastered" : "") : "locked", [
       pic,
       ui.el("strong", "", `${open ? "" : "🔒 "}${ui.charName(id)}`),
       ...(open
         ? [
             ui.el("span", "", `${r?.runs ?? 0}판 · 최고 ${r?.bestStage ?? 0}스테이지`),
             ...(r?.endlessBest ? [ui.el("span", "", `끝없는 밤 ${r.endlessBest}스테이지`)] : []),
+            ...(r?.prankBest ? [ui.el("span", "", `장난 ${r.prankBest}개 켜고 완주`)] : []),
             ui.el("span", "", `${mark((r?.wins ?? 0) > 0, `완주 ${r?.wins ?? 0}`)}  ${mark(save.feats.hardWinners.includes(id), "하드 완주")}`),
+            ui.starRow(got),
+            ...(next ? [ui.el("span", "marks", `다음 별 · ${next.text}${next.goal !== undefined ? ` ${next.value}/${next.goal}` : ""}`)] : []),
           ]
         : [ui.el("span", "", ui.lockText(id))]),
     ]);
@@ -130,21 +141,37 @@ function weaponCards(ui: DexUi, save: SaveData): HTMLElement[] {
   });
 }
 
+/** 짝 효과 모음: 아직 안 들어 본 쪽은 그림자와 '?'. 이름과 효과는 늘 보인다 (이런 게 있다는 것을 알게) */
+function duoCards(ui: DexUi, save: SaveData): HTMLElement[] {
+  const d = knownDex(save);
+  return COMBOS.map((c) => {
+    const icons = ui.row(
+      c.weapons.map((w) => {
+        const ic = icon(w) ?? ui.el("span", "", "?");
+        if (!d.used.includes(w)) ic.classList.add("unseen");
+        return ic;
+      }),
+      "duo-icons",
+    );
+    const all = c.weapons.every((w) => d.used.includes(w));
+    return card(ui, all ? "duo-card" : "duo-card locked", [
+      icons,
+      ui.el("strong", "", c.name),
+      ui.el("span", "", c.weapons.map((w) => (d.used.includes(w) ? WEAPONS[w]!.name : "?")).join(" + ")),
+      ui.el("span", "marks", c.desc),
+    ]);
+  });
+}
+
 function enemyCards(ui: DexUi, save: SaveData): HTMLElement[] {
   const d = knownDex(save);
   const shown = [...new Set([...obtainableEnemies(), ...d.seen.filter((id) => ENEMIES[id])])];
   return shown.map((id) => {
     const seen = d.seen.includes(id);
-    const art = ART.foes[id];
-    let pic: HTMLElement;
-    pic = ui.el("i", `dex-foe dot foe-${id}`);
-    if (art) {
-      // 엘리트·보스 그림은 장식과 얼굴뿐이라 색 몸통 위에 얹는다
-      const img = document.createElement("img");
-      img.src = art.src;
-      img.alt = "";
-      pic.append(img);
-    }
+    const def = ENEMIES[id]!;
+    const pic = enemyPortrait(id, def.rank ?? "normal", def.trait ?? null, 144);
+    pic.className = "dex-foe";
+    pic.setAttribute("aria-hidden", "true");
     if (!seen) pic.classList.add("unseen");
     return card(ui, seen ? "" : "locked", [
       pic,
@@ -224,7 +251,8 @@ export function renderDex(ui: DexUi, save: SaveData): void {
   );
   const head = ui.el("div", "dex-head");
   head.append(ui.el("h2", "", `도감 · 수집률 ${percent(save)}%`), tabs, ui.el("p", "small dex-count", `${COUNTS[tab]}${tab === "records" ? "" : " · 수집률은 앞의 네 탭을 합친 비율"}`));
-  ui.show([head, ui.row(BUILD[tab](ui, save), `dex-grid dex-${tab}`), ui.row([ui.button("뒤로", ui.back, "btn ghost")])], "panel dex");
+  const duos = tab === "weapons" ? [ui.el("p", "small", "짝 효과 · 두 무기를 함께 들면 작은 덤이 붙는다"), ui.row(duoCards(ui, save), "dex-grid dex-duos")] : [];
+  ui.show([head, ...duos, ui.row(BUILD[tab](ui, save), `dex-grid dex-${tab}`), ui.row([ui.button("뒤로", ui.back, "btn ghost")])], "panel dex");
   // 고른 탭에 초점 (LB·RB로 바꿔도 패드 A가 보이는 탭을 누른다)
   document.querySelector<HTMLElement>(".dex-tabs .on")?.focus({ preventScroll: true });
 }

@@ -41,6 +41,17 @@ import portraitSprout from "./art/portrait-sprout.webp";
 import portraitYoyo from "./art/portrait-yoyo.webp";
 import post from "./art/post.webp";
 import shadow from "./art/shadow.webp";
+import floor4 from "./art/floor4.webp";
+import charmStone from "./art/charm-stone.webp";
+import charmTwin from "./art/charm-twin.webp";
+import charmBaby from "./art/charm-baby.webp";
+import charmUmbrella from "./art/charm-umbrella.webp";
+import charmBroken from "./art/charm-umbrella-broken.webp";
+import charmSquirt from "./art/charm-squirt.webp";
+import altar from "./art/altar.webp";
+import blade from "./art/blade.webp";
+import cotton from "./art/cotton.webp";
+import drop from "./art/drop.webp";
 
 function load(src: string): HTMLImageElement | null {
   if (typeof Image === "undefined") return null;
@@ -50,7 +61,7 @@ function load(src: string): HTMLImageElement | null {
 }
 
 export const ART = {
-  floors: [load(floor1), load(floor2), load(floor3)],
+  floors: [load(floor1), load(floor2), load(floor3), load(floor4)],
   menu: load(menu),
   block: load(block),
   bumper: load(bumper),
@@ -66,6 +77,13 @@ export const ART = {
   /** 무기 효과: 폭죽 통, 언 방울의 얼음 껍질 */
   keg: load(keg),
   ice: load(ice),
+  /** 색 방울에 얹는 장식 (적 종류별). 우산은 접힌 모습이 따로 있다 */
+  charms: { stone: load(charmStone), twin: load(charmTwin), baby: load(charmBaby), umbrella: load(charmUmbrella), "umbrella-broken": load(charmBroken), squirt: load(charmSquirt) } as Record<string, HTMLImageElement | null>,
+  /** 위험 제단, 회오리 칼날, 보스의 솜사탕 뭉치, 물총알 */
+  altar: load(altar),
+  blade: load(blade),
+  cotton: load(cotton),
+  drop: load(drop),
   /** 보스·엘리트의 장식과 얼굴 (몸 색은 없다: render.ts가 PALETTE로 칠한 몸 위에 얹는다) */
   foes: { wool_giant: load(bossWoolGiant), rainbow_shepherd: load(bossRainbow), chief_jelly: load(eliteChief), chameleon: load(eliteChameleon), armored: load(eliteArmored) } as Record<string, HTMLImageElement | null>,
 };
@@ -113,11 +131,17 @@ const ICONS = [
   "spark_wire", "seed_pot", "yoyo",
   "spark_boots", "spark_coil", "spark_core", "sprout_bark", "sprout_sun", "sprout_rain", "yoyo_glove", "yoyo_string",
   "yoyo_bead",
+  "prank", "prank_prickly", "prank_dry",
 ];
+/** 오늘의 장난 카드에 붙는 아이콘 (이름 앞에 CSS로 넣는다) */
+const PRANK_ICON: Record<string, string> = { swift: "swift_hooves", prickly: "prank_prickly", echo: "shockwave", dry: "prank_dry", pockets: "olly_saddle", bigshot: "tough" };
+const cell = (k: number): string => `${((k % 8) / 7) * 100}% ${(Math.floor(k / 8) / 10) * 100}%`;
 /** 시트 주소는 한 번만 넣는다 (아이콘마다 넣으면 긴 데이터 주소가 되풀이된다) */
 if (typeof document !== "undefined") {
   const st = document.createElement("style");
-  st.textContent = `.ico { background-image: url("${icons}"); }`;
+  st.textContent = `.ico, .prank strong::before, .pranks > button::before { background-image: url("${icons}"); }
+.pranks > button::before { background-position: ${cell(ICONS.indexOf("prank"))}; }
+${Object.entries(PRANK_ICON).map(([id, ic]) => `.prank[data-prank="${id}"] strong::before { background-position: ${cell(ICONS.indexOf(ic))}; }`).join("\n")}`;
   document.head.append(st);
 }
 /**
@@ -144,7 +168,7 @@ export function icon(id: string, evo = false): HTMLElement | null {
   const e = document.createElement("i");
   e.className = evo ? "ico evo" : "ico";
   e.setAttribute("aria-hidden", "true");
-  e.style.backgroundPosition = `${((k % 8) / 7) * 100}% ${(Math.floor(k / 8) / 10) * 100}%`;
+  e.style.backgroundPosition = cell(k);
   return e;
 }
 

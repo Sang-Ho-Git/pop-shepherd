@@ -14,6 +14,12 @@ const fullTree = (c: string): SaveData => ({ ...base, meta: { [c]: Object.fromEn
 const popped = (n: number): SaveData => ({ ...base, totals: { ...base.totals, poppedEnemies: n } });
 const unlocked = (id: string): SaveData => ({ ...base, unlocked: ["olly", id] });
 
+/** 캐릭터마다 별 n개를 채운 세이브 (완주 → 하드 → 끝없는 밤 → 두 갈래 → 캐릭터 과제 차례) */
+const mastered = (ids: string[], n: number): SaveData => ({
+  ...base,
+  characters: Object.fromEntries(ids.map((c) => [c, { runs: 1, wins: n >= 1 ? 1 : 0, bestStage: 15, endlessBest: n >= 3 ? 20 : 0, bests: n >= 5 ? { poppedEnemies: 99999, cushionPops: 999, threeCushions: 999, maxChain: 99 } : undefined }])),
+  feats: { ...base.feats, hardWinners: n >= 2 ? ids : [], evoBranches: n >= 4 ? ids.flatMap((c) => ["A", "B"].map((b) => `${CHARACTERS[c]!.startWeapon}:${b}`)) : [] },
+});
 /** 업적마다 [채운 세이브, 한 끗 모자란 세이브] */
 const CASES: Record<string, [SaveData, SaveData]> = {
   WIN_RUN: [{ ...base, wins: 1 }, base],
@@ -38,10 +44,14 @@ const CASES: Record<string, [SaveData, SaveData]> = {
   ELITE_100: [feats({ elites: 100 }), feats({ elites: 99 })],
   ALL_EVOLVE: [feats({ evolved: Object.keys(WEAPONS) }), feats({ evolved: Object.keys(WEAPONS).slice(1) })],
   META_FULL: [fullTree("olly"), { ...base, meta: { olly: { [META.nodes[0]!.id]: 1 } } }],
+  STAR_FIVE: [mastered(["olly"], 5), mastered(["olly"], 4)],
+  STAR_ALL: [mastered(chars, 3), mastered(chars.slice(1), 3)],
   ALL_WIN: [winners(chars), winners(chars.slice(1))],
   ALL_HARD_WIN: [feats({ hardWinners: chars }), feats({ hardWinners: chars.slice(1) })],
   ENDLESS_20: [{ ...base, endlessBest: 20 }, { ...base, endlessBest: 19 }],
   ENDLESS_25: [{ ...base, endlessBest: 25 }, { ...base, endlessBest: 24 }],
+  PRANK_3: [{ ...base, characters: { olly: { runs: 1, wins: 1, bestStage: 15, prankBest: 3 } } }, { ...base, characters: { olly: { runs: 1, wins: 1, bestStage: 15, prankBest: 2 } } }],
+  PRANK_ALL: [{ ...base, characters: { cue: { runs: 1, wins: 1, bestStage: 15, prankBest: 6 } } }, { ...base, characters: { cue: { runs: 1, wins: 1, bestStage: 15, prankBest: 5 } } }],
 };
 
 describe("업적", () => {
@@ -74,7 +84,7 @@ describe("업적", () => {
   it("런 기록이 업적용 기록을 남긴다 (하드 완주 캐릭터, 진화, 엘리트)", () => {
     const r = { character: "olly", reached: 15, won: true, hard: true, coins: 0, elites: 9, level: 44, missions: 2, noHit: true, boss: true, evolved: ["kick"] };
     const s = recordRun(recordRun(newSave(), r), { ...r, character: "cue", evolved: ["lasso", "kick"], level: 30 });
-    expect(s.feats).toEqual({ elites: 18, level: 44, missions: 2, noHit: 1, boss: 1, evolved: ["kick", "lasso"], hardWinners: ["olly", "cue"] });
+    expect(s.feats).toEqual({ elites: 18, level: 44, missions: 2, noHit: 1, boss: 1, evolved: ["kick", "lasso"], evolutions: 3, evoBranches: [], hardWinners: ["olly", "cue"] });
     const back = parseSave(serializeSave(s));
     if (!back.ok) throw new Error(back.error);
     expect(back.save.feats).toEqual(s.feats);
@@ -91,7 +101,7 @@ describe("업적", () => {
   it("업적 필드가 이상해도 안전한 값이 된다", () => {
     const r = parseSave('{"version":2,"feats":{"elites":-1,"level":"x","noHit":5,"evolved":[1,"kick","kick"],"hardWinners":7},"achieved":{"a":1}}');
     if (!r.ok) throw new Error(r.error);
-    expect(r.save.feats).toEqual({ elites: 0, level: 0, missions: 0, noHit: 1, boss: 0, evolved: ["kick"], hardWinners: [] });
+    expect(r.save.feats).toEqual({ elites: 0, level: 0, missions: 0, noHit: 1, boss: 0, evolved: ["kick"], evolutions: 1, evoBranches: [], hardWinners: [] });
     expect(r.save.achieved).toEqual([]);
   });
 });

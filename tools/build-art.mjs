@@ -67,11 +67,13 @@ const GRAIN = (op) => `<filter id="grain" x="0" y="0" width="100%" height="100%"
  * 위에 밝은 방울이 올라가므로 아주 어둡고 대비가 낮아야 한다.
  * 게임에서는 타일 한 칸이 화면에서 130~170px로 크게 보인다. 볼록한 명암이나 둥근 원판을 넣으면
  * 쿠션·구멍·장애물로 읽히므로, 평평한 바닥에 얇은 무늬만 둔다.
- * 묶음마다 타일 모양과 가운데 문양이 다르다: 1 사탕 퀼트(팔각+마름모), 2 벌집, 3 비스듬한 마름모 젤리. */
+ * 묶음마다 타일 모양과 가운데 문양이 다르다: 1 사탕 퀼트(팔각+마름모), 2 벌집, 3 비스듬한 마름모 젤리, 4 별과 십자(끝없는 밤). */
 const FLOORS = [
   { seed: 101, kind: "quilt", tiles: ["#171c56", "#161a51", "#191f5a", "#15194e"], gem: ["#1d2262", "#20205f"], grout: "#10143f", glow: "#7ee8ff", glow2: "#ff8fcf", line: "#9fd8ff" },
   { seed: 202, kind: "hex", tiles: ["#241757", "#221652", "#27195b", "#21144e"], gem: ["#2e1a5b", "#2b1a5b"], grout: "#170e3d", glow: "#ff8fcf", glow2: "#b78bff", line: "#ffb8e2" },
   { seed: 303, kind: "diamond", tiles: ["#0d2445", "#0c2242", "#0e2748", "#0c203e"], gem: ["#0f2c49", "#0f2a48"], grout: "#0b1e3a", glow: "#79ec9f", glow2: "#7ee8ff", line: "#a8f5d0" },
+  // 끝없는 밤(16스테이지부터): 거의 검은 깊은 밤. 여덟 갈래 별과 십자가 맞물린 타일에 금빛 선
+  { seed: 404, kind: "star", tiles: ["#0f0f2c", "#0d0d28", "#111130", "#0c0c25"], gem: ["#2a1f3a", "#261c37"], grout: "#07071a", glow: "#ffd98a", glow2: "#ff8a5a", line: "#ffe6a0" },
 ];
 
 /** 소용돌이 사탕 무늬: 가운데서 휘어 나가는 부채꼴 n장 */
@@ -124,6 +126,21 @@ function floorTiles(t, r) {
         const flower = (i - (j - (j & 1)) / 2 + j * 2 + 300) % 3 === 0;
         out += `<g transform="translate(${n1(x)} ${n1(y)})"><use href="#big" fill="url(#${flower ? "g" + pick(2) : "t" + pick(4)})"${flower ? ` fill-opacity="0.72"` : ""}/><use href="#bigE" fill="none" stroke="url(#edge)" stroke-width="4"/>${flower ? `<use href="#in" fill="none" stroke="${t.line}" stroke-opacity="0.06" stroke-width="2.5"/>` : ""}</g>`;
       }
+  } else if (t.kind === "star") {
+    // 여덟 갈래 별: 네 꼭짓점이 옆 별과 맞닿고 그 사이가 십자가 된다
+    const star = (q) => Array.from({ length: 16 }, (_, k) => polar(0, 0, k % 2 ? q * 0.765 : q, k * 22.5));
+    defs += `<path id="big" d="${roundPoly(star(59), 5)}"/><path id="bigE" d="${roundPoly(star(54), 5)}"/><path id="in" d="${roundPoly(star(26), 3)}"/><path id="crs" d="${roundPoly([[-13, -52], [13, -52], [13, -13], [52, -13], [52, 13], [13, 13], [13, 52], [-13, 52], [-13, 13], [-52, 13], [-52, -13], [-13, -13]], 9)}"/>`;
+    for (let j = 0; j <= 9; j++)
+      for (let i = 0; i <= 16; i++)
+        out += `<g transform="translate(${i * 120} ${j * 120})"><path d="M-60 -60H60V60H-60Z" fill="url(#g${(i + j) % 2})"/><use href="#crs" fill="none" stroke="url(#edge)" stroke-width="3" transform="rotate(45) scale(0.62)"/></g>`;
+    for (let j = 0; j < 9; j++)
+      for (let i = 0; i < 16; i++)
+        out += `<g transform="translate(${i * 120 + 60} ${j * 120 + 60})"><use href="#big" fill="url(#t${pick(4)})" stroke="${t.grout}" stroke-width="5"/><use href="#bigE" fill="none" stroke="url(#edge)" stroke-width="4"/>${(i + j * 2) % 3 === 0 ? `<use href="#in" fill="none" stroke="${t.line}" stroke-opacity="0.075" stroke-width="2.5"/>` : ""}</g>`;
+    // 별자리: 가는 금선으로 이은 별
+    for (const list of [[[210, 250], [330, 190], [450, 250], [520, 380], [400, 420]], [[1430, 210], [1560, 270], [1650, 200], [1740, 330]], [[250, 800], [370, 720], [470, 830], [610, 790]], [[1330, 830], [1450, 760], [1570, 850], [1700, 780], [1650, 650]]]) {
+      out += `<path d="M${list.map((q) => q.join(" ")).join("L")}" fill="none" stroke="${t.line}" stroke-opacity="0.12" stroke-width="2.5" stroke-dasharray="1 9" stroke-linecap="round"/>`;
+      for (const [x, y] of list) out += `<path d="${spark(x, y, 13)}" fill="${t.line}" fill-opacity="0.36"/>`;
+    }
   } else {
     // 비스듬히 깔린 둥근 마름모 (방울과 헷갈리지 않게 둥근 타일은 쓰지 않는다). 한 줄 걸러 안쪽에 물방울 무늬
     const dm = (h) => [[0, -h], [h, 0], [0, h], [-h, 0]];
@@ -154,6 +171,14 @@ function floorEmblem(t, cx, cy) {
   } else if (t.kind === "hex") {
     // 꽃잎 다섯 장
     for (let k = 0; k < 5; k++) o += `<g transform="rotate(${k * 72 + 36} ${cx} ${cy})">${line(`M${cx} ${cy - 58}C${cx - 40} ${cy - 82} ${cx - 30} ${cy - 126} ${cx} ${cy - 130}C${cx + 30} ${cy - 126} ${cx + 40} ${cy - 82} ${cx} ${cy - 58}Z`, 0.08)}</g>`;
+  } else if (t.kind === "star") {
+    // 별 대신 초승달, 둘레에 차고 기우는 달
+    const q = EMBLEM_R;
+    o = ring(q, 0.15, 3.5) + ring(q - 38, 0.1, 3, "1 13") + line(`M${cx + 26} ${cy - 66}A72 72 0 1 0 ${cx + 62} ${cy + 38}A58 58 0 1 1 ${cx + 26} ${cy - 66}Z`, 0.17, 3.5) + line(roundPoly(starPts(cx + 34, cy - 10, 21, 0.5), 3), 0.15);
+    for (let k = 0; k < 8; k++) {
+      const [x, y] = polar(cx, cy, q - 19, k * 45);
+      o += `<circle cx="${n1(x)}" cy="${n1(y)}" r="9" fill="${t.line}" fill-opacity="${[0.02, 0.05, 0.09, 0.13, 0.17, 0.13, 0.09, 0.05][k]}" stroke="${t.line}" stroke-opacity="0.13" stroke-width="2"/>`;
+    }
   } else {
     // 물결 고리
     o += line(poly(Array.from({ length: 180 }, (_, k) => polar(cx, cy, EMBLEM_R - 27 + Math.sin((k / 180) * Math.PI * 2 * 15) * 6, k * 2))), 0.085);
@@ -1002,6 +1027,75 @@ function foe(id, w) {
 /** 보스 288×288·몸 반지름 80, 엘리트 180×180·몸 반지름 50. 몸 가운데는 (폭의 절반, 폭의 0.56) (render.ts의 FOE_ART와 맞물린다) */
 const foeSvg = (id, size, r) => svg(size, size, `<g transform="translate(${size / 2} ${size * 0.56}) scale(${r / 100})">${foe(id, size > 200 ? 9 : 10)}</g>`);
 
+/* ───────────── 색 방울의 장식과 판 안 물건 ─────────────
+ * 엘리트처럼 색 몸통 위에 얹는 색 중립 그림. 몸 반지름을 100으로 놓고 그린다.
+ * 눈(가로 ±52, 세로 -33~17)과 입 표식(가로 ±27, 세로 26~72)은 색 구별용이라 가리지 않는다.
+ * 실제로는 반지름 12~24px로 보이므로 큰 덩어리와 굵은 외곽선만 쓴다. */
+function charm(id) {
+  const w = 13;
+  const ink = `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+  const line = (d, sw = w, c = INK, op = 1) => `<path d="${d}" fill="none" stroke="${c}" stroke-opacity="${op}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const defs = `<defs>${lin("rk", [[0, "#e4e2f4"], [0.45, "#a6a3c4"], [1, "#625d8a"]], 0.2, 0, 0.75, 1)}${rad("wh", [[0, "#ffffff"], [0.6, "#fbf6ff"], [1, "#cdc2ea"]], 0.38, 0.32, 0.78)}${lin("cr", [[0, "#fffdf2"], [1, "#f3dcb0"]])}${lin("pk", [[0, "#ffc0e0"], [1, "#e85aa6"]])}${lin("gn", [[0, "#ffd89a"], [0.5, "#ff9d3c"], [1, "#d85a1c"]])}${lin("tk", [[0, "#e0fbff"], [1, "#58b8f0"]])}</defs>`;
+  if (id === "stone") {
+    // 바위 투구: 모난 돌이 머리와 옆을 덮고, 턱 밑에도 돌 하나
+    return `${defs}<path d="M-108 34L-119 -14L-96 -62L-58 -104L-8 -119L46 -108L92 -70L118 -18L107 36L78 50L70 6L58 -44L22 -58L-14 -50L-52 -56L-68 -8L-76 48Z" fill="url(#rk)" ${ink}/>
+      <path d="M-58 -104L-34 -78L-52 -56M46 -108L30 -82L58 -44M-119 -14L-88 -20L-68 -8M118 -18L90 -14L70 6" fill="none" stroke="#4d4878" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M-88 -52L-62 -80M-26 -100L6 -104" stroke="#fff" stroke-opacity="0.85" stroke-width="10" stroke-linecap="round"/><path d="M-42 86L-20 80L24 82L44 90L26 112L-24 112Z" fill="url(#rk)" ${ink}/>`;
+  }
+  if (id === "twin") {
+    // 반으로 나뉠 자리를 꿰맨 실, 까딱이는 구슬 둘
+    const seam = (d) => line(d, 24) + `<path d="${d}" stroke="#fff3d6" stroke-width="11" stroke-dasharray="13 9"/>`;
+    return `${defs}${line("M-34 -92C-40 -120 -54 -128 -62 -140M34 -92C40 -120 54 -128 62 -140", 13)}<circle cx="-64" cy="-140" r="27" fill="url(#wh)" ${ink}/><circle cx="64" cy="-140" r="27" fill="url(#wh)" ${ink}/>${seam("M0 -96V-44")}${seam("M0 84V97")}`;
+  }
+  if (id === "baby") {
+    // 주름 모자와 리본, 곱슬머리 한 올
+    const fr = [[-93, -24, 25], [-78, -66, 28], [-38, -94, 31], [10, -101, 32], [56, -84, 30], [88, -46, 27]];
+    return `${defs}<g fill="${INK}" stroke="${INK}" stroke-width="${w * 2}">${fr.map(([x, y, q]) => `<circle cx="${x}" cy="${y}" r="${q}"/>`).join("")}</g><g fill="url(#wh)">${fr.map(([x, y, q]) => `<circle cx="${x}" cy="${y}" r="${q}"/>`).join("")}</g><path d="M-84 -34Q-50 -70 6 -70T84 -34" fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round"/>
+      ${line("M-4 -52C-22 -50 -20 -30 -6 -34", 11)}<path d="M54 -100L14 -134Q8 -104 20 -84ZM54 -100L92 -136Q104 -108 90 -84Z" fill="url(#pk)" ${ink}/><circle cx="54" cy="-102" r="17" fill="#ffd0e8" ${ink}/>`;
+  }
+  if (id === "umbrella") {
+    // 사탕 우산: 크림·분홍 줄무늬 지붕, 꼭지 구슬
+    const rim = "Q88 -112 62 -84Q31 -110 0 -84Q-31 -110 -62 -84Q-88 -112 -128 -84";
+    return `${defs}${line("M0 -84V-62", 14)}<path d="M-128 -84C-122 -146 -66 -178 0 -178S122 -146 128 -84${rim}Z" fill="url(#cr)" ${ink}/>
+      <path d="M0 -172C-38 -158 -58 -120 -62 -92Q-90 -112 -121 -92C-112 -142 -62 -170 0 -172ZM0 -172C38 -158 58 -120 62 -92Q31 -112 0 -92Z" fill="url(#pk)"/><path d="M-128 -84C-122 -146 -66 -178 0 -178S122 -146 128 -84${rim}Z" fill="none" ${ink}/>
+      <path d="M-92 -126Q-74 -146 -48 -156" stroke="#fff" stroke-width="11" stroke-linecap="round"/><circle cx="0" cy="-184" r="13" fill="#ffd43b" ${ink}/>`;
+  }
+  if (id === "umbrella-broken") {
+    // 접힌 우산: 묶인 채 머리 위에 비스듬히 얹혀 있다
+    return `${defs}<g transform="translate(4 -112) rotate(-14)">${line("M70 0H112Q126 0 124 -16", 13)}<path d="M-118 0L74 -34Q88 0 74 34Z" fill="url(#cr)" ${ink}/><path d="M-118 0L74 -34Q78 -24 79 -12ZM-118 0L79 12Q78 24 74 34Z" fill="url(#pk)"/><path d="M-118 0L74 -34Q88 0 74 34Z" fill="none" ${ink}/><path d="M18 -26Q26 0 18 26" fill="none" stroke="#ffd43b" stroke-width="13"/><circle cx="-122" cy="1" r="12" fill="#ffd43b" ${ink}/></g>`;
+  }
+  // 물총 (오른쪽을 겨눈다. 몸 가장자리에 걸쳐 든다)
+  return `${defs}<path d="M66 6H104L98 58Q96 66 86 66H74Q64 66 65 56Z" fill="url(#gn)" ${ink}/><path d="M58 -26H150Q158 -26 158 -18V6Q158 14 150 14H58Q50 14 50 6V-18Q50 -26 58 -26Z" fill="url(#gn)" ${ink}/>
+    <path d="M154 -18H184V6H154Z" fill="#fff3d6" ${ink}/><path d="M74 -64H128Q138 -64 138 -54V-26H64V-54Q64 -64 74 -64Z" fill="url(#tk)" ${ink}/><path d="M66 -42Q82 -50 100 -42T136 -42V-28H66Z" fill="#42a5ff"/><path d="M74 -64H128Q138 -64 138 -54V-26H64V-54Q64 -64 74 -64Z" fill="none" ${ink}/><path d="M76 -10H120" stroke="#fff" stroke-opacity="0.85" stroke-width="9" stroke-linecap="round"/>`;
+}
+/** 160×160, 몸 가운데 (80, 102), 몸 반지름 48 (render.ts의 CHARM_ART와 맞물린다). 물총은 몸 가운데가 (-34, 60)이고 반지름 98 */
+const charmSvg = (id) => (id === "squirt" ? svg(160, 132, `<g transform="translate(-34 60) scale(0.98)">${charm(id)}</g>`) : svg(160, 160, `<g transform="translate(80 102) scale(0.48)">${charm(id)}</g>`));
+
+/** 위험 제단: 바닥에 놓인 둥근 돌판. 별 문양과 룬, 둘레의 초 다섯 (불꽃은 render.ts가 그린다: 반지름 0.8 자리) */
+function altarSvg() {
+  const line = (d, sw, c, op = 1) => `<path d="${d}" fill="none" stroke="${c}" stroke-opacity="${op}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  let s = `<circle cx="120" cy="124" r="112" fill="#0b0826" fill-opacity="0.5"/><circle cx="120" cy="120" r="111" fill="url(#a1)" stroke="${INK}" stroke-width="7"/><circle cx="120" cy="120" r="102" fill="none" stroke="#c79aff" stroke-opacity="0.55" stroke-width="3.5"/><circle cx="120" cy="120" r="76" fill="url(#a2)" stroke="${INK}" stroke-width="5"/>`;
+  for (let k = 0; k < 15; k++) if (k % 3) s += `<g transform="rotate(${k * 24} 120 120) translate(120 31)">${line(["M-6 -7L6 7M6 -7L-6 7", "M0 -8V8M-6 -2L0 -8L6 -2", "M-6 6L0 -7L6 6Z"][(k * 7) % 3], 4, "#ff9fd8", 0.9)}</g>`;
+  s += `<path d="${roundPoly(starPts(120, 123, 62, 0.45), 5)}" fill="#ff5a9c" fill-opacity="0.22" stroke="#ff9fd8" stroke-width="5" stroke-linejoin="round"/>`;
+  for (let k = 0; k < 5; k++) {
+    const [x, y] = polar(120, 120, 89, k * 72 - 90);
+    s += `<circle cx="${n1(x)}" cy="${n1(y)}" r="13" fill="#fff3d6" stroke="${INK}" stroke-width="5"/><circle cx="${n1(x)}" cy="${n1(y)}" r="6" fill="#ffb347"/>`;
+  }
+  return svg(240, 240, `<defs>${rad("a1", [[0, "#6a3f9c"], [0.75, "#4e2c80"], [1, "#371c62"]], 0.42, 0.36, 0.7)}${rad("a2", [[0, "#7a3a8c"], [1, "#32195c"]])}</defs>${s}`);
+}
+/** 회오리 칼날: 위에서 본 바람 소용돌이 (render.ts가 돌린다) */
+const bladeSvg = () =>
+  svg(128, 128, `<defs>${rad("b", [[0, "#ffffff"], [0.55, "#c8f2ff"], [1, "#6cc4f0"]])}</defs>${swirl(64, 64, 57, 3, 150, `fill="url(#b)" stroke="${INK}" stroke-width="10" stroke-linejoin="round" paint-order="stroke"`)}<circle cx="64" cy="64" r="15" fill="#fff" stroke="${INK}" stroke-width="5"/>`);
+/** 보스가 던지는 솜사탕 뭉치 (바탕은 흰 분홍. 색 테는 render.ts가 두른다) */
+const cottonSvg = () => {
+  const p = [[0, -26, 26], [25, -8, 25], [16, 22, 25], [-16, 22, 25], [-25, -8, 25]];
+  const c = (l, f) => l.map(([x, y, q]) => `<circle cx="${64 + x}" cy="${64 + y}" r="${q}" ${f}/>`).join("");
+  return svg(128, 128, `${c(p, `fill="${INK}" stroke="${INK}" stroke-width="11"`)}${c(p, `fill="#e9a8d4"`)}${c(p.map(([x, y, q]) => [x - 2, y - 4, q * 0.86]), `fill="#ffe3f1"`)}<circle cx="64" cy="64" r="22" fill="#ffe3f1"/><path d="M52 66C52 52 76 52 76 66C76 78 60 78 60 68" fill="none" stroke="#e08cc4" stroke-width="6" stroke-linecap="round"/><path d="M44 40Q50 30 60 28" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>`);
+};
+/** 물총알: 오른쪽으로 날아가는 물방울 */
+const dropSvg = () =>
+  svg(144, 96, `<defs>${lin("d", [[0, "#d8f6ff"], [0.5, "#6cc8ff"], [1, "#2a7fe0"]])}</defs><path d="M8 48C40 40 58 10 96 10A38 38 0 0 1 96 86C58 86 40 56 8 48Z" fill="url(#d)" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/><path d="M78 28Q90 20 104 23" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>`);
+
 /* ───────────── 대표 그림 (1920×1080, 스팀 캡슐 바탕) ─────────────
  * 게임 빌드에는 넣지 않는다 (assets/store/keyart.webp). 로고를 얹을 수 있게 위쪽 가운데는 달과 하늘로 비워 둔다. */
 
@@ -1155,6 +1249,8 @@ const ICON_ORDER = [
   "spark_wire", "seed_pot", "yoyo",
   "spark_boots", "spark_coil", "spark_core", "sprout_bark", "sprout_sun", "sprout_rain", "yoyo_glove", "yoyo_string",
   "yoyo_bead",
+  // 오늘의 장난: 단추의 광대 모자, 따끔따끔, 우유 없는 밤 (나머지 넷은 뜻이 같은 위의 그림을 쓴다: web/art.ts의 PRANK_ICON)
+  "prank", "prank_prickly", "prank_dry",
 ];
 function iconsSvg() {
   const w = 6.5;
@@ -1242,6 +1338,9 @@ function iconsSvg() {
     yoyo_glove: p("M-22 14C-40 2 -44 -14 -34 -18Q-28 -20 -20 -8V-30Q-19 -40 -11 -39T-3 -30Q-2 -42 7 -42T16 -30Q18 -36 25 -35T32 -25V6Q32 18 24 24H-16Z", "url(#ior)") + line("M-3 -28V-12M15 -28V-12", 4.5, INK) + p("M-22 20H28V40H-22Z", "#2fd3c6") + line("M-8 25V35M4 25V35M16 25V35", 4, "#127a78") + hi("M-12 -30V-16", 4.5, 0.8),
     yoyo_string: tube("M12 20C24 38 34 22 44 38", 5, "#fff3d6") + p("M-32 -40H24V-27H-32ZM-32 26H24V39H-32Z", "#2fd3c6") + p("M-24 -27H16V26H-24Z", "#fff3d6") + line("M-21 -17L13 -23M-21 -6L13 -12M-21 5L13 -1M-21 16L13 10M-14 23L13 19", 4, "#d49a52") + hi("M-25 -34H0", 4),
     yoyo_bead: c(-2, 4, 32, "url(#ior)") + `<ellipse cx="-2" cy="4" rx="32" ry="11" transform="rotate(-24 -2 4)" fill="#2fd3c6" stroke="${INK}" stroke-width="4.5"/>` + c(-2, 4, 32, "none") + hi(arc(-2, 4, 23, 200, 250), 7) + `<path d="${spark(30, -29, 16)}" fill="#fff" stroke="${INK}" stroke-width="7" stroke-linejoin="round" paint-order="stroke"/>`,
+    prank: p("M-34 20C-38 -8 -44 -14 -46 0C-50 -26 -22 -40 -8 -8L-6 20ZM34 20C38 -8 44 -14 46 0C50 -26 22 -40 8 -8L6 20Z", "url(#ird)") + p("M-18 20C-16 -8 -8 -28 0 -36C8 -28 16 -8 18 20Z", "url(#igr)") + p("M-36 16Q0 6 36 16V32Q0 22 -36 32Z", "url(#igd)") + [[-43, 2], [0, -38], [43, 2]].map(([x, y]) => c(x, y, 7, "#ffe27a", `stroke="${INK}" stroke-width="4.5"`)).join("") + hi("M-7 -14Q-10 -4 -10 6", 4.5),
+    prank_prickly: p(Array.from({ length: 20 }, (_, k) => `${k ? "L" : "M"}${polar(0, 0, k % 2 ? 28 : 45, k * 18 - 90).map(n1)}`).join("") + "Z", "#efe8ff") + c(0, 0, 26, "url(#ird)") + line("M-16 -10L-5 -4M16 -10L5 -4", 5, INK) + c(-9, 1, 3.8, INK, "") + c(9, 1, 3.8, INK, "") + line("M-8 14Q0 8 8 14", 5, INK) + hi(arc(0, 0, 19, 200, 245), 4.5),
+    prank_dry: p("M-10 -40H10V-26C22 -20 24 -12 24 -2V32Q24 39 17 39H-17Q-24 39 -24 32V-2C-24 -12 -22 -20 -10 -26Z", "url(#iwh)") + p("M-13 -44H13V-33H-13Z", "#7ee8ff") + p("M-20 6Q-8 0 0 6T20 6V20H-20Z", "#ffb0d8", "") + hi("M-15 -6V-1", 5) + line("M-34 -30L34 34", 9 + w * 1.9, INK) + line("M-34 -30L34 34", 9, "#ff4a68"),
     aim: c(0, 0, 34, "#fff") + c(0, 0, 23, "#ff5470", "") + c(0, 0, 12, "#fff", "") + c(0, 0, 5.5, "#ff5470", "") + tube("M0 -44V-30M0 44V30M-44 0H-30M44 0H30", 5, "#ffd43b"),
   };
   // 뜻이 같은 항목은 무기·패시브 그림을 청록 바탕에 다시 얹는다
@@ -1270,6 +1369,7 @@ const ASSETS = [
   ["floor1", floorSvg(FLOORS[0]), 1920, 1080, 0.82],
   ["floor2", floorSvg(FLOORS[1]), 1920, 1080, 0.82],
   ["floor3", floorSvg(FLOORS[2]), 1920, 1080, 0.82],
+  ["floor4", floorSvg(FLOORS[3]), 1440, 810, 0.76],
   ["menu", menuSvg(), 1920, 1080, 0.85],
   ["block", blockSvg(), 300, 300, 0.9],
   ["bumper", bumperSvg(), 300, 300, 0.9],
@@ -1288,7 +1388,13 @@ const ASSETS = [
   ]),
   ...["wool_giant", "rainbow_shepherd"].map((id) => [`boss-${id}`, foeSvg(id, 288, 80), 288, 288, 0.9]),
   ...["chief_jelly", "chameleon", "armored"].map((id) => [`elite-${id}`, foeSvg(id, 180, 50), 180, 180, 0.9]),
-  ["icons", iconsSvg(), 768, 1056, 0.86],
+  ...["stone", "twin", "baby", "umbrella", "umbrella-broken"].map((id) => [`charm-${id}`, charmSvg(id), 160, 160, 0.9]),
+  ["charm-squirt", charmSvg("squirt"), 120, 99, 0.9],
+  ["altar", altarSvg(), 240, 240, 0.86],
+  ["blade", bladeSvg(), 128, 128, 0.88],
+  ["cotton", cottonSvg(), 96, 96, 0.9],
+  ["drop", dropSvg(), 108, 72, 0.9],
+  ["icons", iconsSvg(), 768, 1056, 0.82],
   // 게임에 넣지 않는 상점용 그림
   ["keyart", keyartSvg(), 1920, 1080, 0.92, "assets/store"],
 ];
