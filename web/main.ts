@@ -1346,7 +1346,10 @@ function skinButton(id: string): HTMLElement {
     save = { ...save, skins: on ? rest : [...rest, id] };
     writeSave(store, save);
     renderSelect(selectEndless);
+    // 다시 그려도 패드·키보드 초점은 같은 단추에 남는다
+    overlay.querySelector<HTMLElement>(`[data-skin="${id}"]`)?.focus();
   }, "skin-btn");
+  b.dataset.skin = id;
   return b;
 }
 /** 지금 선택 화면이 끝없는 밤용인가 (옷을 갈아입고 다시 그릴 때) */
