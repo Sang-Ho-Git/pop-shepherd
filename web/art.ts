@@ -174,7 +174,7 @@ if (typeof document !== "undefined") {
   st.textContent = `.chest::before { background-image: url("${chest}"); } .chest.boss::before { background-image: url("${chestBoss}"); }
 .ico, .prank strong::before, .pranks > button::before, .daily .lede::before { background-image: url("${icons}"); }
 .pranks > button::before, .daily .lede::before { background-position: ${cell(ICONS.indexOf("prank"))}; }
-.daily .daily-pic + .lede::before { background-position: ${cell(ICONS.indexOf("boon"))}; }
+.daily .daily-rules .lede:first-child::before { background-position: ${cell(ICONS.indexOf("boon"))}; }
 ${Object.entries(PRANK_ICON).map(([id, ic]) => `.prank[data-prank="${id}"] strong::before { background-position: ${cell(ICONS.indexOf(ic))}; }`).join("\n")}`;
   document.head.append(st);
 }
