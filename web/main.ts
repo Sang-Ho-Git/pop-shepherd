@@ -954,6 +954,8 @@ function renderDaily(week = false): void {
         ...c.pranks.map((id) => el("p", "lede", `장난 · ${PRANK_TEXT[id].name}: ${PRANK_TEXT[id].desc}`)),
       ], "daily-rules"),
     ], "daily-top"),
+    // 도전은 날짜가 캐릭터를 정하니, 아직 열지 않은 친구도 써 볼 수 있다
+    ...(save.unlocked.includes(c.character) ? [] : [el("p", "small locked-note", "아직 열지 않은 친구지만 도전에서는 써 볼 수 있다.")]),
     el("p", "small", week
       ? "한 주 동안 같은 판이다. 영구 강화는 표준 상태이고, 도장은 주마다 새로 받는다."
       : "영구 강화는 모두 같은 표준 상태다. 내 기록에는 들어가지 않고, 하루 첫 완료에 코인 덤이 있다."),
