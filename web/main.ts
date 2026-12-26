@@ -3919,6 +3919,8 @@ interface AutoState {
   endless?: boolean;
   /** 점검용: 봇이 상점에서 늘 도전 카드를 건다 (-tough, -spicy) */
   dare?: Dare;
+  /** 점검용: 체력을 계속 채워 쓰러지지 않는다 (-god, 긴 판의 메모리·프레임 점검) */
+  god?: boolean;
   /** 다음 UI 동작까지 남은 시간 (사람처럼 조금 기다렸다 누른다) */
   wait: number;
   runs: number;
@@ -4123,6 +4125,7 @@ function parseAuto(): AutoState | null {
     else if (t === "lock") st.lock = true;
     else if (t === "endless") st.endless = true;
     else if (t === "nonews") st.nonews = true;
+    else if (t === "god") st.god = true;
     else if (t === "tough" || t === "spicy") st.dare = t;
     else if (/^x\d+$/.test(t)) st.speed = Math.max(1, Math.min(8, Number(t.slice(1))));
     // 11/25 응집 시험안 화면 비교용: coh0 = 응집 없앰, flock = 짝이 무리로 함께 걷기
@@ -4141,6 +4144,7 @@ function overlayButton(pred: (b: HTMLButtonElement) => boolean): HTMLButtonEleme
 
 function autoTick(dt: number): void {
   const a = auto!;
+  if (a.god && g && !g.player.dead) g.player.hp = g.player.maxHp;
   fpsAcc += dt;
   fpsN++;
   if (fpsAcc >= 1) {
