@@ -6,6 +6,8 @@ import type { RunStats, RunTotals } from "./unlocks.ts";
 import type { Lang } from "../i18n/translate.ts";
 import { emptyDex, mergeDex, readDex } from "./dex.ts";
 import type { Dex } from "./dex.ts";
+import { emptyDaily, readDaily } from "./daily.ts";
+import type { DailySave } from "./daily.ts";
 import { addFeats, emptyFeats } from "./achievements.ts";
 import type { Feats, Live } from "./achievements.ts";
 
@@ -103,6 +105,8 @@ export interface SaveData {
   dex: Dex;
   /** 고른 화면 언어. 없으면 기기 언어 */
   lang?: Lang;
+  /** 오늘의 도전 기록 (없던 세이브는 빈 값) */
+  daily: DailySave;
 }
 
 /** 런 결과 중 세이브에 필요한 것 (시뮬의 CampaignReport와 같은 이름). 런 기록이 없으면 0으로 본다. */
@@ -125,7 +129,7 @@ export interface RunResult extends Partial<RunStats>, Pick<Live, "elites" | "lev
 }
 
 export function newSave(): SaveData {
-  const s: SaveData = { version: SAVE_VERSION, coins: 0, meta: {}, metaRefund: 0, runs: 0, wins: 0, bestStage: 0, hardWins: 0, hardBest: 0, endlessBest: 0, characters: {}, unlocked: [], totals: emptyTotals(), bests: emptyRunStats(), feats: emptyFeats(), achieved: [], dex: emptyDex() };
+  const s: SaveData = { version: SAVE_VERSION, coins: 0, meta: {}, metaRefund: 0, runs: 0, wins: 0, bestStage: 0, hardWins: 0, hardBest: 0, endlessBest: 0, characters: {}, unlocked: [], totals: emptyTotals(), bests: emptyRunStats(), feats: emptyFeats(), achieved: [], daily: emptyDaily(), dex: emptyDex() };
   return { ...s, unlocked: refreshUnlocks(s) };
 }
 
@@ -325,6 +329,7 @@ export function parseSave(text: string): ParseResult {
     achieved: strings(o.achieved),
     dex: readDex(o.dex),
     lang: o.lang === "ko" || o.lang === "en" ? o.lang : undefined,
+    daily: readDaily(o.daily),
   };
   // 예전 세이브(unlocked 없음)도, 해금 규칙이 바뀐 경우도 같은 규칙으로: 기록으로 열릴 것은 열고, 없는 캐릭터는 버린다
   return { ok: true, dropped, save: { ...save, unlocked: refreshUnlocks(save) } };

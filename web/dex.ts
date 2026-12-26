@@ -213,6 +213,7 @@ function recordCards(ui: DexUi, save: SaveData): HTMLElement[] {
     ["최고 스테이지", n(save.bestStage)],
     ["하드 완주", n(save.hardWins)],
     ["끝없는 밤 최고", n(save.endlessBest)],
+    ["오늘의 도전 한 날", n(save.daily.days)],
     ["플레이 시간", playTime(d.playSeconds)],
     ["터뜨린 방울", n(save.totals.poppedEnemies)],
     ["한 판 최다 팝", n(save.bests.poppedEnemies)],
