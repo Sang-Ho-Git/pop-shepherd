@@ -23,6 +23,8 @@ export interface DexUi {
   lockText: (id: string) => string;
   /** 솜씨 별 줄 */
   starRow: (n: number) => HTMLElement;
+  /** 이름 줄 (별 다섯이면 왕관) */
+  charTitle: (text: string, crowned: boolean) => HTMLElement;
   back: () => void;
 }
 
@@ -111,7 +113,7 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
     const next = stars.find((s) => !s.done);
     return card(ui, open ? (got >= FULL_STARS ? "mastered" : "") : "locked", [
       pic,
-      ui.el("strong", "", `${open ? "" : "🔒 "}${ui.charName(id)}`),
+      ui.charTitle(`${open ? "" : "🔒 "}${ui.charName(id)}`, got >= FULL_STARS),
       ...(open
         ? [
             ui.el("span", "", `${r?.runs ?? 0}판 · 최고 ${r?.bestStage ?? 0}스테이지`),

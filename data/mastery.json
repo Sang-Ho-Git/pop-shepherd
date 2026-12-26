@@ -17,6 +17,8 @@
     "breeze": { "stat": "poppedEnemies", "n": 10000, "text": "한 판에 방울 10000마리 터뜨리기" },
     "spark": { "stat": "poppedEnemies", "n": 10000, "text": "한 판에 방울 10000마리 터뜨리기" },
     "sprout": { "stat": "poppedEnemies", "n": 7000, "text": "한 판에 방울 7000마리 터뜨리기" },
-    "yoyo": { "stat": "maxChain", "n": 12, "text": "한 판에서 12연쇄" }
+    "yoyo": { "stat": "maxChain", "n": 12, "text": "한 판에서 12연쇄" },
+    "twinkle": { "stat": "maxChain", "n": 12, "text": "한 판에서 12연쇄" },
+    "prank": { "stat": "poppedEnemies", "n": 8000, "text": "한 판에 방울 8000마리 터뜨리기" }
   }
 }

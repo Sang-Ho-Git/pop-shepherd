@@ -8,7 +8,7 @@ const arg = (n, d) => { const i = process.argv.indexOf(`--${n}`); return i >= 0 
 const seeds = arg("seeds", "36");
 const start = arg("seed-start", "1");
 const ball = process.argv.includes("--ball") ? ["--ball"] : [];
-const chars = arg("chars", "shepherd,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo").split(",");
+const chars = arg("chars", "shepherd,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo,twinkle,prank").split(",");
 const rows = await Promise.all(chars.map((ch) => new Promise((resolve) => {
   const p = spawn("node", ["tools/run.ts", "--seeds", seeds, "--seed-start", start, "--character", ch, ...ball], { cwd: new URL("..", import.meta.url).pathname });
   let out = "";

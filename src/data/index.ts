@@ -37,6 +37,8 @@ import fanWind from "../../data/weapons/fan_wind.json" with { type: "json" };
 import sparkWire from "../../data/weapons/spark_wire.json" with { type: "json" };
 import seedPot from "../../data/weapons/seed_pot.json" with { type: "json" };
 import yoyo from "../../data/weapons/yoyo.json" with { type: "json" };
+import starDust from "../../data/weapons/star_dust.json" with { type: "json" };
+import swapHand from "../../data/weapons/swap_hand.json" with { type: "json" };
 import type { CharacterDef, EnemyDef, PassiveDef, StageDef, WeaponDef, WeaponLevel } from "../core/types.ts";
 
 /** data/ 아래 JSON을 타입이 붙은 정의로 묶는다. 값 검증은 tests/data.test.ts가 한다. */
@@ -64,7 +66,7 @@ export const STAGES: Record<string, StageDef> = {
   m1_proving: m1Proving as StageDef,
 };
 export const WEAPONS: Record<string, WeaponDef> = Object.fromEntries(
-  [shockwave, kick, magnetTotem, lasso, paintGun, whirlwind, reflectWall, hurdle, herdDog, breakShot, colorPuddle, frostBreath, fireworkKeg, fanWind, sparkWire, seedPot, yoyo].map((w) => [w.id, w as unknown as WeaponDef]),
+  [shockwave, kick, magnetTotem, lasso, paintGun, whirlwind, reflectWall, hurdle, herdDog, breakShot, colorPuddle, frostBreath, fireworkKeg, fanWind, sparkWire, seedPot, yoyo, starDust, swapHand].map((w) => [w.id, w as unknown as WeaponDef]),
 );
 
 export interface Balance {

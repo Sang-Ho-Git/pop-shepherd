@@ -1,0 +1,24 @@
+{
+  "id": "star_dust",
+  "name": "별가루",
+  "behavior": "projectile",
+  "tags": ["control",
+  "wild"],
+  "evolvesWith": "rainbow_ink",
+  "chars": ["twinkle"],
+  "implemented": true,
+  "levels": [
+    {"lv": 1, "branch": null, "knock": 300, "support": 0, "targets": 10.42, "aim": 0.8, "cooldown": 5.0, "damage": 1, "params": {"stardust": 1, "stars": 1, "glow": 4, "range": 330, "burst": 0, "stun": 0.5}, "note": "기본: 방울 위로 별이 떨어져 잠깐 무지개 방울이 된다. 무지개는 어느 색 공과도 맞는다"},
+    {"lv": 2, "branch": null, "knock": 300, "support": 0, "targets": 13.54, "aim": 0.8, "cooldown": 5.0, "damage": 1, "params": {"stardust": 1, "stars": 2, "glow": 4, "range": 330, "burst": 0, "stun": 0.5}, "note": "별 ↑"},
+    {"lv": 3, "branch": null, "knock": 320, "support": 0, "targets": 13.75, "aim": 0.8, "cooldown": 4.4, "damage": 2, "params": {"stardust": 1, "stars": 2, "glow": 5, "range": 360, "burst": 0, "stun": 0.5}, "note": "더 오래 빛나고 자주 떨어진다"},
+    {"lv": 4, "branch": "A", "knock": 320, "support": 0, "targets": 17.19, "aim": 0.8, "cooldown": 4.4, "damage": 2, "params": {"stardust": 1, "stars": 4, "glow": 5, "range": 390, "burst": 0, "stun": 0.5}, "note": "별비: 한 번에 별이 4개 떨어진다"},
+    {"lv": 4, "branch": "B", "knock": 420, "support": 0, "targets": 13.1, "aim": 0.8, "cooldown": 4.4, "damage": 4, "params": {"stardust": 1, "stars": 2, "glow": 5, "range": 360, "burst": 85, "stun": 0.8}, "note": "큰 별: 떨어진 자리에 충격파가 일고 방울이 멈춘다"},
+    {"lv": 5, "branch": "A", "knock": 320, "support": 0, "targets": 18.28, "aim": 0.8, "cooldown": 3.9, "damage": 2, "params": {"stardust": 1, "stars": 4, "glow": 5, "range": 390, "burst": 0, "stun": 0.5}, "note": "쿨다운 ↓"},
+    {"lv": 5, "branch": "B", "knock": 460, "support": 0, "targets": 12.72, "aim": 0.8, "cooldown": 3.9, "damage": 5, "params": {"stardust": 1, "stars": 2, "glow": 5, "range": 360, "burst": 95, "stun": 0.8}, "note": "피해 ↑, 쿨다운 ↓"},
+    {"lv": 6, "branch": "A", "knock": 340, "support": 0, "targets": 20.79, "aim": 0.8, "cooldown": 3.9, "damage": 3, "params": {"stardust": 1, "stars": 5, "glow": 6, "range": 420, "burst": 0, "stun": 0.5}, "note": "별 ↑, 더 오래 빛난다"},
+    {"lv": 6, "branch": "B", "knock": 500, "support": 0, "targets": 14.14, "aim": 0.8, "cooldown": 3.9, "damage": 6, "params": {"stardust": 1, "stars": 3, "glow": 5, "range": 380, "burst": 105, "stun": 0.9}, "note": "별 ↑"},
+    {"lv": 7, "branch": "A", "knock": 340, "support": 0, "targets": 22.5, "aim": 0.8, "cooldown": 3.6, "damage": 3, "params": {"stardust": 1, "stars": 6, "glow": 7, "range": 450, "burst": 0, "stun": 0.5}, "note": "완성: 별 여섯이 오래 빛난다"},
+    {"lv": 7, "branch": "B", "knock": 600, "support": 0, "targets": 13.81, "aim": 0.8, "cooldown": 3.9, "damage": 8, "params": {"stardust": 1, "stars": 3, "glow": 6, "range": 400, "burst": 130, "stun": 1.1}, "note": "완성: 충격파가 아주 크다"},
+    {"lv": "evo", "branch": null, "knock": 600, "support": 0, "targets": 16.67, "aim": 0.8, "cooldown": 3.2, "damage": 8, "params": {"stardust": 1, "stars": 8, "glow": 7, "range": 480, "burst": 120, "stun": 1.0}, "note": "은하수 (Lv7 + 무지개 잉크): 별 여덟이 쏟아져 화면을 무지개로 수놓는다"}
+  ]
+}

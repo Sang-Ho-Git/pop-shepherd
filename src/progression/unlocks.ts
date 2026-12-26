@@ -34,9 +34,9 @@ export type RunTotals = RunStats & { reached: number };
 export const RUN_STAT_KEYS = ["poppedEnemies", "cushionPops", "threeCushions", "maxChain", "bombPops", "bigPops", "longChains", "cherries", "cleanStages"] as const satisfies readonly (keyof RunStats)[];
 
 /** 조건에 쓸 수 있는 기록: 런 기록 + 클리어 스테이지(reached), 런 수(runs) */
-export type UnlockStat = keyof RunStats | "reached" | "runs" | "wins" | "evolved" | "winChars" | "hardWins" | "elites" | "evolutions";
+export type UnlockStat = keyof RunStats | "reached" | "runs" | "wins" | "evolved" | "winChars" | "hardWins" | "elites" | "evolutions" | "endlessBest" | "prankKinds";
 /** evolved: 진화시켜 본 서로 다른 무기 수, winChars: 완주해 본 서로 다른 캐릭터 수, hardWins: 하드 완주 수, elites: 쓰러뜨린 엘리트 누적, evolutions: 진화 누적 횟수 (판마다 진화한 무기 수의 합) */
-export const UNLOCK_STATS: readonly UnlockStat[] = [...RUN_STAT_KEYS, "reached", "runs", "wins", "evolved", "winChars", "hardWins", "elites", "evolutions"];
+export const UNLOCK_STATS: readonly UnlockStat[] = [...RUN_STAT_KEYS, "reached", "runs", "wins", "evolved", "winChars", "hardWins", "elites", "evolutions", "endlessBest", "prankKinds"];
 
 export interface UnlockCondition {
   /** best: 한 판 최고 기록, total: 모든 판 누적 */
@@ -88,6 +88,9 @@ export function statValue(save: SaveData, kind: UnlockCondition["kind"], stat: U
   if (stat === "hardWins") return save.hardWins;
   if (stat === "elites") return save.feats.elites;
   if (stat === "evolutions") return save.feats.evolutions;
+  if (stat === "endlessBest") return save.endlessBest;
+  // 오늘의 도전을 끝낸 적이 있으면 장난 하나로 친다
+  if (stat === "prankKinds") return save.feats.prankKinds.length + (save.daily.days > 0 ? 1 : 0);
   if (stat === "runs") return save.runs; // 한 판 최고 런 수는 뜻이 없으니 best도 누적으로 본다
   if (stat === "reached") return kind === "best" ? save.bestStage : save.totals.reached;
   return kind === "best" ? save.bests[stat] : save.totals[stat];
