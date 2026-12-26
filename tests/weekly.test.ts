@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { stateHash } from "../src/core/game.ts";
+import { CHARACTERS } from "../src/data/index.ts";
 import { collection } from "../src/progression/dex.ts";
 import { dailyMeta } from "../src/progression/daily.ts";
 import type { DailyRecord } from "../src/progression/daily.ts";
 import { nextGoal } from "../src/progression/goal.ts";
+import { MASTERY } from "../src/progression/mastery.ts";
 import { newSave, parseSave, serializeSave } from "../src/progression/save.ts";
 import { recordWeekly, STAMPS, stampsOf, weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
 import { startStage } from "../src/sim/campaign.ts";
@@ -53,7 +55,16 @@ describe("주간 도전", () => {
     expect(bad.ok && bad.save.weekly).toEqual({ history: [], stamps: [0, 0, 2] });
   });
 
-  it("다른 목표가 없는 사람에게 다음 목표로 뜬다", () => {
-    expect(nextGoal(newSave())).toBeNull();
+  it("해금과 별을 다 채운 사람에게는 다음 목표로 뜬다", () => {
+    const ids = Object.keys(CHARACTERS);
+    const bests = Object.fromEntries(Object.values(MASTERY.own).map((t) => [t.stat, 1e9]));
+    const full = newSave();
+    full.runs = 60;
+    full.wins = 20;
+    full.unlocked = ids;
+    full.characters = Object.fromEntries(ids.map((id) => [id, { runs: 1, wins: 1, bestStage: 15, endlessBest: 999, bests: { ...full.bests, ...bests } }]));
+    full.feats.hardWinners = ids;
+    full.feats.evoBranches = ids.flatMap((id) => ["A", "B"].map((b) => `${CHARACTERS[id]!.startWeapon}:${b}`));
+    expect(nextGoal(full)).toEqual({ kind: "weekly" });
   });
 });
