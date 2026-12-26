@@ -8,7 +8,7 @@ const start = Number(process.argv[4] ?? "11");
 VARIANTS[v]!();
 const dead: Record<number, number> = {};
 let won = 0;
-const chars = (process.argv[5] ?? "shepherd,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo,twinkle,prank,gulp,echo,stack").split(",");
+const chars = (process.argv[5] ?? "shepherd,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo,twinkle,prank,gulp,echo,stack,thump").split(",");
 for (const ch of chars) {
   for (let s = start; s < start + n; s++) {
     const r = runCampaign(s, ch, CAMPAIGN, { ballMode: true });

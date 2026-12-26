@@ -16,7 +16,7 @@ import type { Carry } from "../src/sim/campaign.ts";
 const argv = process.argv;
 /** --chars a,b: 그 캐릭터만 새로 만들고 나머지는 지금 파일의 것을 둔다 */
 const only = argv.includes("--chars") ? argv[argv.indexOf("--chars") + 1]!.split(",") : null;
-const CHARS = only ?? ["shepherd", "cue", "olly", "pale", "frost", "boomer", "breeze", "spark", "sprout", "yoyo", "twinkle", "prank", "gulp", "echo", "stack"];
+const CHARS = only ?? ["shepherd", "cue", "olly", "pale", "frost", "boomer", "breeze", "spark", "sprout", "yoyo", "twinkle", "prank", "gulp", "echo", "stack", "thump"];
 const poolN = argv.includes("--pool") ? Number(argv[argv.indexOf("--pool") + 1]) : 0;
 if (poolN > 0) {
   const pool: Record<string, Carry[]> = {};

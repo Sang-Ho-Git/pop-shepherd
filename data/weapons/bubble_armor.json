@@ -1,0 +1,23 @@
+{
+  "id": "bubble_armor",
+  "name": "방울 갑옷",
+  "behavior": "pulse",
+  "tags": ["guard", "chain"],
+  "evolvesWith": "thick_fleece",
+  "chars": ["thump"],
+  "implemented": true,
+  "levels": [
+    {"lv": 1, "branch": null, "knock": 600, "support": 0, "targets": 62.5, "aim": 0.8, "cooldown": 60.0, "damage": 2, "params": {"armor": 1, "cap": 1, "radius": 130, "bite": 0, "per": 90}, "note": "기본: 방울 갑옷 한 겹이 닿는 피해를 대신 맞고 둘레를 밀어낸다. 연쇄를 여러 번 내거나 오래 지나면 다시 생긴다"},
+    {"lv": 2, "branch": null, "knock": 640, "support": 0, "targets": 69.82, "aim": 0.8, "cooldown": 55.0, "damage": 2, "params": {"armor": 1, "cap": 1, "radius": 150, "bite": 0, "per": 85}, "note": "더 빨리 다시 생긴다"},
+    {"lv": 3, "branch": null, "knock": 680, "support": 0, "targets": 80.88, "aim": 0.8, "cooldown": 55.0, "damage": 2, "params": {"armor": 1, "cap": 2, "radius": 160, "bite": 0, "per": 80}, "note": "두 겹까지"},
+    {"lv": 4, "branch": "A", "knock": 700, "support": 0, "targets": 89.29, "aim": 0.8, "cooldown": 50.0, "damage": 2, "params": {"armor": 1, "cap": 3, "radius": 170, "bite": 0, "per": 70}, "note": "겹겹: 세 겹까지"},
+    {"lv": 4, "branch": "B", "knock": 900, "support": 0, "targets": 76.39, "aim": 0.8, "cooldown": 55.0, "damage": 2, "params": {"armor": 1, "cap": 2, "radius": 220, "bite": 15, "per": 80}, "note": "반격: 깨질 때 더 크게 밀어내고 대장을 문다"},
+    {"lv": 5, "branch": "A", "knock": 720, "support": 0, "targets": 93.75, "aim": 0.8, "cooldown": 45.0, "damage": 2, "params": {"armor": 1, "cap": 3, "radius": 180, "bite": 0, "per": 65}, "note": "더 빨리 다시 생긴다"},
+    {"lv": 5, "branch": "B", "knock": 950, "support": 0, "targets": 78.95, "aim": 0.8, "cooldown": 50.0, "damage": 2, "params": {"armor": 1, "cap": 2, "radius": 240, "bite": 20, "per": 75}, "note": "더 크게 밀어낸다"},
+    {"lv": 6, "branch": "A", "knock": 750, "support": 0, "targets": 101.5, "aim": 0.8, "cooldown": 42.0, "damage": 2, "params": {"armor": 1, "cap": 4, "radius": 190, "bite": 0, "per": 60}, "note": "네 겹"},
+    {"lv": 6, "branch": "B", "knock": 1000, "support": 0, "targets": 87.0, "aim": 0.8, "cooldown": 48.0, "damage": 2, "params": {"armor": 1, "cap": 2, "radius": 260, "bite": 28, "per": 70}, "note": "더 크게 밀어낸다 ↑"},
+    {"lv": 7, "branch": "A", "knock": 780, "support": 0, "targets": 103.53, "aim": 0.8, "cooldown": 38.0, "damage": 2, "params": {"armor": 1, "cap": 4, "radius": 200, "bite": 0, "per": 52}, "note": "완성: 네 겹이 빨리 쌓인다"},
+    {"lv": 7, "branch": "B", "knock": 1100, "support": 0, "targets": 86.93, "aim": 0.8, "cooldown": 45.0, "damage": 2, "params": {"armor": 1, "cap": 3, "radius": 300, "bite": 45, "per": 65}, "note": "완성: 세 겹, 깨질 때 화면이 흔들리는 반격"},
+    {"lv": "evo", "branch": null, "knock": 1100, "support": 0, "targets": 102.27, "aim": 0.8, "cooldown": 36.0, "damage": 2, "params": {"armor": 1, "cap": 5, "radius": 300, "bite": 45, "per": 48}, "note": "두근두근 갑옷 (Lv7 + 두꺼운 방울막): 다섯 겹, 깨질 때마다 크게 반격한다"}
+  ]
+}

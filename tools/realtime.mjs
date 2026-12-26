@@ -4,6 +4,8 @@
  *   --save: 그 세이브로 시작한다 (없으면 새 세이브: 무기 3종이 잠긴 첫 판 상태). --hard: 하드 모드를 켠다 (세이브에 완주 기록이 있어야 걸린다)
  * 각 런은 따로 탭을 연다. 5초마다 window.__pop 을 읽어 기록하고, 이상하면 스크린샷을 남긴다.
  * 결과: <폴더>/<런>.json (상태 기록·로그·문제 목록), 문제 스크린샷.
+ * 느림 판정: 3배속까지는 fps 40 미만이 문제. 4배속부터는 효과가 몇 배로 겹쳐 40 언저리는 빌드와 상관없이 나왔다 안 나왔다 해서
+ * 25 미만만 문제로 세고, 25~39는 '배속 탓일 수 있음'으로 따로 적는다 (12/26 14스테이지 조사: 1배속에서는 없었다).
  */
 import { createRequire } from "node:module";
 // 플레이라이트는 전역에 설치된 것을 쓴다 (프로젝트 의존성에 넣지 않음)
@@ -26,6 +28,9 @@ const page = fileURLToPath(new URL("../dist/pop-shepherd.html", import.meta.url)
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch();
+
+/** 배속(#auto-...-x8)에 따른 느림 문턱 */
+const slowFps = (hash) => (Number(/-x(\d+)/.exec(hash)?.[1] ?? 1) >= 4 ? 25 : 40);
 
 async function one(hash) {
   const ctx = await browser.newContext({ locale: "ko-KR", ...(phone ? { ...devices["iPhone 13"] } : { viewport: { width: 1280, height: 720 } }) });
@@ -85,7 +90,7 @@ async function one(hash) {
       }
     } else sameScreen = 0;
     lastScreen = s.screen;
-    if (s.screen === "play" && s.fps > 0 && s.fps < 40) issues.push({ t: Date.now(), kind: "low-fps", msg: `fps ${s.fps} · 적 ${s.enemies} · 스테이지 ${s.stage}` });
+    if (s.screen === "play" && s.fps > 0 && s.fps < 40) issues.push({ t: Date.now(), kind: s.fps < slowFps(hash) ? "low-fps" : "low-fps-speed", msg: `fps ${s.fps} · 적 ${s.enemies} · 스테이지 ${s.stage}` });
     // 보스전 장면: 예고·그로기·보호막을 몇 장씩 (가독성 점검용)
     if (s.screen === "play" && s.boss) {
       const tag = s.boss === "groggy" ? "그로기" : s.boss === "shield" ? "보호막" : s.hazards > 0 ? "예고" : "";
@@ -111,8 +116,9 @@ async function one(hash) {
   await ctx.close();
   const rep = { hash, seconds: Math.round((Date.now() - start) / 1000), result: final?.result ?? null, log: final?.log ?? [], issues, samples };
   writeFileSync(`${out}/${hash}.json`, JSON.stringify(rep, null, 1));
-  const bad = issues.filter((i) => i.kind !== "screenshot");
-  console.log(`${hash}: ${rep.result ? `${rep.result.won ? "완주" : "실패"} 클리어 ${rep.result.reached} Lv${rep.result.level}` : "결과 없음"} · ${rep.seconds}초 · 문제 ${bad.length}건${bad.length ? ` (${[...new Set(bad.map((i) => i.kind))].join(", ")})` : ""}`);
+  const bad = issues.filter((i) => i.kind !== "screenshot" && i.kind !== "low-fps-speed");
+  const fast = issues.filter((i) => i.kind === "low-fps-speed");
+  console.log(`${hash}: ${rep.result ? `${rep.result.won ? "완주" : "실패"} 클리어 ${rep.result.reached} Lv${rep.result.level}` : "결과 없음"} · ${rep.seconds}초 · 문제 ${bad.length}건${bad.length ? ` (${[...new Set(bad.map((i) => i.kind))].join(", ")})` : ""}${fast.length ? ` · 참고: 느림 ${fast.length}번 (배속 탓일 수 있음)` : ""}`);
 }
 
 await Promise.all(runs.map(one));

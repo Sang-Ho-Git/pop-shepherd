@@ -106,7 +106,7 @@ export const SOUND_GAP: Record<string, number> = {
   clear: 400, levelUp: 200, tick: 200, boss: 800, evolve: 500, bomb: 200, boom: 120, heal: 150,
   death: 1000, revive: 1000, unlock: 600, win: 2000, buy: 80, frost: 250, gust: 250,
   moon: 800, eclipse: 1000, eclipseEnd: 1000, beam: 300, altar: 600, parade: 600,
-  dailyStart: 600, dailyDone: 2000, toggle: 80, star: 800, found: 800, zap: 200, starfall: 150, swap: 250, gulp: 300, echo: 150, bank: 400,
+  dailyStart: 600, dailyDone: 2000, toggle: 80, star: 800, found: 800, zap: 200, starfall: 150, swap: 250, gulp: 300, echo: 150, bank: 400, armorBreak: 150,
 };
 const lastPlayed: Record<string, number> = {};
 function gate(name: string): boolean {
@@ -369,6 +369,11 @@ export const sfx = {
   echo(): void {
     tone(740, 0.12, "triangle", 0.13, 620);
     tone(740, 0.12, "triangle", 0.06, 620, 0.14);
+  },
+  /** 방울 갑옷이 깨짐: 유리처럼 "퐁-쨍" */
+  armorBreak(): void {
+    blip(880, 0.1, 0.22, 0, 0.6);
+    noise(0.1, 0.16, 4200, 2000, 0.02, 2);
   },
   /** 저금통: 동전이 쏟아지듯 "짤랑" */
   bank(): void {
