@@ -174,6 +174,12 @@
   /* 끝없는 밤 단추: 깊은 밤 바탕, 금테, 초승달 */
   .btn.night { background: linear-gradient(180deg, #2a1f5c 0%, #0f0f2c 100%); color: #ffe6a0; border-color: #ffd98a; box-shadow: inset 0 2px 0 rgba(255,230,160,0.35), 0 5px 0 var(--ink); }
   .btn.night::before { content: ""; display: inline-block; width: 0.85em; height: 0.85em; margin-right: 0.4em; vertical-align: -0.08em; border-radius: 50%; box-shadow: inset 0.26em -0.1em 0 0 #ffd43b; transform: rotate(-20deg); }
+  .daily-pic { width: 160px; height: 120px; object-fit: cover; border-radius: 16px; border: 3px solid var(--ink); }
+  .daily-past { margin: 0; }
+  .title-modes { flex-wrap: wrap; }
+  .btn.start { font-size: 30px; padding: 16px 72px; min-width: 260px; }
+  .title-modes .btn { min-width: 180px; }
+  .btn.dev-toggle { font-size: 12px; opacity: 0.6; }
   .btn.has-news { border-color: #ffe14d; color: #ffe14d; }
   .dex-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
   @media (max-width: 560px) { .dex-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -236,6 +242,12 @@
   .card-boon { border-color: #ffe14d !important; background: linear-gradient(180deg, #5a4a1e, #2f2a5e) !important; }
   .card-boon .tag { color: #ffe14d !important; }
   .card-surge { border-color: #7ee8ff !important; }
+  .card-duo { border-color: #ff7ac3 !important; box-shadow: 0 0 0 3px #8a2a66, 0 0 18px rgba(255,122,195,0.65); }
+  .card span.duo { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 8px; border-radius: 10px; background: #ff7ac3; color: var(--ink); font-weight: 700; white-space: normal; }
+  .card span.duo .ico { --ico: 28px; flex: none; }
+  .dex-duos { grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr)); margin-bottom: 14px; }
+  .duo-icons { display: flex; gap: 6px; justify-content: center; }
+  .duo-card .ico { --ico: 40px; }
   .dare-card.picked { background: linear-gradient(180deg, #7a3b1e, #4a2412) !important; outline: 3px solid #ffe14d; }
   #hud .gold { justify-self: end; font-family: var(--display); color: var(--gold); font-size: 21px; text-shadow: var(--outline); white-space: nowrap; }
   /* 좁은 화면: 골드가 네 자리이고 상자 표시까지 있으면 두 줄로 꺾이고 체력 숫자가 잘렸다. 오른쪽은 내용만큼, 글자는 작게 */
