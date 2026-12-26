@@ -10,7 +10,7 @@
   ],
   "grayRatio": 0.1,
   "maxAlive": 188,
-  "enemyHpMul": 2.15,
+  "enemyHpMul": 1.87,
   "contactMul": 2.69,
   "spawn": [
     {
@@ -96,7 +96,7 @@
   "mix": {
     "spiky": 0.18,
     "runner": 0.12,
-    "stone": 0.286
+    "stone": 0.22
   },
   "rocks": [
     {
@@ -135,7 +135,7 @@
     "duration": 4
   },
   "events": [
-    {"at": 45, "enemy": "stone", "pairs": 12, "name": "돌방울 사태", "sub": "크게 터뜨릴 기회"},
-    {"at": 95, "enemy": "stone", "pairs": 12, "name": "돌방울 사태", "sub": "크게 터뜨릴 기회"}
+    {"at": 45, "enemy": "stone", "pairs": 8, "name": "돌방울 사태", "sub": "크게 터뜨릴 기회"},
+    {"at": 95, "enemy": "stone", "pairs": 8, "name": "돌방울 사태", "sub": "크게 터뜨릴 기회"}
   ]
 }
