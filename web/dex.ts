@@ -4,9 +4,10 @@ import { CHARACTERS, ENEMIES, WEAPONS } from "../src/data/index.ts";
 import { ACHIEVEMENTS, earned } from "../src/progression/achievements.ts";
 import { achievementProgress, branchesOf, canEvolve, collection, knownDex, obtainableEnemies, obtainableWeapons, percent } from "../src/progression/dex.ts";
 import type { SaveData } from "../src/progression/save.ts";
-import { ART, icon, portrait } from "./art.ts";
+import { icon, portrait } from "./art.ts";
 import badgesUrl from "./art/badges.webp";
 import { BADGE_COLS, BADGE_IDS } from "./badges.ts";
+import { enemyPortrait } from "./render.ts";
 
 export interface DexUi {
   el: (tag: string, cls?: string, text?: string) => HTMLElement;
@@ -135,16 +136,10 @@ function enemyCards(ui: DexUi, save: SaveData): HTMLElement[] {
   const shown = [...new Set([...obtainableEnemies(), ...d.seen.filter((id) => ENEMIES[id])])];
   return shown.map((id) => {
     const seen = d.seen.includes(id);
-    const art = ART.foes[id];
-    let pic: HTMLElement;
-    pic = ui.el("i", `dex-foe dot foe-${id}`);
-    if (art) {
-      // 엘리트·보스 그림은 장식과 얼굴뿐이라 색 몸통 위에 얹는다
-      const img = document.createElement("img");
-      img.src = art.src;
-      img.alt = "";
-      pic.append(img);
-    }
+    const def = ENEMIES[id]!;
+    const pic = enemyPortrait(id, def.rank ?? "normal", def.trait ?? null, 144);
+    pic.className = "dex-foe";
+    pic.setAttribute("aria-hidden", "true");
     if (!seen) pic.classList.add("unseen");
     return card(ui, seen ? "" : "locked", [
       pic,
