@@ -21,6 +21,11 @@ function phaseXpMul(g: Game): number {
   return g.phase === "wrapup" ? 1 + RULES.stage.wrapUpXpBonus : 1;
 }
 
+/** 쓰러진 적을 종류별로 센다 (도감) */
+function fell(g: Game, e: Enemy): void {
+  g.stats.defeated[e.kind] = (g.stats.defeated[e.kind] ?? 0) + 1;
+}
+
 function recordPop(g: Game, size: number, depth: number): void {
   const s = g.stats;
   if (g.phase === "wrapup") s.wrapUpPopped += size;
@@ -66,6 +71,7 @@ export function popCluster(g: Game, indices: number[], trigger: Enemy, color: Ma
   for (const idx of indices) {
     const e = g.enemies[idx] as Enemy;
     e.dead = true;
+    fell(g, e);
     xp += e.xp;
     cx += e.x;
     cy += e.y;
@@ -169,6 +175,7 @@ export function killSpecial(g: Game, e: Enemy): void {
   if (e.dead) return;
   e.dead = true;
   e.hp = 0;
+  fell(g, e);
   g.stats.xp += e.xp;
   const kind = e.rank === "boss" ? "boss" : "elite";
   if (kind === "boss") {
@@ -225,6 +232,7 @@ export function detonateBomb(g: Game, color: MatchColor, x = g.player.x, y = g.p
     if (e.dead || e.color !== color || e.rank !== "normal") continue;
     if (Math.abs(e.x - x) > hw || Math.abs(e.y - y) > hh) continue;
     e.dead = true;
+    fell(g, e);
     xp += e.xp;
     cx += e.x;
     cy += e.y;
@@ -253,6 +261,7 @@ export function damage(g: Game, e: Enemy, amount: number): void {
   if (e.hp > 0) return;
   if (e.rank !== "normal") return killSpecial(g, e);
   e.dead = true;
+  fell(g, e);
   const xp = e.xp * RULES.antiStall.directKillXpRatio;
   g.stats.xp += xp;
   g.stats.killedEnemies++;

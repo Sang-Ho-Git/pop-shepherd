@@ -156,6 +156,32 @@
   .char .cond { color: var(--gold) !important; }
   .char .cond-progress { font-variant-numeric: tabular-nums; color: var(--cream) !important; }
   .notice { margin: 0; padding: 10px 14px; border: 3px solid var(--sky); border-radius: 14px; color: var(--cream); background: rgba(8,8,40,0.45); font-size: 15px; line-height: 1.5; }
+  /* 도감 (web/dex.ts) */
+  .panel.dex { width: min(100%, 1180px); }
+  .dex-head { display: flex; flex-direction: column; gap: 10px; }
+  .dex-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 560px) { .dex-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 10px; }
+  .dex-card { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 10px; text-align: center; font-size: 13px; line-height: 1.35; word-break: keep-all; border: 2px solid var(--plank-edge); border-radius: 14px; background: rgba(11,13,42,0.45); }
+  .dex-card strong { font-family: var(--display); font-weight: 400; font-size: 17px; color: var(--cream); }
+  .dex-card.locked { border-style: dashed; opacity: 0.75; }
+  .dex-card.done { border-color: #ffe14d; }
+  .dex-card .marks { color: var(--sky); font-size: 12px; }
+  .dex-card .tbar { display: block; align-self: stretch; height: 6px; margin-top: auto; border-radius: 3px; background: linear-gradient(to right, var(--gold) var(--p), rgba(8,8,40,0.6) var(--p)); }
+  .dex-card .ico { --ico: 52px; }
+  .dex-card.stat { justify-content: center; }
+  .dex-card.stat strong { font-size: 26px; }
+  .dex-pic { width: 72px; height: 72px; object-fit: contain; }
+  .dex-foe { width: 56px; height: 56px; object-fit: contain; }
+  .dex-foe.dot { display: block; border-radius: 50%; border: 3px solid var(--ink); box-sizing: border-box; background: radial-gradient(circle at 34% 30%, rgba(255,255,255,0.75) 0 10%, transparent 26%), var(--foe, #b79bff); }
+  .foe-jelly { --foe: #ff6f91; }
+  .foe-gray { --foe: #9aa0b5; }
+  .foe-stone { --foe: #7d7468; }
+  .foe-spiky { --foe: #ff9f43; border-style: dashed !important; }
+  .foe-runner { --foe: #7ee8ff; }
+  .unseen { filter: brightness(0) opacity(0.6) !important; }
+  .badge { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; font-style: normal; font-size: 34px; color: #ffe14d; }
+  .badge.locked { filter: grayscale(1) brightness(0.6); }
   .ctabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
   @media (max-width: 700px) { .ctabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .ctab {

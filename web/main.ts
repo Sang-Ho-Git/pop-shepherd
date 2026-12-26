@@ -3,7 +3,7 @@ import { spawnEnemy } from "../src/combat/spawner.ts";
 import { launch } from "../src/world/physics.ts";
 import { RULES } from "../src/core/rules.ts";
 import type { Card, CharacterStats, Game, Input } from "../src/core/types.ts";
-import { CAMPAIGN, CHARACTERS, META, PASSIVES, SHOP, stage, WEAPONS } from "../src/data/index.ts";
+import { CAMPAIGN, CHARACTERS, ENEMIES, META, PASSIVES, SHOP, stage, WEAPONS } from "../src/data/index.ts";
 import type { MetaNode } from "../src/data/index.ts";
 import { botCardScore, botChooseBranch, botChooseCard, needsBranch, resolveChoice, validateFrontChoice, xpTotalFor } from "../src/progression/levelup.ts";
 import { botInput } from "../src/sim/bot.ts";
@@ -21,6 +21,10 @@ import type { Live } from "../src/progression/achievements.ts";
 import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, nextUnlock, statValue, UNLOCKS } from "../src/progression/unlocks.ts";
+import { emptyDex, knownDex, mergeDex, percent } from "../src/progression/dex.ts";
+import type { Dex } from "../src/progression/dex.ts";
+import { renderDex, stepDexTab } from "./dex.ts";
+import type { DexUi } from "./dex.ts";
 import { hardCoins } from "../src/progression/hard.ts";
 import type { UnlockCondition } from "../src/progression/unlocks.ts";
 import { grantEvolutionChest, openChest, openHeldChest } from "../src/progression/chest.ts";
@@ -327,7 +331,7 @@ function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string 
 
 /* ───────────────────────── 런 상태 ───────────────────────── */
 
-type Screen = "title" | "select" | "play" | "shop" | "result" | "meta" | "testsave";
+type Screen = "title" | "select" | "play" | "shop" | "result" | "meta" | "testsave" | "dex";
 let screen: Screen = "title";
 
 interface Run {
@@ -352,6 +356,8 @@ interface Run {
   noHit: boolean;
   boss: boolean;
   evolved: string[];
+  /** 도감: 이번 판에 본 것 */
+  dex: Dex;
 }
 let run: Run | null = null;
 let g: Game | null = null;
@@ -396,7 +402,7 @@ let praisedChain = false;
 function startRun(characterId: string, dev = false, force: { hard?: boolean; lock?: boolean } = {}): void {
   // 영구 강화는 캐릭터별 트리: 이 캐릭터가 산 노드만 적용
   const meta = applyMeta(CHARACTERS[characterId]!, profileOf(save, characterId));
-  run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, elites: 0, missions: 0, noHit: false, boss: false, evolved: [], seed: Math.floor(Math.random() * 1_000_000), hard: force.hard ?? (!dev && hardMode && isHardUnlocked(save)), locked: dev && !force.lock ? [] : lockedWeapons(save) };
+  run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, elites: 0, missions: 0, noHit: false, boss: false, evolved: [], dex: emptyDex(), seed: Math.floor(Math.random() * 1_000_000), hard: force.hard ?? (!dev && hardMode && isHardUnlocked(save)), locked: dev && !force.lock ? [] : lockedWeapons(save) };
   weaponNameShown = {};
   praisedChain = false;
   resetQuality();
@@ -535,6 +541,18 @@ function addRunStats(): void {
   run.cushionPops += g.stats.cushionPops;
   run.threeCushions += g.stats.threeCushions;
   run.elites += g.stats.elitesKilled;
+  run.dex = mergeDex(run.dex, { defeated: g.stats.defeated, playSeconds: g.time });
+  noteDex();
+}
+
+/** 지금 들고 있는 무기·갈래와 화면의 적을 도감 기록에 더한다 (여러 번 불러도 같다) */
+function noteDex(): void {
+  if (!run || !g) return;
+  run.dex = mergeDex(run.dex, {
+    used: g.weapons.map((w) => w.def.id),
+    branches: g.weapons.filter((w) => w.level.branch && (w.level.lv === "evo" || w.level.lv === MAX_LEVEL)).map((w) => `${w.def.id}:${w.level.branch}`),
+    seen: [...g.enemies.map((e) => e.kind), ...Object.keys(g.stats.defeated)],
+  });
 }
 
 /** 지금 판에서 세이브에 아직 안 적힌 업적용 기록 (스테이지 기록을 런에 더한 뒤면 counted) */
@@ -694,6 +712,17 @@ function leaveShop(): void {
   beginStage();
 }
 
+/** 도감에 새로 들어간 것의 이름 (무기, 진화, 방울) */
+function newlyFound(before: SaveData, after: SaveData): string[] {
+  const a = knownDex(before);
+  const b = knownDex(after);
+  return [
+    ...b.used.filter((id) => !a.used.includes(id) && WEAPONS[id]).map((id) => weaponName(id)),
+    ...after.feats.evolved.filter((id) => !before.feats.evolved.includes(id) && WEAPONS[id]).map((id) => `${weaponName(id)} 진화`),
+    ...b.seen.filter((id) => !a.seen.includes(id) && ENEMIES[id]).map((id) => ENEMIES[id]!.name),
+  ];
+}
+
 function finishRun(won: boolean): RunNews | null {
   if (!run || !g) return null;
   // 스테이지 기록은 한 번만 더한다 (클리어 뒤에는 endStage가 이미 더했을 수 있다)
@@ -701,6 +730,7 @@ function finishRun(won: boolean): RunNews | null {
     run.popped += g.stats.poppedEnemies;
     addRunStats();
   }
+  noteDex();
   // 클리어 연출 중에 판을 접어도 방금 깬 스테이지는 센다
   const out = runOutcome(run.stageIndex, CAMPAIGN.length, won, g.phase === "cleared");
   const reached = out.reached;
@@ -713,6 +743,8 @@ function finishRun(won: boolean): RunNews | null {
   let achievedNow: string[] = [];
   let gift = 0;
   let extras: { weapons: string[]; hard: boolean } = { weapons: [], hard: false };
+  // 이번 판에 도감에 새로 들어간 것
+  let found: string[] = [];
   // 이번 판에 깬 내 기록 (한 판 더 하고 싶게: 결과 화면에 무엇을 넘었는지 보여 준다)
   const records: string[] = [];
   if (!run.dev) {
@@ -736,6 +768,7 @@ function finishRun(won: boolean): RunNews | null {
       maxChain: run.bestChain,
       hard: run.hard,
       firstGift: !auto,
+      ...(auto ? {} : { dex: run.dex }),
       ...(auto ? {} : (({ elites, level, missions, noHit, boss, evolved }) => ({ elites, level, missions, noHit, boss, evolved }))(liveFeats(true))),
     });
     const got = auto ? { save, fresh: [] } : grant(save);
@@ -743,6 +776,7 @@ function finishRun(won: boolean): RunNews | null {
     achievedNow = got.fresh;
     writeSave(store, save);
     fresh = newlyUnlocked(before, save);
+    if (!auto) found = newlyFound(before, save);
     // 스팀 업적 (데스크톱판만). 완주·해금도 업적 목록(achievements.ts)에서 함께 판정한다
     if (desktop) for (const id of achievedNow) desktop.achieve(id);
     extras = newlyUnlockedExtras(before, save);
@@ -769,6 +803,7 @@ function finishRun(won: boolean): RunNews | null {
     el("h1", "", won ? "방울 나라를 지켰다!" : "GAME OVER"),
     el("p", "lede", `${CHAR_NAME[played] ?? played} · Lv${g.player.level} · 클리어 ${reached}/${CAMPAIGN.length} · 터뜨린 방울 ${run.popped}`),
     el("p", "small", `가장 긴 연쇄 ${run.bestChain}${g.ball ? ` · 쿠션 팝 ${run.cushionPops} · 3쿠션 이상 ${run.threeCushions}` : ""}`),
+    ...(found.length > 0 ? [el("p", "unlock-new", `도감에 새로: ${found.slice(0, 6).join(", ")}${found.length > 6 ? ` 외 ${found.length - 6}개` : ""}`)] : []),
     // 코인 줄은 짧게, 내역은 따로 (폰에서 "보유"가 두 줄로 갈라지던 것)
     coinLine,
     ...(gift > 0 ? [el("p", "unlock-new", `첫 판 선물 +${gift} 코인 · 영구 강화 하나를 바로 살 수 있다`)] : []),
@@ -833,6 +868,25 @@ function logoEl(text: string): HTMLElement {
 
 /* ───────────────────────── 화면들 ───────────────────────── */
 
+const dexUi: DexUi = {
+  el,
+  button,
+  row,
+  show,
+  charName: (id) => CHAR_NAME[id] ?? CHARACTERS[id]?.name ?? id,
+  lockText: (id) => {
+    const rule = UNLOCKS.characters[id];
+    if (!rule) return "";
+    const sorted = [...rule.any].sort((x, y) => conditionProgress(save, y) - conditionProgress(save, x));
+    return `${rule.text} (${sorted.map(conditionText).join(" · ")})`;
+  },
+  back: () => renderTitle(),
+};
+function openDex(): void {
+  screen = "dex";
+  renderDex(dexUi, save);
+}
+
 function renderTitle(): void {
   screen = "title";
   g = null;
@@ -845,6 +899,7 @@ function renderTitle(): void {
       row([
         button("시작", () => renderSelect()),
         button("영구 강화", () => renderMeta(), "btn ghost"),
+        button(`도감 ${percent(save)}%`, openDex, "btn ghost"),
         ...(desktop ? [] : [button("스테이지 시험", () => renderDevPick(), "btn ghost"), button("테스트 설정", () => renderTestSave(), "btn ghost")]),
       ]),
       row([
@@ -1717,6 +1772,9 @@ function padMenu(now: number): void {
       // 마우스를 쓰다가 패드를 잡아도 포커스 테두리가 보이게 한다
       btns[(i + dir + btns.length) % btns.length]?.focus({ focusVisible: true } as FocusOptions);
     }
+    // 오른쪽 스틱: 긴 화면(도감·영구 강화) 스크롤
+    if (Math.abs(pad.ry) > 0.3) window.scrollBy(0, pad.ry * 16);
+    if (screen === "dex" && (pressed(4) || pressed(5))) stepDexTab(dexUi, save, pressed(4) ? -1 : 1);
     if (pressed(0)) (document.activeElement instanceof HTMLButtonElement ? document.activeElement : btns[0])?.click();
     if (pressed(1)) btns.find((x) => x.textContent === "뒤로" || x.textContent === "돌아가기" || x.textContent === "처음으로" || x.textContent === "계속" || x.textContent === "취소")?.click();
   }
