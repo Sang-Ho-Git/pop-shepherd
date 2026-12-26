@@ -565,6 +565,7 @@ export type GameEvent =
   | { type: "groggy"; id: number; why: "crash" | "shield" }
   | { type: "shield-up"; id: number; need: number }
   | { type: "eclipse"; id: number }
+  | { type: "eclipse-end"; id: number }
   | { type: "shield-chip"; id: number; left: number }
   | { type: "telegraph"; act: string; id: number }
   | { type: "hazard-hit"; act: string; damage: number }
