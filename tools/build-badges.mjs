@@ -25,7 +25,7 @@ const url = await page.evaluate(async ({ pngs, CELL, COLS }) => {
     await img.decode();
     x.drawImage(img, (i % COLS) * CELL, Math.floor(i / COLS) * CELL, CELL, CELL);
   }
-  return c.toDataURL("image/webp", 0.86);
+  return c.toDataURL("image/webp", 0.78);
 }, { pngs: ids.map((id) => `data:image/png;base64,${readFileSync(new URL(`${id}.png`, dir)).toString("base64")}`), CELL, COLS });
 await browser.close();
 writeFileSync(new URL("../web/art/badges.webp", import.meta.url), Buffer.from(url.split(",")[1], "base64"));
