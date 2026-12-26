@@ -6,7 +6,7 @@ const LEVEL_KEYS = ["1", "2", "3", "4A", "4B", "5A", "5B", "6A", "6B", "7A", "7B
 
 describe("데이터: 무기 (밸런스 시트와 같은 값)", () => {
   it("무기 19종이 있다 (공용 7 + 캐릭터 전용 12)", () => {
-    expect(Object.keys(WEAPONS).sort()).toEqual(["break_shot", "cheek_pouch", "color_puddle", "echo_horn", "fan_wind", "firework_keg", "frost_breath", "herd_dog", "hurdle", "kick", "lasso", "magnet_totem", "paint_gun", "reflect_wall", "seed_pot", "shockwave", "spark_wire", "star_dust", "swap_hand", "whirlwind", "yoyo"]);
+    expect(Object.keys(WEAPONS).sort()).toEqual(["break_shot", "cheek_pouch", "color_puddle", "echo_horn", "fan_wind", "firework_keg", "frost_breath", "herd_dog", "hurdle", "kick", "lasso", "magnet_totem", "paint_gun", "piggy_bank", "reflect_wall", "seed_pot", "shockwave", "spark_wire", "star_dust", "swap_hand", "whirlwind", "yoyo"]);
   });
 
   for (const w of Object.values(WEAPONS)) {
