@@ -14,7 +14,7 @@ import * as TS from "../src/progression/testsave.ts";
 import { adapt, FX_LABEL, FX_MODES, lowEffects, measurable, newQuality } from "./quality.ts";
 import type { FxMode } from "./quality.ts";
 import { runOutcome } from "../src/progression/outcome.ts";
-import { ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked, bestGap, MILESTONES, newMilestone } from "../src/progression/endless.ts";
+import { ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked, bestGap, MILESTONES, newMilestone, nightRanks, nightStory, nextNight } from "../src/progression/endless.ts";
 import { surgeMax } from "../src/progression/levelup.ts";
 import { buyDecor, DECOR, DECOR_UNLOCK, decorOpen, shownDecor, toggleDecor, upgradeCount } from "../src/progression/decor.ts";
 import { drawDecor } from "./decor.ts";
@@ -345,9 +345,17 @@ function pairIcon(ids: readonly string[]): HTMLElement {
 /** 끝없는 밤 결과: 처음 넘은 20·30·40·50 축하, 지난 최고와의 차이, 이번에 든 무기 */
 function endlessNight(id: string, prev: number, reached: number): HTMLElement[] {
   const m = newMilestone(prev, reached);
+  const next = nextNight(reached);
+  // 순위 줄: 앞의 셋, 이번 캐릭터가 그 밖이면 뒤에 붙인다
+  const ranks = nightRanks(save);
+  const mine = ranks.findIndex((x) => x.id === id);
+  const shown = ranks.map((x, i) => ({ ...x, i })).filter((x) => x.i < 3 || x.i === mine);
   return [
     ...(m === null ? [] : [el("p", "unlock-new", `${m}스테이지 첫 돌파!`)]),
+    el("p", "night-line", `이번 밤 · ${reached}스테이지, ${nightStory(reached)}`),
+    ...(next ? [el("p", "small", `${next.name}까지 ${next.left}스테이지`)] : []),
     el("p", "small", `끝없는 밤 최고 · ${CHAR_NAME[id] ?? id} ${save.characters[id]?.endlessBest ?? 0}스테이지 · ${bestGap(prev, reached)} · 전체 ${save.endlessBest}스테이지`),
+    ...(ranks.length > 1 ? [row(shown.map((x) => el("span", x.i === mine ? "night-rank me" : "night-rank", `${x.i + 1}위 ${CHAR_NAME[x.id] ?? x.id} ${x.best}`)), "night-ranks")] : []),
     ...(g ? [row(g.weapons.map((w) => chip(icon(w.def.id, w.level.lv === "evo"), weaponName(w.def.id), lvText(w.level.lv), w.level.lv === "evo" ? "evo" : "")), "chips endless-build")] : []),
   ];
 }

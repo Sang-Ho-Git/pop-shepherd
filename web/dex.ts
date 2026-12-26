@@ -1,6 +1,6 @@
 // 도감 화면: 모은 것과 남은 것. 목록은 데이터에서 읽는다 (캐릭터·무기·적·업적이 늘면 저절로 늘어난다).
 // main.ts의 화면 도구를 넘겨받는다 (main.ts와 덜 얽히게).
-import { NIGHTS } from "../src/progression/endless.ts";
+import { NIGHTS, nightRanks, nightStory } from "../src/progression/endless.ts";
 import { CHARACTERS, ENEMIES, WEAPONS } from "../src/data/index.ts";
 import { COMBOS } from "../src/progression/combos.ts";
 import { DECOR } from "../src/progression/decor.ts";
@@ -244,10 +244,10 @@ function recordCards(ui: DexUi, save: SaveData): HTMLElement[] {
   ];
   const stats = rows.map(([i, k, v]) => card(ui, "stat", [uiIcon(i), ui.el("span", "", k), typeof v === "string" ? ui.el("strong", "", v) : v]));
   // 끝없는 밤: 캐릭터마다 가장 멀리 간 기록과 그때 든 무기 (멀리 간 차례)
-  const nights = Object.entries(save.characters)
-    .filter(([id, r]) => CHARACTERS[id] && (r.endlessBest ?? 0) > 0)
-    .sort((a, b) => b[1].endlessBest! - a[1].endlessBest!)
-    .map(([id, r]) => {
+  const nights = nightRanks(save)
+    .filter((x) => CHARACTERS[x.id])
+    .map(({ id, best }, rank) => {
+      const r = save.characters[id]!;
       const build = ui.el("div", "night-build");
       for (const entry of r.endlessBuild ?? []) {
         const [w, lv] = entry.split(":");
@@ -257,7 +257,7 @@ function recordCards(ui: DexUi, save: SaveData): HTMLElement[] {
           build.append(ic);
         }
       }
-      return card(ui, "stat night", [uiIcon("moon"), ui.el("span", "", ui.charName(id)), ui.el("strong", "", `${r.endlessBest}스테이지`), build]);
+      return card(ui, "stat night", [uiIcon("moon"), ui.el("span", "", `${rank + 1}위 ${ui.charName(id)}`), ui.el("strong", "", `${best}스테이지`), ui.el("em", "night-title", nightStory(best)), build]);
     });
   return [...stats, ...nights];
 }
