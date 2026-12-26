@@ -1091,7 +1091,7 @@ export const EN: Record<string, string> = {
   "쿨다운 -6% / 레벨 (진화: 반사벽·바꿔치기)": "Cooldown -6% / level (evolves: Mirror Wall, Switcheroo)",
   "짝마다 무지개 방울이 함께 나올 확률 +5% / 레벨 (진화: 페인트 총·별가루)": "Rainbow bubble chance +5% / level (evolves: Paint Gun, Stardust)",
   "끝없는 밤에서 25스테이지 넘기기": "Pass stage 25 in Endless Night",
-  "서로 다른 장난 3가지로 완주 (오늘의 도전도 하나로 친다)": "Win with 3 different pranks (a finished Daily counts as one)",
+  "서로 다른 장난 4가지로 완주 (오늘의 도전도 하나로 친다)": "Win with 4 different pranks (a finished Daily counts as one)",
   "별가루": "Stardust",
   "바꿔치기": "Switcheroo",
   "기본: 방울 위로 별이 떨어져 잠깐 무지개 방울이 된다. 무지개는 어느 색 공과도 맞는다": "Basic: a star falls on a bubble and turns it rainbow for a while. Rainbow matches any color",
