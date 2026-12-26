@@ -136,6 +136,7 @@ export function createGame(cfg: GameConfig): Game {
       healed: 0,
       poppedEnemies: 0,
       killedEnemies: 0,
+      defeated: {},
       maxChain: 0,
       xp: 0,
       spawned: 0,

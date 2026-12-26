@@ -13,7 +13,7 @@ const page = fileURLToPath(new URL("../dist/pop-shepherd.html", import.meta.url)
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
 const errors = [];
-const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+const ctx = await browser.newContext({ locale: "ko-KR", viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
 
 const CASES = [
   { ch: "olly", weapon: "herd_dog", file: "charw-herd_dog.png", ready: (s) => s.dogs > 0 },

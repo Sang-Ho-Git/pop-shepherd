@@ -19,6 +19,9 @@ export const THRESHOLD = {
   popped: 50_000,
   elites: 100,
   bossStage: 5,
+  /** 끝없는 밤 업적 두 개 (넘긴 스테이지 수) */
+  endlessFirst: 20,
+  endlessSecond: 25,
 } as const;
 
 /** 판 안에서만 알 수 있어 세이브에 따로 남기는 기록 (옛 세이브에는 없어 0·빈 값) */
@@ -51,6 +54,8 @@ export interface Live {
   noHit?: boolean;
   boss?: boolean;
   evolved?: string[];
+  /** 끝없는 밤에서 지금까지 넘긴 스테이지 수 */
+  endlessReached?: number;
 }
 
 export function addFeats(f: Feats, l: Live): Feats {
@@ -72,6 +77,7 @@ export function withLive(save: SaveData, l: Live): SaveData {
     totals: { ...save.totals, poppedEnemies: save.totals.poppedEnemies + Math.max(0, l.popped ?? 0) },
     bests: { ...save.bests, maxChain: Math.max(save.bests.maxChain, l.maxChain ?? 0) },
     feats: addFeats(save.feats, l),
+    endlessBest: Math.max(save.endlessBest, l.endlessReached ?? 0),
   };
 }
 
@@ -112,6 +118,11 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "ALL_WIN", name: "열 친구의 밤", desc: "열 캐릭터 모두로 완주한다", met: (s) => chars().every((c) => (s.characters[c]?.wins ?? 0) > 0) },
   { id: "ALL_HARD_WIN", name: "열 친구의 매운 밤", desc: "열 캐릭터 모두로 하드를 완주한다", met: (s) => chars().every((c) => s.feats.hardWinners.includes(c)) },
 ];
+
+ACHIEVEMENTS.push(
+  { id: "ENDLESS_20", name: "잠 못 드는 밤", desc: `끝없는 밤에서 ${THRESHOLD.endlessFirst}스테이지를 넘긴다`, met: (s) => s.endlessBest >= THRESHOLD.endlessFirst },
+  { id: "ENDLESS_25", name: "새벽이 올 때까지", desc: `끝없는 밤에서 ${THRESHOLD.endlessSecond}스테이지를 넘긴다`, met: (s) => s.endlessBest >= THRESHOLD.endlessSecond },
+);
 
 /** 이 세이브의 기록이 채우는 업적 id */
 export function earned(save: SaveData): string[] {
