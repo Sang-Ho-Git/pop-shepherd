@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHARACTERS, META, WEAPONS } from "../src/data/index.ts";
 import { ACHIEVEMENTS, earned, grant, THRESHOLD, withLive } from "../src/progression/achievements.ts";
+import { DECOR } from "../src/progression/decor.ts";
 import { nodesFor } from "../src/progression/meta.ts";
 import { emptyRunStats } from "../src/progression/unlocks.ts";
 import { newSave, parseSave, recordRun, serializeSave } from "../src/progression/save.ts";
@@ -14,6 +15,9 @@ const winners = (ids: string[]): SaveData => ({ ...base, characters: Object.from
 const fullTree = (c: string): SaveData => ({ ...base, meta: { [c]: Object.fromEntries(nodesFor(c).map((n) => [n.id, n.maxLevel])) } });
 const popped = (n: number): SaveData => ({ ...base, totals: { ...base.totals, poppedEnemies: n } });
 const unlocked = (id: string): SaveData => ({ ...base, unlocked: ["olly", id] });
+
+const stamps = (a: number, b: number, c: number): SaveData => ({ ...base, weekly: { history: [], stamps: [a, b, c] } });
+const decor = (n: number): SaveData => ({ ...base, decor: { owned: DECOR.slice(0, n).map((d) => d.id), off: [] } });
 
 /** 캐릭터마다 별 n개를 채운 세이브 (완주 → 하드 → 끝없는 밤 → 두 갈래 → 캐릭터 과제 차례) */
 const mastered = (ids: string[], n: number): SaveData => ({
@@ -55,6 +59,12 @@ const CASES: Record<string, [SaveData, SaveData]> = {
   ALL_HARD_WIN: [feats({ hardWinners: chars }), feats({ hardWinners: chars.slice(1) })],
   ENDLESS_20: [{ ...base, endlessBest: 20 }, { ...base, endlessBest: 19 }],
   ENDLESS_25: [{ ...base, endlessBest: 25 }, { ...base, endlessBest: 24 }],
+  WEEKLY_FIRST: [stamps(1, 0, 0), base],
+  WEEKLY_GOLD: [stamps(1, 1, 1), stamps(1, 1, 0)],
+  WEEKLY_GOLD_4: [stamps(4, 4, 4), stamps(9, 9, 3)],
+  WEEKLY_STAMPS_10: [stamps(4, 3, 3), stamps(4, 3, 2)],
+  ENDLESS_30: [{ ...base, endlessBest: 30 }, { ...base, endlessBest: 29 }],
+  DECOR_ALL: [decor(DECOR.length), decor(DECOR.length - 1)],
   DAILY_FIRST: [{ ...base, daily: { ...base.daily, days: 1 } }, base],
   DAILY_7: [{ ...base, daily: { ...base.daily, days: 7 } }, { ...base, daily: { ...base.daily, days: 6 } }],
   PRANK_3: [{ ...base, characters: { olly: { runs: 1, wins: 1, bestStage: 15, prankBest: 3 } } }, { ...base, characters: { olly: { runs: 1, wins: 1, bestStage: 15, prankBest: 2 } } }],

@@ -1,7 +1,7 @@
-# 스팀 업적 36개
+# 스팀 업적 42개
 
 판정은 `src/progression/achievements.ts`의 `earned(세이브)` 하나다. id는 스팀웍스에 같은 이름으로 등록한다. 숨김 업적은 없다.
-아이콘은 `assets/store/achievements/`에 256×256로 둔다. 36개 모두 달성·미달성 한 쌍이 있다.
+아이콘은 `assets/store/achievements/`에 256×256로 둔다. 42개 모두 달성·미달성 한 쌍이 있다.
 
 ## 언제 달성되나
 - 판 중: 레벨업·보스/엘리트 처치·진화·큰 연쇄·스테이지 클리어·도전 성공·상자·상점 때 확인하고, 새 것은 한 줄로 알린다 (데스크톱판).
@@ -54,3 +54,9 @@
 | `PRANK_ALL` | 장난의 달인 | 오늘의 장난을 모두 켜고 완주한다 | `prankBest` = 장난 수(6) | `PRANK_ALL.png`, `PRANK_ALL_locked.png` | (있음) 광대 모자를 쓴 방울 |
 | `DAILY_FIRST` | 오늘도 팡 | 오늘의 도전을 한 번 끝낸다 | `daily.days ≥ 1` (daily.ts `recordDaily`) | `DAILY_FIRST.png`, `DAILY_FIRST_locked.png` | (있음) 해 뜬 달력 한 장 |
 | `DAILY_7` | 일곱 번의 오늘 | 서로 다른 날 7번 오늘의 도전을 끝낸다 | `daily.days ≥ 7` | `DAILY_7.png`, `DAILY_7_locked.png` | (있음) 도장 일곱 개 |
+| `WEEKLY_FIRST` | 이번 주의 첫 도장 | 주간 도전에서 도장을 처음 받는다 | `weekly.stamps[0] > 0` (weekly.ts `recordWeekly`) | `WEEKLY_FIRST.png`, `WEEKLY_FIRST_locked.png` | (있음) 달력에 찍힌 동 도장 하나 |
+| `WEEKLY_GOLD` | 금빛 한 주 | 주간 도전에서 금 도장을 받는다 | `weekly.stamps[2] > 0` | `WEEKLY_GOLD.png`, `WEEKLY_GOLD_locked.png` | (있음) 달력에 찍힌 큰 금 도장 |
+| `WEEKLY_GOLD_4` | 네 번의 금빛 | 서로 다른 주에 금 도장을 4번 받는다 | `weekly.stamps[2] ≥ 4` | `WEEKLY_GOLD_4.png`, `WEEKLY_GOLD_4_locked.png` | (있음) 달력의 네 주에 찍힌 금 도장 넷 |
+| `WEEKLY_STAMPS_10` | 도장 수집가 | 주간 도전 도장을 모두 합쳐 10개 모은다 | `weekly.stamps` 합 ≥ 10 | `WEEKLY_STAMPS_10.png`, `WEEKLY_STAMPS_10_locked.png` | (있음) 도장 열 개가 찍힌 도장첩 |
+| `ENDLESS_30` | 보라색 한밤 | 끝없는 밤에서 30스테이지를 넘긴다 | `endlessBest ≥ 30` | `ENDLESS_30.png`, `ENDLESS_30_locked.png` | (있음) 보라색 하늘의 큰 초승달과 달무리 |
+| `DECOR_ALL` | 방울 나라 꾸미기 왕 | 꾸미기 장식 10가지를 모두 산다 | `decor.owned` 10가지 (decor.ts `buyDecor`) | `DECOR_ALL.png`, `DECOR_ALL_locked.png` | (있음) 리본과 등불로 꾸민 방울과 왕관 |
