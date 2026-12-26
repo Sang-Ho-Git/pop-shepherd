@@ -76,16 +76,16 @@
   "clear": "boss",
   "elites": [
     {
-      "at": 8,
+      "at": 20,
       "kind": "chief_jelly"
     },
     {
-      "at": 24,
+      "at": 55,
       "kind": "chameleon"
     }
   ],
   "boss": {
-    "at": 40,
+    "at": 90,
     "kind": "moon_bubble"
   },
   "pairs": [
