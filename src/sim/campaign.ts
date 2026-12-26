@@ -123,6 +123,8 @@ export interface CampaignOptions {
   hard?: boolean;
   /** 오늘의 장난 */
   pranks?: PrankId[];
+  /** 이미 적용한 영구 강화 (오늘의 도전의 표준 상태). meta 대신 쓴다 */
+  applied?: { character: CharacterDef; specials: MetaSpecials };
   /** 영구 강화 (기본: 없음) */
   meta?: MetaProfile;
   /** 정비 상점을 쓰는지 (기본 true) */
@@ -231,7 +233,7 @@ export function carryOf(g: Game): Carry {
 export function runCampaign(seed: number, characterId: string, stages: string[] = CAMPAIGN, opts: CampaignOptions = {}): CampaignReport {
   const out: StageResult[] = [];
   let carry: Carry | null = null;
-  const meta = opts.meta ? applyMeta(character(characterId), opts.meta) : null;
+  const meta = opts.applied ?? (opts.meta ? applyMeta(character(characterId), opts.meta) : null);
   const list = opts.endless ? Array.from({ length: opts.maxStage ?? 60 }, (_, i) => `stage${String(i + 1).padStart(2, "0")}`) : stages;
   for (const [i, id] of list.entries()) {
     const g = startStage(seed * 100 + i, characterId, id, carry, meta, false, opts.ballMode ?? false, { lockedWeapons: opts.lockedWeapons, hard: opts.hard, endless: opts.endless ? { seed } : undefined, pranks: opts.pranks });

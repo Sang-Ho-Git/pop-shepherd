@@ -300,12 +300,12 @@ export const RULES = {
   pranks: {
     maxBonus: 1,
     list: {
-      swift: { bonus: 0.3, speedMul: 1.3 },
+      swift: { bonus: 0.2, speedMul: 1.15 },
       prickly: { bonus: 0.4, contactMul: 1.5 },
-      echo: { bonus: 0.2, shockMul: 0.65 },
-      dry: { bonus: 0.2 },
-      pockets: { bonus: 0.2, slots: 3 },
-      bigshot: { bonus: 0.15, hpMul: 2 },
+      echo: { bonus: 0.25, shockMul: 0.65 },
+      dry: { bonus: 0.15 },
+      pockets: { bonus: 0.1, slots: 3 },
+      bigshot: { bonus: 0.1, hpMul: 2 },
     },
   },
   dare: { tough: { hpMul: 1.3 }, spicy: { contactMul: 1.3 }, spicyGold: 80, fromStage: 3 },

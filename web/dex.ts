@@ -1,7 +1,7 @@
 // 도감 화면: 모은 것과 남은 것. 목록은 데이터에서 읽는다 (캐릭터·무기·적·업적이 늘면 저절로 늘어난다).
 // main.ts의 화면 도구를 넘겨받는다 (main.ts와 덜 얽히게).
 import { CHARACTERS, ENEMIES, WEAPONS } from "../src/data/index.ts";
-import { combosOf } from "../src/progression/combos.ts";
+import { COMBOS } from "../src/progression/combos.ts";
 import { FULL_STARS, starsOf } from "../src/progression/mastery.ts";
 import { ACHIEVEMENTS, earned } from "../src/progression/achievements.ts";
 import { achievementProgress, branchesOf, canEvolve, collection, knownDex, obtainableEnemies, obtainableWeapons, percent } from "../src/progression/dex.ts";
@@ -113,8 +113,8 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
       ...(open
         ? [
             ui.el("span", "", `${r?.runs ?? 0}판 · 최고 ${r?.bestStage ?? 0}스테이지`),
-            ...(r?.endlessBest ? [ui.el("span", "", `끝없는 밤 ${r.endlessBest}스테이지`)] : []),
-            ...(r?.prankBest ? [ui.el("span", "", `장난 ${r.prankBest}개 켜고 완주`)] : []),
+            // 끝없는 밤과 장난 기록은 한 줄에 (카드가 길어지지 않게)
+            ...(r?.endlessBest || r?.prankBest ? [ui.el("span", "", [...(r.endlessBest ? [`끝없는 밤 ${r.endlessBest}스테이지`] : []), ...(r.prankBest ? [`장난 ${r.prankBest}개 완주`] : [])].join(" · "))] : []),
             ui.el("span", "", `${mark((r?.wins ?? 0) > 0, `완주 ${r?.wins ?? 0}`)}  ${mark(save.feats.hardWinners.includes(id), "하드 완주")}`),
             ui.starRow(got),
             ...(next ? [ui.el("span", "marks", `다음 별 · ${next.text}${next.goal !== undefined ? ` ${next.value}/${next.goal}` : ""}`)] : []),
@@ -137,7 +137,28 @@ function weaponCards(ui: DexUi, save: SaveData): HTMLElement[] {
       ui.el("strong", "", used ? def.name : "?"),
       ui.el("span", "", used ? (def.levels[0]?.note ?? "").replace(/^기본: /, "") : "아직 들어 본 적 없다"),
       ui.el("span", "marks", [...branchesOf(id).map((b) => mark(d.branches.includes(`${id}:${b}`), `갈래 ${b}`)), ...(canEvolve(id) ? [mark(evolved, "진화")] : [])].join("  ")),
-      ...(used ? combosOf(id).map((c) => ui.el("span", "marks", `짝 · ${WEAPONS[c.weapons.find((w) => w !== id)!]!.name}: ${c.desc}`)) : []),
+    ]);
+  });
+}
+
+/** 짝 효과 모음: 아직 안 들어 본 쪽은 그림자와 '?'. 이름과 효과는 늘 보인다 (이런 게 있다는 것을 알게) */
+function duoCards(ui: DexUi, save: SaveData): HTMLElement[] {
+  const d = knownDex(save);
+  return COMBOS.map((c) => {
+    const icons = ui.row(
+      c.weapons.map((w) => {
+        const ic = icon(w) ?? ui.el("span", "", "?");
+        if (!d.used.includes(w)) ic.classList.add("unseen");
+        return ic;
+      }),
+      "duo-icons",
+    );
+    const all = c.weapons.every((w) => d.used.includes(w));
+    return card(ui, all ? "duo-card" : "duo-card locked", [
+      icons,
+      ui.el("strong", "", c.name),
+      ui.el("span", "", c.weapons.map((w) => (d.used.includes(w) ? WEAPONS[w]!.name : "?")).join(" + ")),
+      ui.el("span", "marks", c.desc),
     ]);
   });
 }
@@ -192,6 +213,7 @@ function recordCards(ui: DexUi, save: SaveData): HTMLElement[] {
     ["최고 스테이지", n(save.bestStage)],
     ["하드 완주", n(save.hardWins)],
     ["끝없는 밤 최고", n(save.endlessBest)],
+    ["오늘의 도전 한 날", n(save.daily.days)],
     ["플레이 시간", playTime(d.playSeconds)],
     ["터뜨린 방울", n(save.totals.poppedEnemies)],
     ["한 판 최다 팝", n(save.bests.poppedEnemies)],
@@ -230,7 +252,8 @@ export function renderDex(ui: DexUi, save: SaveData): void {
   );
   const head = ui.el("div", "dex-head");
   head.append(ui.el("h2", "", `도감 · 수집률 ${percent(save)}%`), tabs, ui.el("p", "small dex-count", `${COUNTS[tab]}${tab === "records" ? "" : " · 수집률은 앞의 네 탭을 합친 비율"}`));
-  ui.show([head, ui.row(BUILD[tab](ui, save), `dex-grid dex-${tab}`), ui.row([ui.button("뒤로", ui.back, "btn ghost")])], "panel dex");
+  const duos = tab === "weapons" ? [ui.el("p", "small", "짝 효과 · 두 무기를 함께 들면 작은 덤이 붙는다"), ui.row(duoCards(ui, save), "dex-grid dex-duos")] : [];
+  ui.show([head, ...duos, ui.row(BUILD[tab](ui, save), `dex-grid dex-${tab}`), ui.row([ui.button("뒤로", ui.back, "btn ghost")])], "panel dex");
   // 고른 탭에 초점 (LB·RB로 바꿔도 패드 A가 보이는 탭을 누른다)
   document.querySelector<HTMLElement>(".dex-tabs .on")?.focus({ preventScroll: true });
 }
