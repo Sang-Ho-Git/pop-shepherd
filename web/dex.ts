@@ -2,6 +2,7 @@
 // main.ts의 화면 도구를 넘겨받는다 (main.ts와 덜 얽히게).
 import { CHARACTERS, ENEMIES, WEAPONS } from "../src/data/index.ts";
 import { COMBOS } from "../src/progression/combos.ts";
+import { DECOR } from "../src/progression/decor.ts";
 import { FULL_STARS, starsOf } from "../src/progression/mastery.ts";
 import { ACHIEVEMENTS, earned } from "../src/progression/achievements.ts";
 import { achievementProgress, branchesOf, canEvolve, collection, knownDex, obtainableEnemies, obtainableWeapons, percent } from "../src/progression/dex.ts";
@@ -214,6 +215,7 @@ function recordCards(ui: DexUi, save: SaveData): HTMLElement[] {
     ["하드 완주", n(save.hardWins)],
     ["끝없는 밤 최고", n(save.endlessBest)],
     ["오늘의 도전 한 날", n(save.daily.days)],
+    ["꾸미기 장식", `${save.decor.owned.length} / ${DECOR.length}`],
     ["플레이 시간", playTime(d.playSeconds)],
     ["터뜨린 방울", n(save.totals.poppedEnemies)],
     ["한 판 최다 팝", n(save.bests.poppedEnemies)],
@@ -251,7 +253,7 @@ export function renderDex(ui: DexUi, save: SaveData): void {
     "dex-tabs",
   );
   const head = ui.el("div", "dex-head");
-  head.append(ui.el("h2", "", `도감 · 수집률 ${percent(save)}%`), tabs, ui.el("p", "small dex-count", `${COUNTS[tab]}${tab === "records" ? "" : " · 수집률은 앞의 네 탭을 합친 비율"}`));
+  head.append(ui.el("h2", "", `도감 · 수집률 ${percent(save)}%`), tabs, ui.el("p", "small dex-count", `${COUNTS[tab]}${tab === "records" ? "" : " · 수집률은 앞의 네 탭과 꾸미기 장식을 합친 비율"}`));
   const duos = tab === "weapons" ? [ui.el("p", "small", "짝 효과 · 두 무기를 함께 들면 작은 덤이 붙는다"), ui.row(duoCards(ui, save), "dex-grid dex-duos")] : [];
   ui.show([head, ...duos, ui.row(BUILD[tab](ui, save), `dex-grid dex-${tab}`), ui.row([ui.button("뒤로", ui.back, "btn ghost")])], "panel dex");
   // 고른 탭에 초점 (LB·RB로 바꿔도 패드 A가 보이는 탭을 누른다)

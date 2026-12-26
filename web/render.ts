@@ -1074,6 +1074,7 @@ function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: numbe
  * 메뉴 배경: 방울 나라의 밤 그림(web/art/menu.webp)을 화면에 꽉 차게 깔고, 반짝이는 별만 매 프레임 그린다.
  */
 export function drawMenuBackdrop(ctx: CanvasRenderingContext2D, time: number, night = false): void {
+  // 꾸미기 장식은 부른 쪽이 이 뒤에 덧그린다 (web/decor.ts)
   const cw = ctx.canvas.width;
   const ch = ctx.canvas.height;
   const img = ART.menu;

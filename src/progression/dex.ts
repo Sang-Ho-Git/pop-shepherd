@@ -6,6 +6,7 @@ import { CAMPAIGN, CHARACTERS, ENEMIES, STAGES, WEAPONS } from "../data/index.ts
 import { ACHIEVEMENTS, earned, prankBest, THRESHOLD } from "./achievements.ts";
 import { PRANK_IDS } from "./pranks.ts";
 import { ENDLESS } from "./endless.ts";
+import { DECOR } from "./decor.ts";
 import { treeProgress } from "./save.ts";
 import type { SaveData } from "./save.ts";
 import { conditionProgress, UNLOCKS } from "./unlocks.ts";
@@ -131,7 +132,7 @@ export interface Tally {
 }
 
 /** 수집 현황 (항목별). 새 항목을 더해도 percent에 저절로 들어간다 */
-export function collection(save: SaveData): Record<"characters" | "weapons" | "enemies" | "achievements", Tally> {
+export function collection(save: SaveData): Record<"characters" | "weapons" | "enemies" | "achievements" | "decor", Tally> {
   const d = knownDex(save);
   const tally = (flags: boolean[]): Tally => ({ have: flags.filter(Boolean).length, total: flags.length });
   const chars = Object.keys(CHARACTERS);
@@ -144,6 +145,7 @@ export function collection(save: SaveData): Record<"characters" | "weapons" | "e
     weapons: tally(weapons.flatMap((w) => [d.used.includes(w), ...(canEvolve(w) ? [save.feats.evolved.includes(w)] : []), ...branchesOf(w).map((b) => d.branches.includes(`${w}:${b}`))])),
     enemies: tally(obtainableEnemies().map((e) => d.seen.includes(e))),
     achievements: tally(ACHIEVEMENTS.map((a) => got.has(a.id))),
+    decor: tally(DECOR.map((x) => save.decor.owned.includes(x.id))),
   };
 }
 

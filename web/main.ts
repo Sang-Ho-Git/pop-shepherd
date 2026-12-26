@@ -16,6 +16,8 @@ import type { FxMode } from "./quality.ts";
 import { runOutcome } from "../src/progression/outcome.ts";
 import { ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked } from "../src/progression/endless.ts";
 import { surgeMax } from "../src/progression/levelup.ts";
+import { buyDecor, DECOR, shownDecor, toggleDecor } from "../src/progression/decor.ts";
+import { drawDecor } from "./decor.ts";
 import { addStage, contributions, emptyStory, LOW_HP, rookieTip, storyLines } from "../src/progression/story.ts";
 import type { RunStory } from "../src/progression/story.ts";
 import { BOONS, DAILY_BONUS, dailyChallenge, dailyKey, dailyMeta, isDailyUnlocked, recordDaily } from "../src/progression/daily.ts";
@@ -1166,6 +1168,8 @@ function renderTitle(): void {
       ...(note ? [el("p", "small", note)] : []),
       row([
         button("영구 강화", () => renderMeta(), "btn ghost toggle"),
+        // 꾸미기: 한 판이라도 한 뒤에 (첫 화면은 단순하게)
+        ...(save.runs > 0 ? [button("꾸미기", () => renderDecor(), "btn ghost toggle")] : []),
         button(`도감 ${percent(save)}%${dexHasNews(save) ? " · 새 항목" : ""}`, openDex, dexHasNews(save) ? "btn ghost toggle has-news" : "btn ghost toggle"),
         button("설정", () => renderSettings(() => renderTitle()), "btn ghost toggle"),
         ...(desktop ? [button("종료", () => desktop.quit(), "btn ghost toggle")] : []),
@@ -1176,6 +1180,33 @@ function renderTitle(): void {
     ],
     "panel title",
   );
+}
+
+/** 방울 나라 꾸미기: 코인으로 메뉴 배경의 장식을 사고, 산 것은 켜고 끈다 */
+function renderDecor(): void {
+  screen = "meta";
+  const cards = DECOR.map((d) => {
+    const owned = save.decor.owned.includes(d.id);
+    const off = save.decor.off.includes(d.id);
+    const short = !owned && save.coins < d.price;
+    const b = button("", () => {
+      save = owned ? toggleDecor(save, d.id) : buyDecor(save, d.id);
+      writeSave(store, save);
+      renderDecor();
+    }, owned ? (off ? "node decor" : "node decor done") : short ? "node decor short" : "node decor");
+    // 못 사는 것도 꺼 두지 않는다: 패드·키보드로 둘러볼 수 있게 (눌러도 코인이 모자라면 그대로)
+    if (short) b.setAttribute("aria-disabled", "true");
+    b.dataset.decor = d.id;
+    b.append(el("strong", "", d.name), el("span", "", d.desc), el("span", "price", owned ? (off ? "숨김 · 눌러서 보이기" : "놓는 중 · 눌러서 숨기기") : short ? `${d.price} 코인 · ${d.price - save.coins} 모자람` : `${d.price} 코인`));
+    return b;
+  });
+  show([
+    el("p", "eyebrow sticky-coins", `코인 ${save.coins} · 장식 ${save.decor.owned.length}/${DECOR.length}`),
+    el("h2", "", "방울 나라 꾸미기"),
+    el("p", "small", "산 장식은 메뉴 배경에 놓인다. 게임의 힘은 달라지지 않는다."),
+    row(cards, "decor-grid"),
+    row([button("처음으로", () => renderTitle(), "btn ghost")]),
+  ], "panel meta decor-panel");
 }
 
 /** 해금 조건 하나의 진행 글: "최고 스테이지 3/5", "쿠션 팝 23/60" */
@@ -3111,6 +3142,7 @@ function frame(now: number): void {
   } else {
     // 메뉴 배경: 방울 나라의 밤(달 방울·별·언덕) 위로 천천히 떠오르는 방울 떼
     drawMenuBackdrop(ctx, clock, nightMenu);
+    drawDecor(ctx, shownDecor(save), clock);
     const colors = ["red", "blue", "yellow", "green"] as const;
     const ms = Math.max(1, Math.min(canvas.width, canvas.height) / 720);
     ctx.globalAlpha = 0.6;
