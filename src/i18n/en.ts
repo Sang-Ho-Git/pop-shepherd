@@ -950,4 +950,18 @@ export const EN: Record<string, string> = {
   "한 캐릭터의 솜씨 별 다섯을 모두 채운다": "Earn all five mastery stars with one character",
   "모두의 별 셋": "Three Stars for Everyone",
   "모든 캐릭터의 솜씨 별을 셋 이상 채운다": "Earn at least three mastery stars with every character",
+  /* ── 무기 짝 효과 ── */
+  "짝 효과": "Duo bonus",
+  "짝": "Duo",
+  "모아서 뻥": "Gather and boom",
+  "벽치기": "Wall kick",
+  "빙글 채찍": "Twirl whip",
+  "달콤한 물감": "Sweet paint",
+  "당겨 차기": "Yank and kick",
+  "소용돌이 충격": "Vortex blast",
+  "연쇄 범위 +8%": "Chain range +8%",
+  "날리는 힘 +8%": "Knockback +8%",
+  "줍는 거리 +20%": "Pickup range +20%",
+  "이동 속도 +6%": "Move speed +6%",
+  "쿨다운 −5%": "Cooldown −5%",
 };

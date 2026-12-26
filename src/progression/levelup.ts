@@ -141,6 +141,7 @@ export function applyCard(g: Game, c: Card): void {
       const def = WEAPONS[c.id];
       if (!def) throw new Error(`알 수 없는 무기: ${c.id}`);
       g.weapons.push(makeWeapon(def, 1));
+      recomputeStats(g); // 짝 효과
       break;
     }
     case "passiveUp":
