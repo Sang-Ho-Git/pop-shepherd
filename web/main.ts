@@ -951,7 +951,10 @@ function openDex(): void {
   renderDex(dexUi, save);
 }
 
+// 끝없는 밤의 캐릭터 선택 화면에서는 메뉴 배경을 밤 그림으로 바꾼다
+let nightMenu = false;
 function renderTitle(): void {
+  nightMenu = false;
   screen = "title";
   g = null;
   show(
@@ -964,7 +967,7 @@ function renderTitle(): void {
         button("영구 강화", () => renderMeta(), "btn ghost"),
         button(`도감 ${percent(save)}%${dexHasNews(save) ? " · 새 항목" : ""}`, openDex, dexHasNews(save) ? "btn ghost has-news" : "btn ghost"),
         // 끝없는 밤: 일반 모드를 완주하면 열린다 (전에는 아래에 조건을 적는다)
-        ...(isEndlessUnlocked(save) ? [button("끝없는 밤", () => renderSelect(true), "btn ghost")] : []),
+        ...(isEndlessUnlocked(save) ? [button("끝없는 밤", () => renderSelect(true), "btn ghost night")] : []),
       ]),
       ...(isEndlessUnlocked(save) ? [] : [el("p", "small", "🔒 끝없는 밤 · 15스테이지를 한 번 완주하면 열린다")]),
       row([
@@ -981,7 +984,7 @@ function renderTitle(): void {
         ...(desktop ? [] : [button("스테이지 시험", () => renderDevPick(), "btn ghost toggle"), button("테스트 설정", () => renderTestSave(), "btn ghost toggle")]),
       ]),
       el("p", "small", isHardUnlocked(save)
-        ? hardMode ? `HARD MODE · 방울 체력 ×${RULES.hard.enemyHpMul}, 받는 피해 ×${RULES.hard.contactMul}, 코인 ×${RULES.hard.coinMul}` : "하드 모드를 켜면 방울이 더 단단하고 아프지만 코인을 더 받는다."
+        ? hardMode ? `HARD MODE · 방울 체력 ×${RULES.hard.enemyHpMul}, 받는 피해 ×${RULES.hard.contactMul}, 방울 속도 ×${RULES.hard.speedMul}, 코인 ×${RULES.hard.coinMul}` : "하드 모드를 켜면 방울이 더 단단하고 빠르고 아프지만 코인을 더 받는다."
         : `🔒 하드 모드 · ${UNLOCKS.hard?.text ?? ""}하면 열린다`),
       el("p", "small", COARSE ? "톡 치면 그곳으로 색 공을 던진다. 같은 색 무리에 맞혀 3마리를 채우면 터진다." : "마우스로 조준하고 클릭으로 색 공을 던진다. 같은 색 무리에 맞혀 3마리를 채우면 터진다."),
       ...refundNotice(),
@@ -1033,6 +1036,7 @@ function starLines(id: string): HTMLElement {
 }
 
 function renderSelect(endless = false): void {
+  nightMenu = endless;
   screen = "select";
   // 카드에는 이름·한 줄 성격·시작 무기만. 자세한 것은 초점(마우스)이 간 캐릭터 하나만 아래에 펼친다
   const detail = el("div", "char-detail");
@@ -2840,7 +2844,7 @@ function frame(now: number): void {
     tHud = performance.now() - h0;
   } else {
     // 메뉴 배경: 방울 나라의 밤(달 방울·별·언덕) 위로 천천히 떠오르는 방울 떼
-    drawMenuBackdrop(ctx, clock);
+    drawMenuBackdrop(ctx, clock, nightMenu);
     const colors = ["red", "blue", "yellow", "green"] as const;
     const ms = Math.max(1, Math.min(canvas.width, canvas.height) / 720);
     ctx.globalAlpha = 0.6;

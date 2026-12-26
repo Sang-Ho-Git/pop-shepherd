@@ -120,7 +120,7 @@
   .card strong, .char strong, .node strong { font-family: var(--display); font-weight: 400; font-size: 20px; color: var(--cream); text-shadow: 0 2px 0 var(--ink); }
   .card span, .char span, .node span { font-size: 14px; color: var(--mute); white-space: pre-line; }
   /* 작은 그림표 (시트 8×10칸. 그림 주소는 web/art.ts가 넣는다) */
-  .ico { --ico: 20px; display: inline-block; position: relative; flex: none; width: var(--ico); height: var(--ico); background-size: 800% 1000%; background-repeat: no-repeat; vertical-align: -0.3em; }
+  .ico { --ico: 20px; display: inline-block; position: relative; flex: none; width: var(--ico); height: var(--ico); background-size: 800% 1100%; background-repeat: no-repeat; vertical-align: -0.3em; }
   .ico.evo { border-radius: 26%; box-shadow: 0 0 0 calc(var(--ico) * 0.07) var(--gold); }
   .ico.evo::after { content: ""; position: absolute; right: -16%; top: -18%; width: 54%; height: 54%; background: var(--gold); clip-path: polygon(50% 0, 64% 34%, 100% 38%, 73% 62%, 81% 98%, 50% 79%, 19% 98%, 27% 62%, 0 38%, 36% 34%); filter: drop-shadow(0 0 1px var(--ink)); }
   .card .head { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -162,6 +162,9 @@
   .panel.dex { width: min(100%, 1180px); }
   .dex-head { display: flex; flex-direction: column; gap: 10px; }
   .dex-count { margin: 0; }
+  /* 끝없는 밤 단추: 깊은 밤 바탕, 금테, 초승달 */
+  .btn.night { background: linear-gradient(180deg, #2a1f5c 0%, #0f0f2c 100%); color: #ffe6a0; border-color: #ffd98a; box-shadow: inset 0 2px 0 rgba(255,230,160,0.35), 0 5px 0 var(--ink); }
+  .btn.night::before { content: ""; display: inline-block; width: 0.85em; height: 0.85em; margin-right: 0.4em; vertical-align: -0.08em; border-radius: 50%; box-shadow: inset 0.26em -0.1em 0 0 #ffd43b; transform: rotate(-20deg); }
   .btn.has-news { border-color: #ffe14d; color: #ffe14d; }
   .dex-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
   @media (max-width: 560px) { .dex-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -184,23 +187,8 @@
   .dex-card .ico { --ico: 52px; }
   .dex-card.stat { justify-content: center; }
   .dex-card.stat strong { font-size: 26px; }
-  .dex-pic { width: 72px; height: 72px; object-fit: contain; }
-  .dex-foe.dot { position: relative; display: block; width: 56px; height: 56px; margin-top: 6px; border-radius: 50%; border: 3px solid var(--ink); box-sizing: border-box; background: radial-gradient(circle at 34% 30%, rgba(255,255,255,0.75) 0 10%, transparent 26%), var(--foe, #b79bff); }
-  .dex-foe img { position: absolute; left: -18%; top: -24%; width: 136%; height: 136%; object-fit: contain; }
-  .foe-chief_jelly { --foe: #6aa8ff; }
-  .foe-chameleon { --foe: #b98cff; }
-  .foe-armored { --foe: #3ddc84; }
-  .foe-wool_giant { --foe: #ff6f91; }
-  .foe-rainbow_shepherd { --foe: #ffd166; }
-  .foe-jelly { --foe: #ff6f91; }
-  .foe-twin { --foe: #ffd43b; }
-  .foe-baby { --foe: #ffe98a; }
-  .foe-umbrella { --foe: #6a8cff; }
-  .foe-squirt { --foe: #4ac0c0; }
-  .foe-gray { --foe: #9aa0b5; }
-  .foe-stone { --foe: #7d7468; }
-  .foe-spiky { --foe: #ff9f43; border-style: dashed !important; }
-  .foe-runner { --foe: #7ee8ff; }
+  .dex-pic { width: 100px; height: 75px; object-fit: cover; border-radius: 12px; border: 3px solid var(--ink); box-sizing: border-box; }
+  .dex-foe { display: block; width: 72px; height: 72px; }
   .unseen { filter: brightness(0) opacity(0.6) !important; }
   .badge { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; font-style: normal; font-size: 34px; color: #ffe14d; }
   .badge.locked { filter: grayscale(1) brightness(0.6); }

@@ -1,7 +1,7 @@
 # 스팀 업적 28개
 
 판정은 `src/progression/achievements.ts`의 `earned(세이브)` 하나다. id는 스팀웍스에 같은 이름으로 등록한다. 숨김 업적은 없다.
-아이콘은 `assets/store/achievements/`에 256×256로 둔다. 23개는 달성·미달성 한 쌍이 있고, 12/26에 더한 `UNLOCK_SPARK`·`UNLOCK_SPROUT`·`UNLOCK_YOYO`는 아직 다른 캐릭터 아이콘을 복사한 임시 그림이다 (그릴 것은 아래 표). `STAR_FIVE`·`STAR_ALL`도 다른 업적 아이콘의 복사본이다.
+아이콘은 `assets/store/achievements/`에 256×256로 둔다. 28개 모두 달성·미달성 한 쌍이 있다. 12/26에 더한 `STAR_FIVE`·`STAR_ALL`은 `META_FULL`·`ALL_WIN` 아이콘의 복사본이다 (임시).
 
 ## 언제 달성되나
 - 판 중: 레벨업·보스/엘리트 처치·진화·큰 연쇄·스테이지 클리어·도전 성공·상자·상점 때 확인하고, 새 것은 한 줄로 알린다 (데스크톱판).
@@ -26,9 +26,9 @@
 | `UNLOCK_FROST` | 꽁꽁 합류 | 꽁꽁을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_FROST.png`, `UNLOCK_FROST_locked.png` | (있음) 꽁꽁 얼굴 |
 | `UNLOCK_BOOMER` | 펑펑 합류 | 펑펑을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_BOOMER.png`, `UNLOCK_BOOMER_locked.png` | (있음) 펑펑 얼굴 |
 | `UNLOCK_BREEZE` | 살랑 합류 | 살랑을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_BREEZE.png`, `UNLOCK_BREEZE_locked.png` | (있음) 살랑 얼굴 |
-| `UNLOCK_SPARK` | 파직 합류 | 파직을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_SPARK.png`, `UNLOCK_SPARK_locked.png` | (임시) 파직 얼굴 |
-| `UNLOCK_SPROUT` | 새록 합류 | 새록을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_SPROUT.png`, `UNLOCK_SPROUT_locked.png` | (임시) 새록 얼굴 |
-| `UNLOCK_YOYO` | 빙글 합류 | 빙글을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_YOYO.png`, `UNLOCK_YOYO_locked.png` | (임시) 빙글 얼굴 |
+| `UNLOCK_SPARK` | 파직 합류 | 파직을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_SPARK.png`, `UNLOCK_SPARK_locked.png` | (있음) 파직 얼굴 |
+| `UNLOCK_SPROUT` | 새록 합류 | 새록을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_SPROUT.png`, `UNLOCK_SPROUT_locked.png` | (있음) 새록 얼굴 |
+| `UNLOCK_YOYO` | 빙글 합류 | 빙글을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_YOYO.png`, `UNLOCK_YOYO_locked.png` | (있음) 빙글 얼굴 |
 | `CHAIN_6` | 팡팡 연쇄 | 연쇄 ×6을 만든다 | `bests.maxChain`, 판 중에는 web/main.ts `liveFeats` | `CHAIN_6.png`, `CHAIN_6_locked.png` | 방울 세 개가 사슬처럼 차례로 터지는 모습 |
 | `CHAIN_12` | 연쇄 장인 | 연쇄 ×12를 만든다 | `bests.maxChain`, 판 중에는 web/main.ts `liveFeats` | `CHAIN_12.png`, `CHAIN_12_locked.png` | 금색 사슬과 크게 터지는 방울 |
 | `LEVEL_40` | 레벨 부자 | 한 판에서 레벨 40이 된다 | `feats.level` (web/main.ts `liveFeats`) | `LEVEL_40.png`, `LEVEL_40_locked.png` | 위로 쑥 자라는 화살표와 별 |
@@ -40,8 +40,8 @@
 | `ELITE_100` | 엘리트 해결사 | 엘리트를 모두 합쳐 100마리 쓰러뜨린다 | `feats.elites` (web/main.ts `addRunStats`) | `ELITE_100.png`, `ELITE_100_locked.png` | 대장 방울 위에 꽂은 깃발 |
 | `ALL_EVOLVE` | 진화 도감 | 무기 17종을 모두 한 번씩 진화시킨다 | `feats.evolved`가 무기 17종 전부 | `ALL_EVOLVE.png`, `ALL_EVOLVE_locked.png` | 펼친 도감에 가득한 반짝 아이콘 |
 | `META_FULL` | 끝까지 키웠다 | 한 캐릭터의 영구 강화를 100% 채운다 | save.ts `treeProgress` ≥ 1 | `META_FULL.png`, `META_FULL_locked.png` | 꽉 찬 별 트리 |
-| `ALL_WIN` | 열 친구의 밤 | 열 캐릭터 모두로 완주한다 | `characters[id].wins > 0` 열 모두 | `ALL_WIN.png`, `ALL_WIN_locked.png` | 열 친구가 나란히 선 모습 (지금 그림은 일곱: 다시 그려야 함) |
-| `ALL_HARD_WIN` | 열 친구의 매운 밤 | 열 캐릭터 모두로 하드를 완주한다 | `feats.hardWinners` 열 모두 (save.ts `recordRun`) | `ALL_HARD_WIN.png`, `ALL_HARD_WIN_locked.png` | 열 친구와 불꽃 왕관 (지금 그림은 일곱: 다시 그려야 함) |
+| `ALL_WIN` | 열 친구의 밤 | 열 캐릭터 모두로 완주한다 | `characters[id].wins > 0` 열 모두 | `ALL_WIN.png`, `ALL_WIN_locked.png` | (있음) 열 친구가 나란히 선 모습 |
+| `ALL_HARD_WIN` | 열 친구의 매운 밤 | 열 캐릭터 모두로 하드를 완주한다 | `feats.hardWinners` 열 모두 (save.ts `recordRun`) | `ALL_HARD_WIN.png`, `ALL_HARD_WIN_locked.png` | (있음) 열 친구와 불꽃 왕관 |
 | `STAR_FIVE` | 별 다섯 친구 | 한 캐릭터의 솜씨 별 다섯을 모두 채운다 | mastery.ts `starCount` = 5인 캐릭터 | `STAR_FIVE.png`, `STAR_FIVE_locked.png` | (임시) 금색 별 다섯 |
 | `STAR_ALL` | 모두의 별 셋 | 모든 캐릭터의 솜씨 별을 셋 이상 채운다 | 모든 캐릭터의 `starCount` ≥ 3 | `STAR_ALL.png`, `STAR_ALL_locked.png` | (임시) 친구들 머리 위의 별 셋 |
 | `ENDLESS_20` | 잠 못 드는 밤 | 끝없는 밤에서 20스테이지를 넘긴다 | `endlessBest ≥ 20` (save.ts `recordRun`, 판 중에는 `liveFeats`) | `ENDLESS_20.png`, `ENDLESS_20_locked.png` | 눈 뜬 초승달과 별 |
