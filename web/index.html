@@ -178,6 +178,10 @@
   .btn.night::before { content: ""; display: inline-block; width: 0.85em; height: 0.85em; margin-right: 0.4em; vertical-align: -0.08em; border-radius: 50%; box-shadow: inset 0.26em -0.1em 0 0 #ffd43b; transform: rotate(-20deg); }
   .daily-pic { width: 160px; height: 120px; object-fit: cover; border-radius: 16px; border: 3px solid var(--ink); }
   .daily-past { margin: 0; }
+  .stamp-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 100%; }
+  .stamp { white-space: nowrap; padding: 4px 12px; font-size: 14px; border: 2px dashed #8a7fd0; border-radius: 999px; opacity: 0.85; }
+  .stamp.got::before { content: "✓ "; }
+  .stamp.got { border: 2px solid #ffd43b; color: #ffd43b; opacity: 1; }
   /* 오늘의 도전: 달력 아이콘(단추, 날짜 줄), 덤과 장난은 아이콘 달린 알약 */
   .btn.daily, .panel.daily .eyebrow { --cal: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cg stroke=%22%23170f3a%22 stroke-width=%222.6%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Crect x=%223%22 y=%226%22 width=%2226%22 height=%2223%22 rx=%225%22 fill=%22%23fff6e0%22/%3E%3Cpath d=%22M3 13V11a5 5 0 0 1 5-5h16a5 5 0 0 1 5 5v2z%22 fill=%22%23ff5470%22/%3E%3Cpath d=%22M10 3v5M22 3v5%22/%3E%3Ccircle cx=%2216%22 cy=%2221%22 r=%224.6%22 fill=%22%23ffd43b%22/%3E%3C/g%3E%3C/svg%3E"); }
   .btn.daily { background: linear-gradient(180deg, #3f8fe0 0%, #2a4fb0 100%); }

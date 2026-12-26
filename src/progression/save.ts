@@ -7,6 +7,8 @@ import type { Lang } from "../i18n/translate.ts";
 import { emptyDex, mergeDex, readDex } from "./dex.ts";
 import type { Dex } from "./dex.ts";
 import { emptyDaily, readDaily } from "./daily.ts";
+import { emptyWeekly, readWeekly } from "./weekly.ts";
+import type { WeeklySave } from "./weekly.ts";
 import { emptyDecor, readDecor } from "./decor.ts";
 import type { DecorSave } from "./decor.ts";
 import type { DailySave } from "./daily.ts";
@@ -115,6 +117,7 @@ export interface SaveData {
   guides?: string[];
   /** 오늘의 도전 기록 (없던 세이브는 빈 값) */
   daily: DailySave;
+  weekly: WeeklySave;
   /** 방울 나라 꾸미기 (없던 세이브는 빈 값) */
   decor: DecorSave;
 }
@@ -143,7 +146,7 @@ export interface RunResult extends Partial<RunStats>, Pick<Live, "elites" | "lev
 }
 
 export function newSave(): SaveData {
-  const s: SaveData = { version: SAVE_VERSION, coins: 0, meta: {}, metaRefund: 0, runs: 0, wins: 0, bestStage: 0, hardWins: 0, hardBest: 0, endlessBest: 0, characters: {}, unlocked: [], totals: emptyTotals(), bests: emptyRunStats(), feats: emptyFeats(), achieved: [], daily: emptyDaily(), decor: emptyDecor(), dex: emptyDex() };
+  const s: SaveData = { version: SAVE_VERSION, coins: 0, meta: {}, metaRefund: 0, runs: 0, wins: 0, bestStage: 0, hardWins: 0, hardBest: 0, endlessBest: 0, characters: {}, unlocked: [], totals: emptyTotals(), bests: emptyRunStats(), feats: emptyFeats(), achieved: [], daily: emptyDaily(), weekly: emptyWeekly(), decor: emptyDecor(), dex: emptyDex() };
   return { ...s, unlocked: refreshUnlocks(s) };
 }
 
@@ -345,6 +348,7 @@ export function parseSave(text: string): ParseResult {
     dex: readDex(o.dex),
     lang: o.lang === "ko" || o.lang === "en" ? o.lang : undefined,
     daily: readDaily(o.daily),
+    weekly: readWeekly(o.weekly),
     ...(Array.isArray(o.skins) ? { skins: strings(o.skins) } : {}),
     ...(Array.isArray(o.guides) ? { guides: strings(o.guides) } : {}),
     decor: readDecor(o.decor),
