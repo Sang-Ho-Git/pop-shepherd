@@ -66,7 +66,16 @@ describe("하드 모드", () => {
     expect(h.enemyHpMul).toBeCloseTo(hp * RULES.hard.enemyHpMul);
     expect(h.contactMul).toBeCloseTo((st.contactMul ?? 1) * RULES.hard.contactMul);
     expect(st.enemyHpMul).toBe(hp);
+    expect(h.spawn[0]!.speedMul).toBeCloseTo((st.spawn[0]!.speedMul ?? 1) * RULES.hard.speedMul);
     expect(hardCoins(100)).toBe(Math.round(100 * RULES.hard.coinMul));
+  });
+
+  it("앞 스테이지는 낮은 배율을 쓰고 속도는 올리지 않는다", () => {
+    const st = stage("stage02");
+    const h = hardStage(st, 1);
+    expect(h.enemyHpMul).toBeCloseTo(st.enemyHpMul * RULES.hard.earlyEnemyHpMul);
+    expect(h.contactMul).toBeCloseTo((st.contactMul ?? 1) * RULES.hard.earlyContactMul);
+    expect(h.spawn.map((p) => p.speedMul)).toEqual(st.spawn.map((p) => p.speedMul ?? 1));
   });
 
   it("하드 완주 기록은 세이브에 남고, 예전 세이브는 0으로 읽는다", () => {
