@@ -1091,6 +1091,8 @@ export const EN: Record<string, string> = {
   "다시 도전": "Try again",
   "🔒 끝없는 밤·오늘의 도전 · 15스테이지를 한 번 완주하면 열린다": "🔒 Endless Night and Daily Challenge · win a run to unlock",
   "주간 도전": "Weekly Challenge",
+  "받음": "Earned",
+  "{0}스테이지 클리어": "Clear stage {0}",
   "동 도장": "Bronze stamp",
   "은 도장": "Silver stamp",
   "금 도장": "Gold stamp",

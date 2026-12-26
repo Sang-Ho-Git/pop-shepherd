@@ -909,6 +909,9 @@ const dailyRow = (r: DailyRecord, title = r.date.slice(5).replace("-", "/")): HT
   return line;
 };
 
+/** 주간 도장 [동, 은, 금]의 그림 */
+const STAMP_ICON: readonly UiIcon[] = ["bronze", "silver", "gold"];
+
 function renderDaily(week = false): void {
   screen = "select";
   const c = challengeNow(week);
@@ -932,14 +935,18 @@ function renderDaily(week = false): void {
       : "영구 강화는 모두 같은 표준 상태다. 내 기록과 해금에는 들어가지 않고, 하루 첫 완료에 코인 덤이 있다."),
     ...(week ? [row(STAMPS.map((s, i) => {
       const got = stampsOf(today) > i;
-      return el("span", got ? "stamp got" : "stamp", `${s.name} · ${s.stage}스테이지 · +${s.coins}`);
+      const card = el("div", got ? "stamp got" : "stamp");
+      const coins = el("span", "stamp-coin", got ? "받음" : `+${s.coins}`);
+      if (!got) coins.prepend(uiIcon("coin"));
+      card.append(uiIcon(STAMP_ICON[i]!), el("strong", "", s.name), el("span", "", i === 2 ? "15스테이지 완주" : `${s.stage}스테이지 클리어`), coins);
+      return card;
     }), "stamp-row")] : []),
     row([
       ...(today ? [dailyRow(today, week ? "이번 주 최고" : "오늘 최고")] : [el("p", "small", week ? "이번 주는 아직 기록이 없다" : "오늘은 아직 기록이 없다")]),
       ...past.map((r) => dailyRow(r)),
     ], `daily-log${today ? " has-today" : ""}`),
     row([button("도전 시작", () => startDaily(week)), button("처음으로", () => renderTitle(), "btn ghost")]),
-  ], "panel title daily");
+  ], `panel title daily${week ? " weekly" : ""}`);
 }
 
 /** 방금 끝난 판의 결과 (자동 플레이 점검이 읽는다. 화면 글자에서 뽑으면 결과 화면을 바꿀 때 어긋난다) */
@@ -975,8 +982,14 @@ function finishDaily(won: boolean): null {
     ], "stat-row"),
     ...(res.best && rec.reached > 0 ? [el("p", "unlock-new", week ? "이번 주 최고 기록!" : "오늘의 최고 기록!")] : []),
     ...storyNodes(run.story ?? emptyStory(), []),
-    ...res.gained.map((i) => el("p", "unlock-new", `${STAMPS[i]!.name}을 받았다!`)),
-    ...(res.bonus > 0 ? [el("p", "coins", `코인 +${res.bonus}`), ...(week ? [] : [el("p", "small", `오늘 첫 완료 덤 ${DAILY_BONUS.base} + 스테이지당 ${DAILY_BONUS.perStage}`)])] : []),
+    ...(res.gained.length > 0
+      ? [row(res.gained.map((i) => {
+          const p = el("p", "unlock-new stamp-new", `${STAMPS[i]!.name}을 받았다!`);
+          p.prepend(uiIcon(STAMP_ICON[i]!));
+          return p;
+        }), "row stamp-gain")]
+      : []),
+    ...(res.bonus > 0 ? [el("p", "coins coins-count", `코인 +${res.bonus}`), ...(week ? [] : [el("p", "small", `오늘 첫 완료 덤 ${DAILY_BONUS.base} + 스테이지당 ${DAILY_BONUS.perStage}`)])] : []),
     ...(desktop && got.fresh.length > 0 ? [el("p", "unlock-new", `업적 달성: ${got.fresh.map(achievementName).join(", ")}`)] : []),
     ...(newlyUnlocked(before, save).length > 0 ? [row(newlyUnlocked(before, save).map(unlockedCard), "row unlock-row")] : []),
     row([button("다시 도전", () => startDaily(week)), button("처음으로", () => renderTitle(), "btn ghost")]),
@@ -1316,10 +1329,10 @@ function renderTitle(): void {
           ? button(`하드 모드: ${hardMode ? "켜짐" : "꺼짐"}`, () => {
               setHardMode(!hardMode);
               renderTitle();
-            }, "btn ghost")
+            }, "btn ghost hardmode")
           : locked("하드 모드"),
         isDailyUnlocked(save) ? button("오늘의 도전", () => renderDaily(), "btn ghost daily") : locked("오늘의 도전"),
-        ...(isDailyUnlocked(save) ? [button("주간 도전", () => renderDaily(true), "btn ghost daily")] : []),
+        ...(isDailyUnlocked(save) ? [button("주간 도전", () => renderDaily(true), "btn ghost weekly")] : []),
       ], "row title-modes"),
       ...(note ? [el("p", "small", note)] : []),
       row([
