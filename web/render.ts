@@ -3,6 +3,7 @@ import type { Color, Enemy, Game } from "../src/core/types.ts";
 import { BLADE_RADIUS } from "../src/weapons/weapons.ts";
 import { predictBallPath } from "../src/combat/ball.ts";
 import { ART, ready, PLACEHOLDER } from "./art.ts";
+import { FULL_STARS, SHINE_STARS } from "../src/progression/mastery.ts";
 
 /**
  * 캔버스 그리기. 시뮬 상태를 읽기만 한다.
@@ -947,6 +948,39 @@ let heroSide = 1;
  * 주인공: 몸·모자·소품은 그림 한 장(왼쪽을 보면 좌우로 뒤집는다), 눈·입·볼은 바라보는 쪽으로 쏠리게 여기서 그린다.
  * 몸 반지름이 충돌 반지름(r)과 같다. 통통 튀는 흔들림은 발을 붙인 채 위아래로 늘었다 줄었다 한다.
  */
+/** 지금 주인공의 솜씨 별 수 (장식만: 셋부터 발밑 반짝임, 다섯이면 금테) */
+let heroStars = 0;
+export function setHeroStars(n: number): void {
+  heroStars = n;
+}
+
+/** 발밑 장식: 별 셋부터 도는 작은 별, 다 모으면 금색 고리까지 */
+function drawStarShine(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, time: number): void {
+  if (heroStars < SHINE_STARS) return;
+  if (heroStars >= FULL_STARS) {
+    ctx.strokeStyle = "rgba(255,225,77,0.8)";
+    ctx.lineWidth = Math.max(1.5, r * 0.11);
+    ctx.beginPath();
+    ctx.ellipse(x, y + r * 0.95, r * 1.25, r * 0.42, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  if (lowFx) return;
+  ctx.fillStyle = "#ffe14d";
+  for (let k = 0; k < 3; k++) {
+    const a = time * 1.6 + (k * Math.PI * 2) / 3;
+    const sx = x + Math.cos(a) * r * 1.25;
+    const sy = y + r * 0.95 + Math.sin(a) * r * 0.42;
+    const d = r * (0.16 + 0.05 * Math.sin(time * 6 + k));
+    ctx.beginPath();
+    for (let q = 0; q < 8; q++) {
+      const b = (q / 8) * Math.PI * 2;
+      const rr = q % 2 ? d * 0.35 : d;
+      ctx.lineTo(sx + Math.cos(b) * rr, sy + Math.sin(b) * rr);
+    }
+    ctx.fill();
+  }
+}
+
 function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, r: number, faceX: number, faceY: number, time: number): void {
   const art = ART.heroes[id] ?? placeholderHero(id);
   if (!art) return;
@@ -1527,6 +1561,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   }
   if (!(p.iframes > 0 && Math.floor(time * 20) % 2 === 0)) {
     groundShadow(ctx, px, py + pr * 0.98, pr * 0.95, pr * 0.3);
+    drawStarShine(ctx, px, py, pr, time);
     drawHero(ctx, p.charId, px, py, pr, p.faceX, p.faceY, time);
   }
   // 손에 든 공: 소품에 가려지지 않게 주인공 위에 그린다

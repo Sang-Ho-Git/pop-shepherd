@@ -97,7 +97,7 @@ export function endlessStage(n: number, seed: number): StageDef {
     mix,
     spawn: phases,
     clear: boss ? "boss" : "survive",
-    boss: boss ? { at: 10, kind: kindOfBoss } : undefined,
+    boss: boss ? { at: 10, kind: kindOfBoss, ...(k >= ENDLESS.bossEvery ? { extra: kindOfBoss === "wool_giant" ? ["ring", "splash"] : ["rain", "slam"] } : {}) } : undefined,
     elites,
     fog: has("fog") || undefined,
     streams: has("stream") ? [{ y: rng.int(0, 1) === 0 ? 270 : 660, h: 150 }] : undefined,

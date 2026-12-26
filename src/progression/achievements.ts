@@ -1,6 +1,8 @@
 import { CHARACTERS, WEAPONS } from "../data/index.ts";
+import { PRANK_IDS } from "./pranks.ts";
 import type { SaveData } from "./save.ts";
 import { treeProgress } from "./save.ts";
+import { FULL_STARS, SHINE_STARS, starCount } from "./mastery.ts";
 
 /**
  * 스팀 업적. 달성 판정은 세이브만 보는 순수 함수(earned)다.
@@ -22,6 +24,7 @@ export const THRESHOLD = {
   /** 끝없는 밤 업적 두 개 (넘긴 스테이지 수) */
   endlessFirst: 20,
   endlessSecond: 25,
+  pranks: 3,
 } as const;
 
 /** 판 안에서만 알 수 있어 세이브에 따로 남기는 기록 (옛 세이브에는 없어 0·빈 값) */
@@ -36,12 +39,16 @@ export interface Feats {
   boss: number;
   /** 한 번이라도 진화시킨 무기 */
   evolved: string[];
+  /** 진화 누적 횟수 (판마다 진화한 무기 수의 합. 없던 세이브는 진화해 본 종류 수) */
+  evolutions: number;
+  /** 진화시켜 본 "무기:갈래" (솜씨 별: 시작 무기의 두 갈래) */
+  evoBranches: string[];
   /** 하드로 완주한 캐릭터 */
   hardWinners: string[];
 }
 
 export function emptyFeats(): Feats {
-  return { elites: 0, level: 0, missions: 0, noHit: 0, boss: 0, evolved: [], hardWinners: [] };
+  return { elites: 0, level: 0, missions: 0, noHit: 0, boss: 0, evolved: [], evolutions: 0, evoBranches: [], hardWinners: [] };
 }
 
 /** 지금 하고 있는 판에서 아직 세이브에 안 적힌 것 */
@@ -54,6 +61,8 @@ export interface Live {
   noHit?: boolean;
   boss?: boolean;
   evolved?: string[];
+  /** 진화한 무기의 "무기:갈래" */
+  evoBranches?: string[];
   /** 끝없는 밤에서 지금까지 넘긴 스테이지 수 */
   endlessReached?: number;
 }
@@ -66,6 +75,8 @@ export function addFeats(f: Feats, l: Live): Feats {
     missions: Math.max(f.missions, l.missions ?? 0),
     noHit: f.noHit || l.noHit ? 1 : 0,
     boss: f.boss || l.boss ? 1 : 0,
+    evolutions: f.evolutions + (l.evolved?.length ?? 0),
+    evoBranches: [...new Set([...f.evoBranches, ...(l.evoBranches ?? [])])].sort(),
     evolved: [...new Set([...f.evolved, ...(l.evolved ?? [])])].sort(),
   };
 }
@@ -92,6 +103,9 @@ export interface Achievement {
 const chars = (): string[] => Object.keys(CHARACTERS);
 const unlock = (id: string, name: string): Achievement => ({ id: `UNLOCK_${id.toUpperCase()}`, name: `${name} 합류`, desc: `${name}을 연다`, met: (s) => s.unlocked.includes(id) });
 
+/** 어느 캐릭터로든 장난을 가장 많이 켜고 완주한 수 */
+export const prankBest = (s: SaveData): number => Math.max(0, ...Object.values(s.characters).map((c) => c.prankBest ?? 0));
+
 export const ACHIEVEMENTS: Achievement[] = [
   { id: "WIN_RUN", name: "밤을 지켰다", desc: "15스테이지를 완주한다", met: (s) => s.wins > 0 },
   { id: "WIN_HARD", name: "매운 밤도 거뜬", desc: "하드 모드로 완주한다", met: (s) => s.hardWins > 0 },
@@ -117,11 +131,15 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "META_FULL", name: "끝까지 키웠다", desc: "한 캐릭터의 영구 강화를 100% 채운다", met: (s) => chars().some((c) => treeProgress(s, c) >= 1) },
   { id: "ALL_WIN", name: "열 친구의 밤", desc: "열 캐릭터 모두로 완주한다", met: (s) => chars().every((c) => (s.characters[c]?.wins ?? 0) > 0) },
   { id: "ALL_HARD_WIN", name: "열 친구의 매운 밤", desc: "열 캐릭터 모두로 하드를 완주한다", met: (s) => chars().every((c) => s.feats.hardWinners.includes(c)) },
+  { id: "STAR_FIVE", name: "별 다섯 친구", desc: "한 캐릭터의 솜씨 별 다섯을 모두 채운다", met: (s) => chars().some((c) => starCount(s, c) >= FULL_STARS) },
+  { id: "STAR_ALL", name: "모두의 별 셋", desc: "모든 캐릭터의 솜씨 별을 셋 이상 채운다", met: (s) => chars().every((c) => starCount(s, c) >= SHINE_STARS) },
 ];
 
 ACHIEVEMENTS.push(
   { id: "ENDLESS_20", name: "잠 못 드는 밤", desc: `끝없는 밤에서 ${THRESHOLD.endlessFirst}스테이지를 넘긴다`, met: (s) => s.endlessBest >= THRESHOLD.endlessFirst },
   { id: "ENDLESS_25", name: "새벽이 올 때까지", desc: `끝없는 밤에서 ${THRESHOLD.endlessSecond}스테이지를 넘긴다`, met: (s) => s.endlessBest >= THRESHOLD.endlessSecond },
+  { id: "PRANK_3", name: "장난꾸러기", desc: `오늘의 장난을 ${THRESHOLD.pranks}개 이상 켜고 완주한다`, met: (s) => prankBest(s) >= THRESHOLD.pranks },
+  { id: "PRANK_ALL", name: "장난의 달인", desc: "오늘의 장난을 모두 켜고 완주한다", met: (s) => prankBest(s) >= PRANK_IDS.length },
 );
 
 /** 이 세이브의 기록이 채우는 업적 id */

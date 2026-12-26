@@ -47,7 +47,8 @@ const PATTERNS: Pattern[] = Object.entries(EN)
   .sort((a, b) => b.literal - a.literal);
 
 /** 이름 뒤에 수만 붙은 줄: "넓은 모으기 0/2", "몽글 57%" */
-const NAME_NUMBER = /^([\s\S]*\S) ([+−-]?\d+(?:\/\d+)?%?)$/;
+// 사이 공백은 줄 바꿈 없는 공백일 수도 있다 (제목의 영구 강화 줄)
+const NAME_NUMBER = /^([\s\S]*\S)(\s)([+−-]?\d+(?:\/\d+)?%?)$/;
 const hangulCount = (s: string): number => [...s].filter((c) => HANGUL.test(c)).length;
 /** 영어에서 따로 떼어 둘 앞 기호 */
 const PREFIX = /^(🔒\s*|✔\s*|·\s*|★\s*)/;
@@ -77,9 +78,10 @@ function core(s: string, depth: number): string {
     keep(out);
   }
   const numbered = NAME_NUMBER.exec(s);
-  if (numbered) {
+  // 여러 조각이 이어진 줄은 아래에서 나눠 옮긴다 (이름이 많으면 깊이 제한에 걸려 남았다)
+  if (numbered && !numbered[1]!.includes(" · ") && !numbered[1]!.includes(", ")) {
     const name = translate(numbered[1]!, depth + 1);
-    if (!HANGUL.test(name)) return `${name} ${numbered[2]}`;
+    if (!HANGUL.test(name)) return `${name}${numbered[2]}${numbered[3]}`;
   }
   const pre = PREFIX.exec(s);
   if (pre) return pre[0] + translate(s.slice(pre[0].length), depth + 1);
