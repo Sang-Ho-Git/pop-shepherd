@@ -402,6 +402,8 @@ export const EN: Record<string, string> = {
   "접고 다시 하기": "Restart run",
   "포기하고 결과로": "Give up",
   "업적 달성: {0}": "Achievement: {0}",
+  "업적 달성": "Achievement",
+  "전체 화면에서 돌아옴": "Back from full screen",
   "{0} 끝없는 밤 {1} → {2}": "{0} Endless {1} → {2}",
   "{0} 최고 스테이지 {1} → {2}": "{0} best stage {1} → {2}",
   "가장 긴 연쇄 {0} → {1}": "Longest chain {0} → {1}",
