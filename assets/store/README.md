@@ -48,3 +48,8 @@
 ## 영어판 (12/26)
 - `node tools/build-store.mjs --en` → `en/`: 영어 제목이 들어간 로고·캡슐·라이브러리 표지 8장. 제목은 임시 "Pop Club" (확정 전). 대표 그림·라이브러리 히어로·배경·아이콘은 글자가 없어 같은 것을 쓴다. 글자 윤곽선은 `tools/logo-latin.mjs` (제목이 바뀌면 다시 뽑아야 한다).
 - `node tools/screenshots.mjs --lang en` → `screenshots-en/`. 13장씩 있다 (12/26 빌드, 열두 명 기준).
+
+## 예고 영상 초안
+- `trailer/trailer-ko.webm`: 1920×1080, 30fps, 39초, 약 9MB, **소리 없음**. 제목 → 초반 연쇄 → 쿠션 → 레벨업 카드 → 상자 진화 → 보름달 월식 → 끝없는 밤 → 캐릭터 선택.
+- 다시 만들기: `npm run build:web && node tools/trailer.mjs [--lang en]` (ffmpeg 필요, 7분쯤). 게임 시계를 1/30초씩 넘기며 한 장씩 찍어 GPU 없이도 끊기지 않고, 난수를 고정해 같은 장면이 나온다. 장면 주소·길이는 파일 안 `SCENES` 표에서 고친다.
+- 영어판은 저장소에 넣지 않았다(용량). 스팀에 올리기 전에 mp4 변환, 배경 음악, 끝 화면(제목·출시일)이 필요하다.

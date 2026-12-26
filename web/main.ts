@@ -3015,6 +3015,7 @@ function handleEvents(game: Game): void {
       case "eclipse":
         banner = { text: "월식!", sub: "잠깐 피해를 받지 않는다. 공격을 피해라", t: 2.4 };
         sfx.eclipse();
+        dbg.eclipses = (dbg.eclipses ?? 0) + 1;
         break;
       case "eclipse-end":
         banner = { text: "월식 끝", sub: "다시 때릴 수 있다", t: 1.4 };
@@ -3704,6 +3705,8 @@ interface PopDebug {
   bombs?: number;
   /** 점검용(스크린샷 시점): 바꿔치기가 일어난 횟수 */
   swaps?: number;
+  /** 점검용(영상 시점): 월식이 시작된 횟수 */
+  eclipses?: number;
   /** 점검용: 언 방울 수, 도화선이 타는 폭죽 통 수, 부채 바람을 부친 횟수 */
   frozen?: number;
   kegs?: number;
