@@ -89,7 +89,7 @@ export interface EnemyDef {
   rank?: EnemyRank;
   /** 일반 적의 기믹: spiky(무기로 밀리지 않음), runner(가까이 오면 도망) */
   trait?: string;
-  /** 엘리트·보스의 행동 (summoner, chameleon, armored, wool_giant, rainbow) */
+  /** 엘리트·보스의 행동 (summoner, chameleon, armored, wool_giant, waltz, rainbow) */
   ai?: string;
   params?: Record<string, number>;
 }

@@ -14,7 +14,7 @@ describe("새 방울", () => {
       const st = stage(id);
       for (const k of Object.keys(st.mix ?? {})) expect(ENEMIES[k], `${id} ${k}`).toBeDefined();
       for (const e of st.events ?? []) expect(ENEMIES[e.enemy], `${id} ${e.enemy}`).toBeDefined();
-      if (i < 7) {
+      if (i < 6) {
         expect(st.events, id).toBeUndefined();
         for (const k of Object.keys(st.mix ?? {})) expect(["spiky", "runner"]).toContain(k);
       }
