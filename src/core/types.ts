@@ -28,6 +28,9 @@ export interface BossState {
   groggy: number;
   /** 보호막: 남은 쿠션 수 (0이면 없음). 공이 거친 쿠션 수만큼 깎인다 */
   shield: number;
+  /** 월식 (보름달 방울): 남은 시간 동안 피해를 받지 않는다, 지금까지 지난 월식 수 */
+  eclipse?: number;
+  eclipses?: number;
   /** 다음 공격 패턴까지 남은 시간, 지금까지 쓴 패턴 수 (순서대로 돌린다) */
   atkCd: number;
   atkN: number;
@@ -269,6 +272,8 @@ export interface CharacterDef {
   /** 고유 특성 id (예: three_cushion) */
   trait?: string;
   stats: CharacterStats;
+  /** 캐릭터가 처음부터 가진 접촉 피해 감소 (0~1). 영구 강화의 감소와는 겹치지 않고 큰 쪽만 쓴다 */
+  contactCut?: number;
 }
 
 export interface Player {
@@ -559,6 +564,7 @@ export type GameEvent =
   | { type: "weak-hit"; id: number; damage: number; cushions: number; x: number; y: number }
   | { type: "groggy"; id: number; why: "crash" | "shield" }
   | { type: "shield-up"; id: number; need: number }
+  | { type: "eclipse"; id: number }
   | { type: "shield-chip"; id: number; left: number }
   | { type: "telegraph"; act: string; id: number }
   | { type: "hazard-hit"; act: string; damage: number }

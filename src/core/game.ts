@@ -60,6 +60,7 @@ export function createGame(cfg: GameConfig): Game {
       level: 1,
       passives: {},
       trait: cfg.character.trait ?? null,
+      contactCut: cfg.character.contactCut ?? 0,
       charId: cfg.character.id,
       gold: 0,
       purchases: 0,
