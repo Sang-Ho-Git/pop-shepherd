@@ -70,6 +70,17 @@ describe("하드 모드", () => {
     expect(hardCoins(100)).toBe(Math.round(100 * RULES.hard.coinMul));
   });
 
+  it("캐릭터별 배율은 6스테이지부터 체력과 닿는 피해에만 더 곱한다", () => {
+    const st = stage("stage09");
+    const own = RULES.hard.charMul.boomer!;
+    const base = hardStage(st, 8);
+    const h = hardStage(st, 8, "boomer");
+    expect(h.enemyHpMul).toBeCloseTo(base.enemyHpMul * own);
+    expect(h.contactMul).toBeCloseTo(base.contactMul! * own);
+    expect(h.spawn).toEqual(base.spawn);
+    expect(hardStage(st, 1, "boomer")).toEqual(hardStage(st, 1));
+  });
+
   it("앞 스테이지는 낮은 배율을 쓰고 속도는 올리지 않는다", () => {
     const st = stage("stage02");
     const h = hardStage(st, 1);

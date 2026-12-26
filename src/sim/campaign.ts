@@ -164,7 +164,7 @@ export function startStage(
   const n = Number(/\d+$/.exec(stageId)?.[0] ?? 0);
   const index = extra.endless ? n - 1 : CAMPAIGN.indexOf(stageId);
   const def = extra.endless ? endlessStage(n, extra.endless.seed) : stage(stageId);
-  const base = extra.hard && !extra.endless ? hardStage(def, index) : def;
+  const base = extra.hard && !extra.endless ? hardStage(def, index, characterId) : def;
   const dared = extra.dare ? { ...base, enemyHpMul: base.enemyHpMul * (extra.dare.hpMul ?? 1), contactMul: (base.contactMul ?? 1) * (extra.dare.contactMul ?? 1) } : base;
   const pranks = extra.endless ? [] : (extra.pranks ?? []);
   const st0 = prankStage(dared, pranks, extra.prankScale);

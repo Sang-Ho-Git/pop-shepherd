@@ -222,7 +222,7 @@
   "spark": {
     "id": "spark",
     "name": "파직 (번개)",
-    "contactCut": 0.2,
+    "contactCut": 0.3,
     "startWeapon": "spark_wire",
     "stats": {
       "max_hp": 80,
@@ -317,6 +317,7 @@
   "twinkle": {
     "id": "twinkle",
     "name": "총총 (별)",
+    "contactCut": 0.2,
     "startWeapon": "star_dust",
     "stats": {
       "max_hp": 90,
@@ -348,6 +349,7 @@
   "prank": {
     "id": "prank",
     "name": "까불 (장난)",
+    "contactCut": 0.25,
     "startWeapon": "swap_hand",
     "stats": {
       "max_hp": 80,
