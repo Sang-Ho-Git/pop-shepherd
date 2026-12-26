@@ -837,7 +837,18 @@ function renderChestScreen(): void {
     ...chestLog.map((t, i) => {
       // 방금 연 상자의 보상은 튀어나오며 방울이 솟는다 (진화는 금색)
       const p = el("p", `lede reward${i === chestFresh ? " reward-new" : ""}${t.includes("진화!") ? " reward-evo" : ""}`, t);
-      p.prepend(...(chestIcons[i] ?? []).map((x) => (x.startsWith("evo:") ? icon(x.slice(4), true) : rewardIcon(x))).filter((x) => x !== null));
+      // 방금 진화한 무기는 글 위에 크게 세우고 뒤에서 빛살이 돈다. 나머지는 글 앞의 작은 그림
+      const got = chestIcons[i] ?? [];
+      const stage = i === chestFresh ? el("span", "evo-row") : null;
+      for (const x of got) {
+        const ic = x.startsWith("evo:") ? icon(x.slice(4), true) : null;
+        if (!stage || !ic) continue;
+        const pic = el("span", "evo-pic");
+        pic.append(ic);
+        stage.append(pic);
+      }
+      p.prepend(...got.filter((x) => !stage || !x.startsWith("evo:")).map((x) => (x.startsWith("evo:") ? icon(x.slice(4), true) : rewardIcon(x))).filter((x) => x !== null));
+      if (stage && stage.childElementCount > 0) p.prepend(stage);
       if (i === chestFresh) {
         const burst = el("span", "reward-burst");
         for (let k = 0; k < 12; k++) {
@@ -1871,6 +1882,8 @@ function waitingForChain(game: Game): boolean {
 /** 생존형 스테이지 끝 카운트다운 (남은 5초부터 큰 숫자 5·4·3·2·1, 보스·엘리트형은 해당 없음) */
 const COUNTDOWN_FROM = 5;
 let lastCount = 0;
+/** 배너 부제의 줄 수 (그릴 때 정해진다) */
+let bannerLines = 1;
 /**
  * 화면 위쪽에 함께 뜨는 글의 자리를 위에서 아래로 나눈다: HUD(스테이지·시계·보스 체력) → 연쇄 총합 → 배너.
  * 세로 화면처럼 HUD와 배너 사이가 좁으면 연쇄 총합은 배너 아래로 간다. 판 위의 글(CHAIN 등)은 이 띠들을 비켜 뜬다.
@@ -1880,7 +1893,7 @@ function topZones(scale: number): { bannerY: number; summaryY: number; all: [num
   const tall = canvas.height > canvas.width;
   // 끝 카운트다운 숫자(위쪽)가 떠 있으면 배너는 그 아래로
   const bannerY = Math.max(hudEnd + 54 * scale, canvas.height * (tall ? 0.16 : lastCount > 0 ? 0.42 : 0.3));
-  const band: [number, number] | null = banner && screen === "play" ? [bannerY - 50 * scale, bannerY + (banner.sub ? (tall ? 76 : 46) : 16) * scale] : null;
+  const band: [number, number] | null = banner && screen === "play" ? [bannerY - 50 * scale, bannerY + (16 + bannerLines * 30) * scale] : null;
   const half = (chainSummary?.big ? 26 : 21) * scale;
   let summaryY = Math.max(hudEnd + half, canvas.height * 0.14);
   if (band && summaryY + half > band[0]) summaryY = band[1] + half + 4 * scale;
@@ -2373,7 +2386,7 @@ function renderSettings(back: () => void): void {
         again();
       }, "btn ghost toggle"),
     ),
-    line("fx", "화면 흔들림",
+    line("shake", "화면 흔들림",
       button(shakeOn ? "켜짐" : "꺼짐", () => {
         shakeOn = !shakeOn;
         try {
@@ -2397,7 +2410,7 @@ function renderSettings(back: () => void): void {
         again();
       }, "btn ghost toggle"),
     ),
-    line("guide", "조준 도움",
+    line("aim", "조준 도움",
       button(AIM_LABEL[aimMode], () => {
         aimMode = AIM_MODES[(AIM_MODES.indexOf(aimMode) + 1) % AIM_MODES.length]!;
         try {
@@ -3273,11 +3286,8 @@ function handleEvents(game: Game): void {
         for (let k = 0; k < 3; k++) fx.push({ kind: "ring", x: game.player.x, y: game.player.y, t: -0.14 * k, life: 0.7, color: k === 1 ? "#ff7ac3" : "#ffe14d", radius: 120 + k * 80 });
         for (let k = 0; k < 24; k++) {
           const a = (k / 24) * Math.PI * 2;
-          fx.push({ kind: "star", x: game.player.x, y: game.player.y, t: 0, life: 0.9, color: k % 2 ? "#ffe14d" : "#fff8e7", radius: k % 2 ? 15 : 10, vx: Math.cos(a) * (k % 2 ? 300 : 230), vy: Math.sin(a) * (k % 2 ? 300 : 230) });
+          fx.push({ kind: "star", x: game.player.x, y: game.player.y, t: 0, life: 0.9, color: k % 2 ? "#ffe14d" : "#fff8e7", radius: 9, vx: Math.cos(a) * 240, vy: Math.sin(a) * 240 });
         }
-        // 무엇이 진화했는지 그림으로: 빛살을 두른 무기 아이콘이 주인공 아래에 뜬다 (위쪽은 배너 자리)
-        fx.push({ kind: "rays", x: game.player.x, y: game.player.y + 80, t: 0, life: 1.9, color: "#ffd84a", radius: 190 });
-        fx.push({ kind: "icon", x: game.player.x, y: game.player.y + 80, t: 0, life: 1.9, color: "#ffffff", radius: 36, icon: e.weapon });
         banner = { text: "EVOLVE!", sub: `${weaponName(e.weapon)} 진화`, t: 2.5, mood: "evolve" };
         break;
       case "level-up":
@@ -3693,7 +3703,16 @@ function frame(now: number): void {
       // 영어는 통째로 옮긴 뒤에 나눈다 (한국어를 먼저 나누면 " · "이 든 문구가 표와 안 맞았다)
       const sub = currentLang() === "en" ? translate(banner.sub) : banner.sub;
       let lines = sub ? [sub] : [];
-      if (sub && ctx.measureText(sub).width > canvas.width * 0.9) lines = sub.split(" · ");
+      if (sub && ctx.measureText(sub).width > canvas.width * 0.9) {
+        // 넘치면 " · "에서 나누되 한 줄에 들어가는 만큼 묶는다 (하나씩 쌓으니 다섯 줄이 주인공을 덮었다)
+        lines = [];
+        for (const part of sub.split(" · ")) {
+          const joined = lines.length > 0 ? `${lines[lines.length - 1]} · ${part}` : part;
+          if (lines.length > 0 && ctx.measureText(joined).width <= canvas.width * 0.86) lines[lines.length - 1] = joined;
+          else lines.push(part);
+        }
+      }
+      bannerLines = lines.length;
       const lh = 30 * v.scale;
       const top = cy - 50 * v.scale;
       const h = 66 * v.scale + lines.length * lh;
