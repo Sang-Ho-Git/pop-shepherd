@@ -31,8 +31,8 @@
 
 ## 업적
 
-21개. ID·이름·설명·조건·아이콘에 그릴 것은 `docs/achievements.md`에 있다. 이름은 게임이 부르는 ID와 같다 (`src/progression/achievements.ts`).
-21개 모두 `<ID>.png`와 `<ID>_locked.png`가 있다. 미달성(`_locked`)은 같은 그림을 어두운 회색으로 구운 것이다.
+34개. ID·이름·설명·조건·아이콘에 그릴 것은 `docs/achievements.md`에 있다. 이름은 게임이 부르는 ID와 같다 (`src/progression/achievements.ts`).
+34개 모두 `<ID>.png`와 `<ID>_locked.png`가 있다. 미달성(`_locked`)은 같은 그림을 어두운 회색으로 구운 것이다.
 몽글은 처음부터 열려 있어 해금 업적이 없다. 하드 모드로 완주하면 WIN_RUN과 WIN_HARD가 함께 불린다.
 
 ## 다시 굽기
@@ -47,4 +47,4 @@
 
 ## 영어판 (12/26)
 - `node tools/build-store.mjs --en` → `en/`: 영어 제목이 들어간 로고·캡슐·라이브러리 표지 8장. 제목은 임시 "Pop Club" (확정 전). 대표 그림·라이브러리 히어로·배경·아이콘은 글자가 없어 같은 것을 쓴다. 글자 윤곽선은 `tools/logo-latin.mjs` (제목이 바뀌면 다시 뽑아야 한다).
-- `node tools/screenshots.mjs --lang en` → `screenshots-en/`. 지금 있는 3장은 시험 촬영이다. 새 캐릭터·새 적이 들어온 뒤 다시 찍어 고른다.
+- `node tools/screenshots.mjs --lang en` → `screenshots-en/`. 13장씩 있다 (12/26 빌드, 열두 명 기준).

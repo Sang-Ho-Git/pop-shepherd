@@ -385,7 +385,7 @@ export const EN: Record<string, string> = {
   결과로: "See results",
   "정비 상점으로": "To the shop",
   "보물 상자": "Treasure chest",
-  "· 레벨업 {0}번 더": " · {0} more level-ups",
+  "· 레벨업 {0}번 더": " · {0} more to pick",
   "상자에서 하나": "Pick from the chest",
   "하나를 고른다": "Choose one",
   "{0} · 갈래 {1}": "{0} · Path {1}",
@@ -864,7 +864,7 @@ export const EN: Record<string, string> = {
   "소식: {0} ({1})": "News: {0} ({1})",
   "도전: {0} (골드 +{1})": "Goal: {0} (+{1} gold)",
   "도전 카드: {0} ({1})": "Dare: {0} ({1})",
-  "레벨업 {0}번 더": "{0} more level-ups",
+  "레벨업 {0}번 더": "{0} more to pick",
   "15스테이지 완주": "all 15 stages",
   "3쿠션 이상 {0}": "3+ cushions {0}",
 
