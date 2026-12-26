@@ -132,7 +132,7 @@ const header = () =>
   // 2311×1080
   scene(920, 430, {
     moon: [1155, 330, 2.3], logo: [1155, 262, 1160], ground: 720,
-    cast: lineup(1155, 190, [700, 1.02], [878, 1.22]),
+    cast: lineup(1155, 158, [702, 0.94], [884, 1.08]),
     balls: [[150, 520, 70, "b", -10], [300, 330, 56, "y", 10], [2150, 500, 72, "r", 10], [2010, 310, 56, "g", -10]],
     front: [[118, 930, 118, "r", -8], [2194, 930, 120, "b", 8]],
     clouds: [[330, 560, 1.4], [1980, 560, 1.4]], castle: [[640, 1.3], [1690, 1.2]],
@@ -149,7 +149,7 @@ const LAYOUT = {
     src: () =>
       scene(1232, 706, {
         moon: [942, 330, 2.1], logo: [942, 260, 1060], ground: 740,
-        cast: lineup(942, 146, [690, 0.86], [860, 1.06]),
+        cast: lineup(942, 124, [690, 0.8], [858, 0.95]),
         balls: [[210, 742, 58, "r", -12], [100, 812, 70, "r", 10], [1684, 742, 58, "b", 10], [1790, 812, 70, "b", -8], [180, 500, 44, "g", -8], [250, 430, 36, "g", 8], [1700, 480, 46, "y", 8], [1630, 410, 36, "y", -8]],
         front: [[290, 984, 76, "g", 9], [736, 1038, 42, "b", -8], [1150, 1040, 44, "y", 8], [1560, 1030, 50, "r", -8], [70, 1020, 130, "b", 10, "b3"], [1846, 1030, 124, "y", -10, "b3"]],
         pops: [[1740, 190, 86, "b"], [140, 220, 78, "r"]], clouds: [[440, 540, 1.3], [1450, 540, 1.3]], castle: [[330, 1.2], [1560, 1.05]],
@@ -182,12 +182,12 @@ const LAYOUT = {
   library_header: { w: 920, h: 430, src: header },
   library_hero: {
     // 3344×1080. 글자 없음, png. 창 크기가 바뀌어도 안 잘리는 안전 영역은 가운데 1720×760px (여기 좌표로 x 923~2421, y 209~871):
-    // 주인공 열을 모두 그 안에 둔다. 스팀이 로고를 얹는 왼쪽 아래와 위 가운데는 비교적 비워 둔다
+    // 주인공 열둘을 모두 그 안에 둔다. 스팀이 로고를 얹는 왼쪽 아래와 위 가운데는 비교적 비워 둔다
     w: 3840, h: 1240, type: "png",
     src: () =>
       scene(3840, 1240, {
         moon: [1672, 270, 1.6], ground: 640, look: [1672, 620], grain: 0,
-        cast: lineup(1672, 142, [560, 0.86], [730, 1.03]),
+        cast: lineup(1672, 118, [560, 0.8], [730, 0.94]),
         balls: [[900, 640, 50, "r", -12], [800, 720, 58, "r", 10], [2450, 640, 52, "b", 10], [2560, 716, 62, "b", -8], [2500, 850, 52, "g", -10], [2700, 590, 42, "g", 8], [2780, 650, 38, "g", -8], [2900, 760, 60, "y", 8], [620, 520, 38, "b", 8], [545, 465, 32, "b", -8], [2400, 380, 38, "r", 14], [950, 360, 38, "y", -14], [3130, 830, 66, "r", -8]],
         front: [[1330, 930, 56, "g", 9], [2010, 936, 58, "y", 8], [2330, 940, 74, "r", -8], [2760, 940, 88, "b", 8], [3250, 1000, 130, "y", -10, "b3"]],
         pops: [[2690, 260, 92, "b"], [760, 240, 80, "r"]],
@@ -251,8 +251,8 @@ const winHard = () => {
 };
 const unlock = (id) => {
   const { tint, bg } = HEROES[id];
-  const [x, y] = { shepherd: [116, 142], cue: [124, 146], pale: [120, 150], frost: [120, 154], boomer: [132, 152], breeze: [126, 146], spark: [120, 156], sprout: [122, 154], yoyo: [118, 154] }[id];
-  return badge(mix(bg[0], tint, 0.25), bg[1], tint, `<ellipse cx="128" cy="${y + 72}" rx="78" ry="11" fill="#0b0830" fill-opacity="0.5" filter="url(#b6)"/><g transform="translate(${x} ${y}) scale(${{ boomer: 0.64, breeze: 0.64, spark: 0.63, sprout: 0.62, yoyo: 0.63 }[id] ?? 0.68})">${hero(id, { w: 9, face: HERO_MOOD[id], fine: true, key: "ac" })}</g>${sparks([[44, 52, 14], [214, id === "shepherd" ? 60 : 204, 12]])}`);
+  const [x, y] = { shepherd: [116, 142], cue: [124, 146], pale: [120, 150], frost: [120, 154], boomer: [132, 152], breeze: [126, 146], spark: [120, 156], sprout: [122, 154], yoyo: [118, 154], twinkle: [132, 154], prank: [126, 156] }[id];
+  return badge(mix(bg[0], tint, 0.25), bg[1], tint, `<ellipse cx="128" cy="${y + 72}" rx="78" ry="11" fill="#0b0830" fill-opacity="0.5" filter="url(#b6)"/><g transform="translate(${x} ${y}) scale(${{ boomer: 0.64, breeze: 0.64, spark: 0.63, sprout: 0.62, yoyo: 0.63, twinkle: 0.61, prank: 0.61 }[id] ?? 0.68})">${hero(id, { w: 9, face: HERO_MOOD[id], fine: true, key: "ac" })}</g>${sparks([[44, 52, 14], [214, id === "shepherd" ? 60 : 204, 12]])}`);
 };
 /** 금 고리 사슬 한 마디. deg는 누운 방향 */
 const link = (x, y, deg, k = 1) => `<g transform="translate(${n1(x)} ${n1(y)}) rotate(${n1(deg)}) scale(${k})"><rect x="-21" y="-12" width="42" height="24" rx="12" fill="none" stroke="${INK}" stroke-width="19"/><rect x="-21" y="-12" width="42" height="24" rx="12" fill="none" stroke="#ffc52b" stroke-width="9"/><path d="M-12 -14H8" stroke="#fff3b0" stroke-width="4" stroke-linecap="round"/></g>`;
@@ -288,8 +288,8 @@ const FEATS = {
   ELITE_100: () => badge("#6a80f0", "#3a1f6c", "#ffe27a", `<path d="M150 104V30" stroke="${INK}" stroke-width="19" stroke-linecap="round"/><path d="M150 104V30" stroke="#fff3d6" stroke-width="7" stroke-linecap="round"/><path d="M154 30C174 18 192 42 216 30V74C192 86 174 62 154 74Z" fill="#8ff5dc" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>${[[174, 49, 11.5], [199, 60, 8.5], [198, 42, 5]].map(([x, y, q]) => `<circle cx="${x}" cy="${y}" r="${q}" fill="#ff86c8" stroke="${INK}" stroke-width="3.5"/><circle cx="${n1(x - q * 0.32)}" cy="${n1(y - q * 0.36)}" r="${n1(q * 0.27)}" fill="#fff"/>`).join("")}${foeAt("chief_jelly", "#42a5ff", 118, 164, 0.66)}${sparks([[52, 66, 17]])}`),
   ALL_EVOLVE: () => badge("#ff8a6a", "#5a1a6c", "#ffe88a", `<path d="M128 78Q80 48 28 66V200Q80 184 128 212Q176 184 228 200V66Q176 48 128 78Z" fill="#8a4a28" stroke="${INK}" stroke-width="10" stroke-linejoin="round"/><path d="M128 76Q84 52 38 66V188Q84 174 128 200Q172 174 218 188V66Q172 52 128 76Z" fill="#fff6e0"/><path d="M128 78V200" stroke="#c9a77a" stroke-width="6"/>${["lasso", "herd_dog", "whirlwind", "firework_keg"].map((id, i) => iconAt(id, i < 2 ? 54 : 144, 68 + (i % 2) * 56, 56)).join("")}${goldStar(128, 48, 27)}${sparks([[38, 44, 14], [218, 42, 14]])}`),
   META_FULL: () => badge("#7ad080", "#1f4a7c", "#f0ffa8", `<path d="M112 222L118 150H138L144 222Z" fill="#a8683c" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/><path d="M128 52C152 52 164 68 162 84C188 82 208 100 202 124C222 140 210 172 180 170C166 188 142 184 128 172C114 184 90 188 76 170C46 172 34 140 54 124C48 100 68 82 94 84C92 68 104 52 128 52Z" fill="url(#up)" stroke="${INK}" stroke-width="10" stroke-linejoin="round"/>${[[94, 112], [162, 112], [128, 104], [72, 146], [184, 146], [109, 148], [147, 148]].map(([x, y]) => goldStar(x, y, 17, 5)).join("")}${goldStar(128, 50, 31)}${sparks([[46, 76, 15], [212, 70, 15]])}`),
-  ALL_WIN: () => badge("#5a7cf8", "#4a1f8c", "#ffd43b", `${friends(19, [112, 0.24], [182, 0.262])}${sparks([[128, 32, 11]])}`),
-  ALL_HARD_WIN: () => badge("#e0453a", "#3c0f4c", "#ffb04a", `${flame(98, 58, 0.74)}${flame(158, 58, 0.74, -1)}${flame(128, 50, 0.8)}<g transform="translate(128 66) scale(0.78)">${crown}</g>${friends(19, [148, 0.22], [206, 0.24])}`),
+  ALL_WIN: () => badge("#5a7cf8", "#4a1f8c", "#ffd43b", `${friends(16, [114, 0.215], [180, 0.235])}${sparks([[128, 32, 11]])}`),
+  ALL_HARD_WIN: () => badge("#e0453a", "#3c0f4c", "#ffb04a", `${flame(98, 58, 0.74)}${flame(158, 58, 0.74, -1)}${flame(128, 50, 0.8)}<g transform="translate(128 66) scale(0.78)">${crown}</g>${friends(16, [148, 0.2], [204, 0.22])}`),
   // 끝없는 밤: 20스테이지는 잠들지 않는 초승달, 25스테이지는 언덕 위로 뜨는 해
   ENDLESS_20: () => badge("#4a3fb8", "#140f46", "#c8b8ff", `<circle cx="120" cy="134" r="84" fill="#ffe27a" fill-opacity="0.35" filter="url(#b20)"/><path d="M150 46C96 46 52 88 52 140C52 192 96 226 146 222C178 220 202 204 214 182C164 196 112 170 112 122C112 88 126 62 150 46Z" fill="#ffe27a" stroke="${INK}" stroke-width="10" stroke-linejoin="round"/><circle cx="84" cy="138" r="14" fill="#fff" stroke="${INK}" stroke-width="6"/><circle cx="87" cy="140" r="6" fill="${INK}"/><path d="M84 176Q96 186 110 182" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>${goldStar(180, 76, 27)}${goldStar(196, 132, 17)}${sparks([[52, 56, 15], [214, 46, 12], [160, 128, 9]])}`),
   ENDLESS_25: () => badge("#ff9a6a", "#5a2a8c", "#fff0a0", `<circle cx="128" cy="150" r="90" fill="#fff3b0" fill-opacity="0.55" filter="url(#b20)"/>${[-72, -36, 0, 36, 72].map((a) => `<path d="M128 82V44" transform="rotate(${a} 128 152)" stroke="${INK}" stroke-width="17" stroke-linecap="round"/><path d="M128 82V44" transform="rotate(${a} 128 152)" stroke="#ffe27a" stroke-width="7" stroke-linecap="round"/>`).join("")}<circle cx="128" cy="158" r="62" fill="#ffd43b" stroke="${INK}" stroke-width="10"/><path d="M100 148Q108 138 116 148M140 148Q148 138 156 148M112 166Q128 182 144 166" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M20 214Q70 160 128 196Q186 160 236 214V236H20Z" fill="#4ac0a0" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/>${sparks([[44, 56, 16], [212, 70, 13]])}`),
@@ -312,7 +312,7 @@ const FEATS = {
   // 세 친구가 저마다 별을 하나씩 이고 있다
   STAR_ALL: () => badge("#3fb8c8", "#2a2a8c", "#c8fff4", `${[["frost", 62, 168, 0.33], ["yoyo", 194, 168, 0.33], ["shepherd", 128, 182, 0.4]].map(([id, x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})">${hero(id, { w: 12, face: HERO_MOOD[id], key: "sa" })}</g>`).join("")}${goldStar(58, 84, 30)}${goldStar(198, 84, 30)}${goldStar(128, 66, 39)}${sparks([[92, 36, 11], [166, 36, 11]])}`),
 };
-const ACHIEVEMENTS = { WIN_RUN: winRun(), WIN_HARD: winHard(), UNLOCK_SHEPHERD: unlock("shepherd"), UNLOCK_CUE: unlock("cue"), UNLOCK_PALE: unlock("pale"), UNLOCK_FROST: unlock("frost"), UNLOCK_BOOMER: unlock("boomer"), UNLOCK_BREEZE: unlock("breeze"), UNLOCK_SPARK: unlock("spark"), UNLOCK_SPROUT: unlock("sprout"), UNLOCK_YOYO: unlock("yoyo"), ...Object.fromEntries(Object.entries(FEATS).map(([id, draw]) => [id, draw()])) };
+const ACHIEVEMENTS = { WIN_RUN: winRun(), WIN_HARD: winHard(), UNLOCK_SHEPHERD: unlock("shepherd"), UNLOCK_CUE: unlock("cue"), UNLOCK_PALE: unlock("pale"), UNLOCK_FROST: unlock("frost"), UNLOCK_BOOMER: unlock("boomer"), UNLOCK_BREEZE: unlock("breeze"), UNLOCK_SPARK: unlock("spark"), UNLOCK_SPROUT: unlock("sprout"), UNLOCK_YOYO: unlock("yoyo"), UNLOCK_TWINKLE: unlock("twinkle"), UNLOCK_PRANK: unlock("prank"), ...Object.fromEntries(Object.entries(FEATS).map(([id, draw]) => [id, draw()])) };
 
 /* ───────────── 굽기 ───────────── */
 const jobs = [
