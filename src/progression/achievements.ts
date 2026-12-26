@@ -169,14 +169,7 @@ ACHIEVEMENTS.push(
 );
 
 /** 전용 그림을 그리기 전까지 그림을 빌려 쓰는 업적 (그림을 넣고 build-badges를 다시 돌리면 지운다) */
-export const BADGE_STAND_IN: Record<string, string> = {
-  WEEKLY_FIRST: "DAILY_FIRST",
-  WEEKLY_GOLD: "DAILY_7",
-  WEEKLY_GOLD_4: "DAILY_7",
-  WEEKLY_STAMPS_10: "DAILY_7",
-  ENDLESS_30: "ENDLESS_25",
-  DECOR_ALL: "META_FULL",
-};
+export const BADGE_STAND_IN: Record<string, string> = {};
 
 /** 이 세이브의 기록이 채우는 업적 id */
 export function earned(save: SaveData): string[] {
