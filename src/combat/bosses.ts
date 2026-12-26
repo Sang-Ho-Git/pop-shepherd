@@ -61,6 +61,10 @@ export function spawnScheduled(g: Game): void {
     const at = spawnPoint(g);
     const color = stageColors(g)[g.rng.int(0, stageColors(g).length - 1)] as MatchColor;
     const e = spawnEnemy(g, st.boss.kind, color, at.x, at.y);
+    if (st.bossHpMul) {
+      e.hp *= st.bossHpMul;
+      e.maxHp = e.hp;
+    }
     g.stats.bossSpawned = 1;
     g.events.push({ type: "boss-spawn", kind: st.boss.kind, id: e.id });
   }
