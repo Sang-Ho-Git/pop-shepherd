@@ -57,12 +57,12 @@
     .panel.meta { width: min(100%, 1340px); }
     .panel.select { width: min(100%, 1248px); gap: 6px; padding-block: 8px; }
     .panel.select .chars { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 12px; }
-    .panel.select .char { display: grid; grid-template-columns: 74px minmax(0, 1fr); grid-auto-rows: min-content; column-gap: 8px; row-gap: 3px; align-content: start; box-sizing: border-box; width: max(calc(25% - 9px), 232px); padding: 9px 10px; line-height: 1.32; }
+    .panel.select .char { display: grid; grid-template-columns: 74px minmax(0, 1fr); grid-auto-rows: min-content; column-gap: 8px; row-gap: 3px; align-content: start; box-sizing: border-box; width: max(calc(20% - 10px), 218px); padding: 9px 10px; line-height: 1.32; }
     .panel.select .char > * { grid-column: 1 / -1; }
     .panel.select .char .portrait { grid-column: 1; grid-row: 1 / span 2; width: 74px; aspect-ratio: 1; margin: 0; align-self: start; }
     .panel.select .char strong { grid-column: 2; grid-row: 1; align-self: end; }
     .panel.select .char .weapon { grid-column: 2; grid-row: 2; }
-    .panel.select .char span { font-size: 12px; }
+    .panel.select .char span { font-size: 12px; word-break: keep-all; }
     .panel.select h2 { font-size: 28px; }
     .panel.select .row .btn { font-size: 17px; padding-block: 6px; }
   }
@@ -156,8 +156,8 @@
   .char .cond { color: var(--gold) !important; }
   .char .cond-progress { font-variant-numeric: tabular-nums; color: var(--cream) !important; }
   .notice { margin: 0; padding: 10px 14px; border: 3px solid var(--sky); border-radius: 14px; color: var(--cream); background: rgba(8,8,40,0.45); font-size: 15px; line-height: 1.5; }
-  .ctabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
-  @media (max-width: 700px) { .ctabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .ctabs { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+  @media (max-width: 900px) { .ctabs { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
   .ctab {
     display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; text-align: left;
     background: var(--card); border: 3px solid var(--card-edge); border-radius: 14px; padding: 8px 12px; box-shadow: 0 0 0 3px var(--ink);
