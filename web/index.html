@@ -148,7 +148,7 @@
   .card strong, .char strong, .node strong { font-family: var(--display); font-weight: 400; font-size: 20px; color: var(--cream); text-shadow: 0 2px 0 var(--ink); }
   .card span, .char span, .node span { font-size: 14px; color: var(--mute); white-space: pre-line; }
   /* 작은 그림표 (시트 8×10칸. 그림 주소는 web/art.ts가 넣는다) */
-  .ico { --ico: 20px; display: inline-block; position: relative; flex: none; width: var(--ico); height: var(--ico); background-size: 800% 1400%; background-repeat: no-repeat; vertical-align: -0.3em; }
+  .ico { --ico: 20px; display: inline-block; position: relative; flex: none; width: var(--ico); height: var(--ico); background-size: 800% 1500%; background-repeat: no-repeat; vertical-align: -0.3em; }
   .ico.evo { border-radius: 26%; box-shadow: 0 0 0 calc(var(--ico) * 0.07) var(--gold); }
   .ico.evo::after { content: ""; position: absolute; right: -16%; top: -18%; width: 54%; height: 54%; background: var(--gold); clip-path: polygon(50% 0, 64% 34%, 100% 38%, 73% 62%, 81% 98%, 50% 79%, 19% 98%, 27% 62%, 0 38%, 36% 34%); filter: drop-shadow(0 0 1px var(--ink)); }
   .card .head { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -210,7 +210,7 @@
   .prank-list { gap: 8px; }
   .prank { display: flex; flex-direction: column; gap: 2px; width: 172px; box-sizing: border-box; padding: 8px 8px; text-align: center; font-size: 12px; line-height: 1.35; word-break: keep-all; cursor: pointer; color: var(--cream); border: 2px solid var(--plank-edge); border-radius: 14px; background: linear-gradient(180deg, #34308c 0%, #1d1b5c 100%); }
   .prank strong { font-family: var(--display); font-weight: 400; font-size: 16px; }
-  .prank strong::before, .pranks > button::before { content: ""; display: inline-block; width: 22px; height: 22px; margin: -4px 5px -5px -4px; background-size: 800% 1400%; background-repeat: no-repeat; }
+  .prank strong::before, .pranks > button::before { content: ""; display: inline-block; width: 22px; height: 22px; margin: -4px 5px -5px -4px; background-size: 800% 1500%; background-repeat: no-repeat; }
   .pranks > button::before { width: 26px; height: 26px; margin: -6px 7px -7px -6px; }
   .prank .bonus { color: var(--gold); }
   .prank.on { border-color: #ffe14d; background: linear-gradient(180deg, #8a4a9c 0%, #54246e 100%); box-shadow: 0 0 10px rgba(255,212,59,0.4); }
@@ -226,7 +226,7 @@
   .btn.daily::before, .panel.daily .eyebrow::before { content: ""; display: inline-block; width: 1.2em; height: 1.2em; margin: -0.2em 0.4em -0.25em 0; background: var(--cal) center / contain no-repeat; }
   .panel.daily .daily-pic { border-color: #ffd43b; box-shadow: 0 0 0 3px var(--ink), 0 0 22px rgba(255,212,59,0.45); }
   .panel.daily .lede { box-sizing: border-box; padding: 5px 16px 5px 10px; font-size: 16px; line-height: 1.45; color: var(--cream); border: 2px solid #ff86c8; border-radius: 18px; background: linear-gradient(180deg, #6a3a8c 0%, #45246c 100%); }
-  .panel.daily .lede::before { content: ""; display: inline-block; width: 24px; height: 24px; margin: -4px 7px -7px 0; background-size: 800% 1400%; background-repeat: no-repeat; }
+  .panel.daily .lede::before { content: ""; display: inline-block; width: 24px; height: 24px; margin: -4px 7px -7px 0; background-size: 800% 1500%; background-repeat: no-repeat; }
   .title-modes { flex-wrap: wrap; }
   .story { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 20px 8px; border: 2px solid #ffd43b; border-radius: 16px; text-align: center; background: linear-gradient(180deg, #4a3a9c 0%, #2c2470 100%); box-shadow: inset 0 2px 0 rgba(255,255,255,0.18), 0 3px 0 var(--ink); }
   .story strong { font-family: var(--display); font-weight: 400; font-size: 14px; color: #ffe27a; }
@@ -540,6 +540,13 @@
   #hud .stage-tag.hard { color: var(--pink); opacity: 1; }
   #hud .stage-tag .news { color: #ffe14d; }
   #hud .stage-tag .dare { color: #ff9d5c; }
+  /* 갈림길에서 고른 길: 아이콘 달린 알약 */
+  #hud .stage-tag .way { display: inline-flex; align-items: center; gap: 4px; margin-left: 7px; padding: 0 8px 0 2px; border-radius: 999px; border: 1.5px solid #ff9a4a; color: #ffd2a8; background: rgba(96,40,30,0.75); vertical-align: middle; }
+  #hud .stage-tag .way.pact { border-color: #ff9ad2; color: #ffd0ea; background: rgba(90,28,80,0.75); }
+  #hud .stage-tag .way .ico { --ico: 18px; }
+  /* 폰은 위쪽 자리가 좁아 아이콘만 */
+  @media (max-width: 560px) { #hud .stage-tag .way { padding: 0; border: 0; background: none; font-size: 0; } }
+  .fork-cards .card strong .ico { --ico: 26px; margin-right: 7px; }
   .dare-card { border-color: #ff9d5c !important; }
   /* 카드 종류마다 제 색: 윗부분의 물든 바탕, 테두리, 종류 이름표 (무기 하늘 · 패시브 분홍 · 덤 초록 · 바로 팡 주황) */
   .card[data-kind] { --k: #8fd8ff; border-color: color-mix(in srgb, var(--k) 62%, var(--card-edge)); background: linear-gradient(180deg, color-mix(in srgb, var(--k) 30%, #34328e) 0%, var(--card) 72%); }
