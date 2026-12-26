@@ -3628,6 +3628,7 @@ function frame(now: number): void {
   }
   const hintEl = $("hint");
   hintEl.hidden = !(hint && screen === "play");
+  hintEl.classList.toggle("award", hint?.text.startsWith("업적 달성") === true);
   if (hint && koText(hintEl) !== hint.text) hintEl.textContent = hint.text;
   if (banner && banner.t <= 0) banner = null;
   hitFlash = Math.max(0, hitFlash - dt);
