@@ -10,6 +10,7 @@ import { CAMPAIGN, character, ENEMIES, stage, weapon } from "../data/index.ts";
 import { recomputeStats } from "../progression/passives.ts";
 import { makeWeapon } from "../weapons/weapons.ts";
 import { hardStage } from "../progression/hard.ts";
+import { rollIncident } from "../combat/incidents.ts";
 import { endlessCoins, endlessStage } from "../progression/endless.ts";
 import { botInput } from "./bot.ts";
 
@@ -187,6 +188,8 @@ export function startStage(
       g.player.hp = Math.min(g.player.maxHp, hp);
     }
   }
+  // 작은 사건: 소식이 없는 스테이지에서만 (한 번에 하나)
+  if (!g.news) g.incident = rollIncident(seed, n, def);
   // 당구 가지 효과는 스테이지마다 다시 건다 (런 상태가 아니라 영구 강화)
   g.player.ballCooldownCut = meta?.specials.ballCooldownCut ?? 0;
   g.player.cushionBonusUp = meta?.specials.cushionBonusUp ?? 0;

@@ -2140,6 +2140,18 @@ function handleEvents(game: Game): void {
         banner = { text: e.name, sub: e.sub, t: 2.4 };
         sfx.warn();
         break;
+      case "incident": {
+        const T = {
+          "altar-open": ["위험 제단", "원 안에 서면 가시 떼가 온다. 깨면 상자 하나 더"],
+          "altar-taken": ["도전 시작!", "가시 떼를 버티고 상자를 챙기자"],
+          "altar-gone": ["제단이 사라졌다", ""],
+          parade: ["무지개 소풍", "어느 색과도 이어지는 방울이 지나간다"],
+        } as const;
+        const [text, sub] = T[e.what];
+        banner = { text, sub, t: e.what === "altar-gone" ? 1.2 : 2.6 };
+        if (e.what !== "altar-gone") sfx.warn();
+        break;
+      }
       case "guard-break":
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.5, color: "#fff8e7", radius: RULES.traits.guardRadius });
         fx.push({ kind: "text", x: e.x, y: e.y - 30, t: 0, life: 1, color: "#fff8e7", text: "우산 접힘!" });

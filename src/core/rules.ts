@@ -294,6 +294,13 @@ export const RULES = {
   dare: { tough: { hpMul: 1.3 }, spicy: { contactMul: 1.3 }, spicyGold: 80, fromStage: 3 },
   hard: { enemyHpMul: 1.7, contactMul: 1.7, earlyContactMul: 1.3, earlyStages: 5, coinMul: 2 },
 
+  /**
+   * 판 안의 작은 사건 (src/combat/incidents.ts): fromStage~toStage의 보스가 아니고 소식이 없는 스테이지에서 chance로 하나.
+   * at = 스테이지 길이에서의 시점. 제단: 원 안에 holdSeconds 서 있으면 받아들인다 (가시 떼 swarmPairs쌍, 깨면 엘리트 상자 하나).
+   * 무지개 소풍: 무지개 방울 parade마리가 한쪽에서 줄지어 온다
+   */
+  incidents: { fromStage: 6, toStage: 14, chance: 0.3, at: 0.35, altar: { life: 15, radius: 56, holdSeconds: 1.5, dist: 230, swarmPairs: 8 }, parade: 10 },
+
   /** 끝없는 밤 (src/progression/endless.ts) */
   endless: {
     /** 1~15스테이지 길이 배율, 16부터의 스테이지 길이 (s), 경험치·골드 배율 */
