@@ -3764,6 +3764,8 @@ interface PopDebug {
   chest: () => void;
   /** 점검용: 스테이지 시계를 t초로 옮긴다 (카운트다운 확인용) */
   seek: (t: number) => void;
+  /** 점검용(화면 확인): 지금 스테이지의 목표를 바로 채운다. 체력도 크게 */
+  win: () => void;
   /** 점검용: 모아 둔 상자를 늘린다 / 패시브를 준다 */
   hold: (kind: "elite" | "boss") => void;
   passive: (id: string) => void;
@@ -3800,6 +3802,13 @@ const dbg: PopDebug = {
   },
   passive: (id) => {
     if (g) addPassive(g, id);
+  },
+  win: () => {
+    if (!g?.stage) return;
+    g.player.maxHp = g.player.hp = 1e9;
+    g.stats.bossKilled = 2;
+    g.stats.elitesKilled = g.stage.elites?.length ?? 0;
+    if ((g.stage.clear ?? "survive") === "survive") dbg.seek(-0.2);
   },
   seek: (t) => {
     if (g) {
