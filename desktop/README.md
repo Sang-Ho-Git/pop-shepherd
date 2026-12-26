@@ -13,7 +13,7 @@ npm run dist:win     # 윈도우 설치 프로그램 + zip (윈도우에서, 또
 
 - 세이브: 브라우저 저장소와 함께 `userData/save.json`에도 쓴다. 시작할 때 이 파일이 있으면 그것이 기준이다. 스팀 자동 클라우드에 이 파일을 등록하면 된다. 임시 파일에 쓰고 바꿔치기하며, 실패하면 바로 덮어쓰고 남은 임시 파일은 다음에 켤 때 더 새것이면 쓴다. 깨진 세이브는 원본을 따로 남기고 새로 시작한다.
 - 스팀: `desktop/steam_appid.txt`에 앱 ID 한 줄을 넣으면 붙는다. 없거나 스팀이 꺼져 있으면 스팀 없이 실행된다.
-- 업적: 21개. API 이름(스팀웍스에 같은 이름으로 등록)과 조건은 `docs/achievements.md`.
+- 업적: 34개. API 이름(스팀웍스에 같은 이름으로 등록)과 조건은 `docs/achievements.md`.
 - 키: F11 또는 Alt+Enter 전체 화면. 제목 화면에 종료 버튼이 생긴다.
 - 아이콘: `build/icon.png`(512). 상점 바로가기 아이콘과 같은 그림이고 `tools/build-store.mjs`가 굽는다.
 - 설치 파일: 리눅스 AppImage는 여기서 만들어 실행까지 확인했다. 윈도우는 `.github/workflows/desktop.yml`이 만든다 (Actions에서 "데스크톱 빌드"를 손으로 돌리거나 `desktop-v0.1.0` 같은 태그를 올린다. 결과는 그 실행의 Artifacts에 붙는다).

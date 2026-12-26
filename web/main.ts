@@ -1390,7 +1390,10 @@ function skinButton(id: string): HTMLElement {
     save = { ...save, skins: on ? rest : [...rest, id] };
     writeSave(store, save);
     renderSelect(selectEndless);
+    // 다시 그려도 패드·키보드 초점은 같은 단추에 남는다
+    overlay.querySelector<HTMLElement>(`[data-skin="${id}"]`)?.focus();
   }, "skin-btn");
+  b.dataset.skin = id;
   return b;
 }
 /** 지금 선택 화면이 끝없는 밤용인가 (옷을 갈아입고 다시 그릴 때) */
@@ -2499,16 +2502,6 @@ function handleEvents(game: Game): void {
           fx.push({ kind: "spark", x: e.x, y: e.y, t: 0, life: 0.5, color: k % 2 ? "#ffd43b" : "#7ee8ff", radius: 3, vx: Math.cos(a) * e.radius * 2.2, vy: Math.sin(a) * e.radius * 2.2 });
         }
         break;
-      case "star-land":
-        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.35, color: "#ffe27a", radius: 34 });
-        for (let k = 0; k < 6; k++) {
-          const a = (k / 6) * Math.PI * 2 + 0.3;
-          fx.push({ kind: "star", x: e.x, y: e.y, t: 0, life: 0.45, color: ["#ffe14d", "#ff86c8", "#7ee8ff"][k % 3]!, radius: 7, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90 });
-        }
-        break;
-      case "swap":
-        fx.push({ kind: "swap", x: e.ax, y: e.ay, x2: e.bx, y2: e.by, t: 0, life: 0.6, color: "#c89bff" });
-        break;
       case "gust": {
         sfx.gust();
         const mid = Math.atan2(e.dy, e.dx);
@@ -2563,24 +2556,18 @@ function handleEvents(game: Game): void {
       case "star-land": {
         sfx.starfall();
         fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.25, color: "#fff4aa", radius: 46 });
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.35, color: "#ffe27a", radius: 34 });
         for (let k = 0; k < 6; k++) {
-          const a = (k / 6) * Math.PI * 2;
-          fx.push({ kind: "star", x: e.x, y: e.y, t: 0, life: 0.45, color: "#fff4aa", radius: 6, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130 });
+          const a = (k / 6) * Math.PI * 2 + 0.3;
+          fx.push({ kind: "star", x: e.x, y: e.y, t: 0, life: 0.45, color: ["#ffe14d", "#ff86c8", "#7ee8ff"][k % 3]!, radius: 7, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110 });
         }
         if ((weaponNameShown["star-land"] = (weaponNameShown["star-land"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y - 26, t: 0, life: 1, color: "#fff4aa", text: "무지개!" });
         break;
       }
       case "swap": {
-        // 바꿔치기: 두 자리를 서로 반대로 휜 두 줄로 잇는다 (방울이 순간이동한 것처럼 보이지 않게)
+        // 바꿔치기: 두 자리를 잇는 휜 줄 (방울이 순간이동한 것처럼 보이지 않게)
         sfx.swap();
-        const mx = (e.ax + e.bx) / 2;
-        const my = (e.ay + e.by) / 2;
-        const ox = (e.by - e.ay) * 0.16;
-        const oy = -(e.bx - e.ax) * 0.16;
-        for (const [sign, color] of [[1, "#ff8fd8"], [-1, "#8ff0d0"]] as const) {
-          fx.push({ kind: "line", x: e.ax, y: e.ay, x2: mx + ox * sign, y2: my + oy * sign, t: 0, life: 0.5, color, radius: 5 });
-          fx.push({ kind: "line", x: mx + ox * sign, y: my + oy * sign, x2: e.bx, y2: e.by, t: 0, life: 0.5, color, radius: 5 });
-        }
+        fx.push({ kind: "swap", x: e.ax, y: e.ay, x2: e.bx, y2: e.by, t: 0, life: 0.6, color: "#c89bff" });
         fx.push({ kind: "ring", x: e.ax, y: e.ay, t: 0, life: 0.45, color: "#ff8fd8", radius: 34 });
         fx.push({ kind: "ring", x: e.bx, y: e.by, t: 0, life: 0.45, color: "#8ff0d0", radius: 34 });
         if ((weaponNameShown["swap"] = (weaponNameShown["swap"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.ax, y: e.ay - 26, t: 0, life: 1, color: "#ff8fd8", text: "바꿔!" });
@@ -3438,6 +3425,8 @@ interface PopDebug {
   carried?: number;
   aux?: number;
   puddle?: number;
+  /** 점검용: 바닥의 색 폭탄 수 */
+  bombs?: number;
   /** 점검용: 언 방울 수, 도화선이 타는 폭죽 통 수, 부채 바람을 부친 횟수 */
   frozen?: number;
   kegs?: number;
@@ -3626,6 +3615,7 @@ function autoTick(dt: number): void {
     dbg.carried = g.walls.filter((w) => w.carried).length;
     dbg.aux = g.balls.filter((b) => b.by).length;
     dbg.puddle = g.totems.filter((t) => t.paintRate).length;
+    dbg.bombs = g.bombs.length;
     dbg.frozen = g.enemies.filter((e) => (e.frozenT ?? 0) > 0).length;
     dbg.kegs = g.effects.filter((f) => f.kind === "cracker").length;
     dbg.wired = g.enemies.filter((e) => e.link).length;
