@@ -206,6 +206,16 @@ const ICON_PLACEHOLDER: Record<string, string> = {
  * 아이콘 하나 (장식이라 글자가 없고 화면 읽기 프로그램에는 숨긴다). 크기는 CSS의 --ico로 정한다.
  * evo면 진화 표시(금테와 별)를 더한다. 시트에 없는 id면 null.
  */
+const iconSheet = load(icons);
+/** 아이콘 한 칸을 캔버스에 (가운데 x, y, 너비 s) */
+export function drawIcon(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, s: number): void {
+  const k = ICONS.indexOf(ICONS.includes(id) ? id : (ICON_PLACEHOLDER[id] ?? id));
+  if (k < 0) return;
+  if (!ready(iconSheet)) return;
+  const c = iconSheet.naturalWidth / 8;
+  ctx.drawImage(iconSheet, (k % 8) * c, Math.floor(k / 8) * c, c, c, x - s / 2, y - s / 2, s, s);
+}
+
 export function icon(id: string, evo = false): HTMLElement | null {
   const k = ICONS.indexOf(ICONS.includes(id) ? id : (ICON_PLACEHOLDER[id] ?? id));
   if (k < 0) return null;
