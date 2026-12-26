@@ -1352,6 +1352,10 @@ function renderDecor(): void {
       save = owned ? toggleDecor(save, d.id) : buyDecor(save, d.id);
       if (owned) sfx.toggle(off ? 1 : 0);
       else if (save !== before) sfx.buy();
+      // 마지막 장식을 사는 순간의 업적
+      const got = grant(save);
+      save = got.save;
+      if (desktop) for (const id of got.fresh) desktop.achieve(id);
       writeSave(store, save);
       renderDecor();
     }, owned ? (off ? "node decor" : "node decor done") : short ? "node decor short" : "node decor");

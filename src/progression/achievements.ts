@@ -1,4 +1,5 @@
 import { CHARACTERS, WEAPONS } from "../data/index.ts";
+import { DECOR } from "./decor.ts";
 import { PRANK_IDS } from "./pranks.ts";
 import type { SaveData } from "./save.ts";
 import { treeProgress } from "./save.ts";
@@ -25,6 +26,9 @@ export const THRESHOLD = {
   endlessFirst: 20,
   endlessSecond: 25,
   pranks: 3,
+  /** 금 도장을 받은 주의 수 */
+  goldWeeks: 4,
+  stamps: 10,
 } as const;
 
 /** 판 안에서만 알 수 있어 세이브에 따로 남기는 기록 (옛 세이브에는 없어 0·빈 값) */
@@ -150,6 +154,27 @@ ACHIEVEMENTS.push(
   { id: "DAILY_FIRST", name: "오늘도 팡", desc: "오늘의 도전을 한 번 끝낸다", met: (s) => s.daily.days >= 1 },
   { id: "DAILY_7", name: "일곱 번의 오늘", desc: "서로 다른 날 7번 오늘의 도전을 끝낸다", met: (s) => s.daily.days >= 7 },
 );
+
+const stampTotal = (s: SaveData): number => s.weekly.stamps.reduce((a, n) => a + n, 0);
+
+ACHIEVEMENTS.push(
+  { id: "WEEKLY_FIRST", name: "이번 주의 첫 도장", desc: "주간 도전에서 도장을 처음 받는다", met: (s) => s.weekly.stamps[0] > 0 },
+  { id: "WEEKLY_GOLD", name: "금빛 한 주", desc: "주간 도전에서 금 도장을 받는다", met: (s) => s.weekly.stamps[2] > 0 },
+  { id: "WEEKLY_GOLD_4", name: "네 번의 금빛", desc: `서로 다른 주에 금 도장을 ${THRESHOLD.goldWeeks}번 받는다`, met: (s) => s.weekly.stamps[2] >= THRESHOLD.goldWeeks },
+  { id: "WEEKLY_STAMPS_10", name: "도장 수집가", desc: `주간 도전 도장을 모두 합쳐 ${THRESHOLD.stamps}개 모은다`, met: (s) => stampTotal(s) >= THRESHOLD.stamps },
+  { id: "ENDLESS_30", name: "보라색 한밤", desc: "끝없는 밤에서 30스테이지를 넘긴다", met: (s) => s.endlessBest >= 30 },
+  { id: "DECOR_ALL", name: "방울 나라 꾸미기 왕", desc: `꾸미기 장식 ${DECOR.length}가지를 모두 산다`, met: (s) => DECOR.every((d) => s.decor.owned.includes(d.id)) },
+);
+
+/** 전용 그림을 그리기 전까지 그림을 빌려 쓰는 업적 (그림을 넣고 build-badges를 다시 돌리면 지운다) */
+export const BADGE_STAND_IN: Record<string, string> = {
+  WEEKLY_FIRST: "DAILY_FIRST",
+  WEEKLY_GOLD: "DAILY_7",
+  WEEKLY_GOLD_4: "DAILY_7",
+  WEEKLY_STAMPS_10: "DAILY_7",
+  ENDLESS_30: "ENDLESS_25",
+  DECOR_ALL: "META_FULL",
+};
 
 /** 이 세이브의 기록이 채우는 업적 id */
 export function earned(save: SaveData): string[] {

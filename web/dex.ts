@@ -5,7 +5,7 @@ import { CHARACTERS, ENEMIES, WEAPONS } from "../src/data/index.ts";
 import { COMBOS } from "../src/progression/combos.ts";
 import { DECOR } from "../src/progression/decor.ts";
 import { FULL_STARS, starsOf } from "../src/progression/mastery.ts";
-import { ACHIEVEMENTS, earned } from "../src/progression/achievements.ts";
+import { ACHIEVEMENTS, earned, BADGE_STAND_IN } from "../src/progression/achievements.ts";
 import { achievementProgress, branchesOf, canEvolve, collection, knownDex, obtainableEnemies, obtainableWeapons, percent } from "../src/progression/dex.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { icon, portrait } from "./art.ts";
@@ -67,7 +67,8 @@ function enemyDesc(id: string): string {
 }
 
 function badge(ui: DexUi, id: string, done: boolean): HTMLElement {
-  const k = BADGE_IDS.indexOf(id);
+  // 새 업적은 전용 그림을 그리기 전까지 비슷한 그림을 빌린다
+  const k = BADGE_IDS.indexOf(BADGE_STAND_IN[id] ?? id);
   const e = ui.el("i", done ? "badge" : "badge locked");
   e.setAttribute("aria-hidden", "true");
   if (k < 0) {
