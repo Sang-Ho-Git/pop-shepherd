@@ -34,6 +34,8 @@ const CASES: Record<string, [SaveData, SaveData]> = {
   UNLOCK_SPARK: [unlocked("spark"), base],
   UNLOCK_SPROUT: [unlocked("sprout"), base],
   UNLOCK_YOYO: [unlocked("yoyo"), base],
+  UNLOCK_TWINKLE: [unlocked("twinkle"), base],
+  UNLOCK_PRANK: [unlocked("prank"), base],
   CHAIN_6: [best(6), best(5)],
   CHAIN_12: [best(12), best(11)],
   LEVEL_40: [feats({ level: 40 }), feats({ level: 39 })],
@@ -87,7 +89,7 @@ describe("업적", () => {
   it("런 기록이 업적용 기록을 남긴다 (하드 완주 캐릭터, 진화, 엘리트)", () => {
     const r = { character: "olly", reached: 15, won: true, hard: true, coins: 0, elites: 9, level: 44, missions: 2, noHit: true, boss: true, evolved: ["kick"] };
     const s = recordRun(recordRun(newSave(), r), { ...r, character: "cue", evolved: ["lasso", "kick"], level: 30 });
-    expect(s.feats).toEqual({ elites: 18, level: 44, missions: 2, noHit: 1, boss: 1, evolved: ["kick", "lasso"], evolutions: 3, evoBranches: [], hardWinners: ["olly", "cue"] });
+    expect(s.feats).toEqual({ elites: 18, level: 44, missions: 2, noHit: 1, boss: 1, evolved: ["kick", "lasso"], evolutions: 3, evoBranches: [], prankKinds: [], hardWinners: ["olly", "cue"] });
     const back = parseSave(serializeSave(s));
     if (!back.ok) throw new Error(back.error);
     expect(back.save.feats).toEqual(s.feats);
@@ -104,7 +106,7 @@ describe("업적", () => {
   it("업적 필드가 이상해도 안전한 값이 된다", () => {
     const r = parseSave('{"version":2,"feats":{"elites":-1,"level":"x","noHit":5,"evolved":[1,"kick","kick"],"hardWinners":7},"achieved":{"a":1}}');
     if (!r.ok) throw new Error(r.error);
-    expect(r.save.feats).toEqual({ elites: 0, level: 0, missions: 0, noHit: 1, boss: 0, evolved: ["kick"], evolutions: 1, evoBranches: [], hardWinners: [] });
+    expect(r.save.feats).toEqual({ elites: 0, level: 0, missions: 0, noHit: 1, boss: 0, evolved: ["kick"], evolutions: 1, evoBranches: [], prankKinds: [], hardWinners: [] });
     expect(r.save.achieved).toEqual([]);
   });
 });

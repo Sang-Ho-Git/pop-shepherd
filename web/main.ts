@@ -29,7 +29,7 @@ import { achievementName, grant, THRESHOLD } from "../src/progression/achievemen
 import type { Live } from "../src/progression/achievements.ts";
 import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
-import { FULL_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
+import { FULL_STARS, SHINE_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
 import { nextGoal } from "../src/progression/goal.ts";
 import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, nextUnlock, stageExtras, statValue, UNLOCKS } from "../src/progression/unlocks.ts";
 import { dexHasNews, emptyDex, knownDex, markDexViewed, mergeDex, percent } from "../src/progression/dex.ts";
@@ -49,8 +49,8 @@ import type { PrankId } from "../src/progression/pranks.ts";
 import { currentLang, koText, setLang } from "./i18n.ts";
 import { defaultLang, LANG_LABEL, LANGS, translate } from "../src/i18n/translate.ts";
 import type { CharacterDef, StageDef } from "../src/core/types.ts";
-import { icon, portrait } from "./art.ts";
-import { computeView, drawBubble, drawMenuBackdrop, drawWorld, PALETTE, setColorAssist, setHeroStars, setLowEffects } from "./render.ts";
+import { icon, portrait, SKIN_FILTER } from "./art.ts";
+import { computeView, drawBubble, drawMenuBackdrop, drawWorld, PALETTE, setColorAssist, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, unlock } from "./audio.ts";
@@ -146,8 +146,8 @@ function setHardMode(on: boolean): void {
   }
 }
 
-const CHAR_ORDER = ["olly", "shepherd", "cue", "pale", "frost", "boomer", "breeze", "spark", "sprout", "yoyo"];
-const CHAR_NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글" };
+const CHAR_ORDER = ["olly", "shepherd", "cue", "pale", "frost", "boomer", "breeze", "spark", "sprout", "yoyo", "twinkle", "prank"];
+const CHAR_NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글", twinkle: "총총", prank: "까불" };
 /** 캐릭터 소개. 숫자는 쓰지 않는다 (능력치 줄이 data/characters.json에서 만든다: 예전에 소개의 체력·쿨다운이 데이터와 어긋났다) */
 const CHAR_BLURB: Record<string, string> = {
   olly: "모으기 달인. 느리지만 단단하다. 짝꿍 방울이 같은 색을 한 무리로 모아 주어, 한 방에 크게 터뜨린다. 처음이라면 몽글.",
@@ -160,6 +160,8 @@ const CHAR_BLURB: Record<string, string> = {
   spark: "번개 수리공. 떨어진 방울도 줄로 잇는다. 이은 것 하나만 터뜨리면 줄을 타고 모두 터진다.",
   sprout: "꽃밭 정원사. 새순을 심어 자리를 지킨다. 덩굴이 방울을 붙잡고, 꽃밭 안에서는 체력이 찬다.",
   yoyo: "요요 달인. 조준을 따라 요요를 끌고 다닌다. 알로 치고 곧게 당긴 줄로 방울을 쓸어 낸다.",
+  twinkle: "별지기. 별을 떨어뜨려 방울을 무지개로 만든다. 무지개는 어느 색 공에도 터진다.",
+  prank: "장난꾸러기. 방울의 자리를 몰래 바꿔 같은 색 셋을 만들어 낸다. 던지기만 하면 팡!",
 };
 /** 기본값(1, 쿨다운은 0)과 다른 능력치 (선택 화면의 둘째 능력치 줄) */
 const STAT_NAME: [keyof CharacterDef["stats"], string][] = [
@@ -548,6 +550,7 @@ let stageDare: Dare | null = null;
 function beginStage(): void {
   if (!run) return;
   setHeroStars(starCount(save, run.character));
+  setHeroSkin(wearsSkin(run.character));
   const id = stageId(run.stageIndex);
   g = startStage(run.seed + run.stageIndex * 7919, run.character, id, run.carry, run.meta, true, ballMode, { lockedWeapons: run.locked, hard: run.hard, news: !auto?.nonews, endless: run.endless ? { seed: run.seed } : undefined, pranks: run.pranks, prankScale: run.daily ? RULES.pranks.dailyPower : 1, dare: darePick ? RULES.dare[darePick] : undefined });
   stageDare = darePick;
@@ -839,6 +842,7 @@ function finishDaily(won: boolean): null {
   }
   const out = runOutcome(run.stageIndex, CAMPAIGN.length, won, g.phase === "cleared");
   const rec: DailyRecord = { date: run.daily.date, reached: out.reached, won: out.won, time: Math.round(run.dex.playSeconds), pops: run.popped, character: run.character };
+  const before = save;
   const res = botOnly() ? { save, bonus: 0, best: false } : recordDaily(save, rec);
   save = res.save;
   const got = botOnly() ? { save, fresh: [] } : grant(save);
@@ -854,6 +858,7 @@ function finishDaily(won: boolean): null {
     ...storyNodes(run.story ?? emptyStory(), []),
     ...(res.bonus > 0 ? [el("p", "coins", `코인 +${res.bonus}`), el("p", "small", `오늘 첫 완료 덤 ${DAILY_BONUS.base} + 스테이지당 ${DAILY_BONUS.perStage}`)] : []),
     ...(desktop && got.fresh.length > 0 ? [el("p", "unlock-new", `업적 달성: ${got.fresh.map(achievementName).join(", ")}`)] : []),
+    ...(newlyUnlocked(before, save).length > 0 ? [row(newlyUnlocked(before, save).map(unlockedCard), "row unlock-row")] : []),
     row([button("다시 도전", startDaily), button("처음으로", () => renderTitle(), "btn ghost")]),
   ], botOnly() ? "panel" : "panel result-in");
   if (!botOnly()) {
@@ -949,6 +954,7 @@ function finishRun(won: boolean): RunNews | null {
       hard: run.hard,
       endless,
       pranks: run.pranks?.length ?? 0,
+      prankIds: run.pranks ?? [],
       firstGift: !botOnly(),
       ...(botOnly() ? {} : { dex: run.dex }),
       ...(botOnly() ? {} : (({ elites, level, missions, noHit, boss, evolved, evoBranches }) => ({ elites, level, missions, noHit, boss, evolved, evoBranches }))(liveFeats(true))),
@@ -1090,6 +1096,11 @@ const dexUi: DexUi = {
   show,
   charName: (id) => CHAR_NAME[id] ?? CHARACTERS[id]?.name ?? id,
   starRow,
+  charTitle: (text, crowned) => {
+    const e = el("strong", "", text);
+    if (crowned) e.append(crown());
+    return e;
+  },
   lockText: (id) => {
     const rule = UNLOCKS.characters[id];
     if (!rule) return "";
@@ -1239,6 +1250,8 @@ const STAT_LABEL: Record<string, string> = {
   evolved: "진화해 본 무기",
   winChars: "완주한 캐릭터",
   hardWins: "하드 완주",
+  endlessBest: "끝없는 밤 스테이지",
+  prankKinds: "해 본 장난",
   elites: "쓰러뜨린 엘리트",
   evolutions: "진화 횟수",
 };
@@ -1295,6 +1308,40 @@ function prankPicker(): HTMLElement {
 }
 
 /** 솜씨 별 다섯 (채운 것은 밝게). 글꼴에 빈 별이 없어 같은 별을 흐리게 그린다 */
+/** 새 옷은 솜씨 별 셋부터 */
+function wearsSkin(id: string): boolean {
+  return (save.skins?.includes(id) ?? false) && starCount(save, id) >= SHINE_STARS;
+}
+/** 캐릭터 그림 (새 옷이면 색을 돌려서) */
+function face(id: string): HTMLImageElement | null {
+  const p = portrait(id);
+  if (!p) return null;
+  const img = document.createElement("img");
+  img.src = p.src;
+  img.alt = "";
+  img.style.filter = [p.filter, wearsSkin(id) ? SKIN_FILTER : ""].filter(Boolean).join(" ");
+  return img;
+}
+/** 이름 옆 왕관: 솜씨 별 다섯 (글꼴에 없는 글자라 모양으로 그린다) */
+function crown(): HTMLElement {
+  const c = el("i", "crown");
+  c.setAttribute("aria-label", "별 다섯");
+  return c;
+}
+/** 선택 카드 모서리의 옷 갈아입기 단추 (카드 단추와 겹치지 않게 옆에 둔다) */
+function skinButton(id: string): HTMLElement {
+  const on = wearsSkin(id);
+  const b = button(on ? "기본 옷" : "새 옷", () => {
+    const rest = (save.skins ?? []).filter((x) => x !== id);
+    save = { ...save, skins: on ? rest : [...rest, id] };
+    writeSave(store, save);
+    renderSelect(selectEndless);
+  }, "skin-btn");
+  return b;
+}
+/** 지금 선택 화면이 끝없는 밤용인가 (옷을 갈아입고 다시 그릴 때) */
+let selectEndless = false;
+
 function starRow(n: number): HTMLElement {
   const e = el("span", "stars");
   e.setAttribute("aria-label", `솜씨 별 ${n}/${FULL_STARS}`);
@@ -1312,6 +1359,7 @@ function starLines(id: string): HTMLElement {
 function renderSelect(endless = false): void {
   nightMenu = endless;
   screen = "select";
+  selectEndless = endless;
   // 카드에는 이름·한 줄 성격·시작 무기만. 자세한 것은 초점(마우스)이 간 캐릭터 하나만 아래에 펼친다
   const detail = el("div", "char-detail");
   const showDetail = (id: string): void => {
@@ -1338,20 +1386,18 @@ function renderSelect(endless = false): void {
       const open = isCharacterUnlocked(save, id);
       const stars = open ? starCount(save, id) : 0;
       const b = button("", () => startRun(id, false, { endless }), open ? (stars >= FULL_STARS ? "char mastered" : "char") : "char locked");
-      const face = portrait(id);
-      if (face) {
-        const pic = document.createElement("img");
+      const pic = face(id);
+      if (pic) {
         pic.className = "portrait";
-        pic.src = face.src;
-        if (face.filter) pic.style.filter = face.filter;
-        pic.alt = "";
         b.append(pic);
       }
       const own = el("span", "weapon", `시작 무기 · ${weaponName(ch.startWeapon)}`);
       const ownIcon = icon(ch.startWeapon);
       if (ownIcon) own.prepend(ownIcon);
       // 한 줄 성격 = 소개 글의 첫 문장
-      b.append(el("strong", "", `${open ? "" : "🔒 "}${CHAR_NAME[id] ?? id}`), own, el("span", "trait", `${(CHAR_BLURB[id] ?? "").split(". ")[0]}.`));
+      const name = el("strong", "", `${open ? "" : "🔒 "}${CHAR_NAME[id] ?? id}`);
+      if (stars >= FULL_STARS) name.append(crown());
+      b.append(name, own, el("span", "trait", `${(CHAR_BLURB[id] ?? "").split(". ")[0]}.`));
       if (open) b.append(starRow(stars));
       if (open) {
         b.addEventListener("focus", () => showDetail(id));
@@ -1367,7 +1413,10 @@ function renderSelect(endless = false): void {
           b.append(el("span", "cond-progress", sorted.map(conditionText).join(" · ")));
         }
       }
-      return b;
+      if (stars < SHINE_STARS) return b;
+      const slot = el("div", "char-slot");
+      slot.append(b, skinButton(id));
+      return slot;
     }),
     "chars",
   );
