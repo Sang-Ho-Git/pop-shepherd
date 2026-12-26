@@ -521,6 +521,8 @@
   /* 좁은 화면: 골드가 네 자리이고 상자 표시까지 있으면 두 줄로 꺾이고 체력 숫자가 잘렸다. 오른쪽은 내용만큼, 글자는 작게 */
   @media (max-width: 520px) {
     #hud .top { grid-template-columns: minmax(96px, 1fr) auto auto; gap: 8px; }
+    /* "BOSS 등장까지 57초"가 390 폭에서 "초"만 다음 줄로 넘어갔다 (글자를 줄이고, 더 좁으면 띄어쓰기에서만 넘긴다) */
+    #hud .goal { font-size: 19px; word-break: keep-all; }
     #hud .gold { font-size: 16px; }
     #hud .chests-hud { margin-right: 2px; }
     .weapons { gap: 4px; }
