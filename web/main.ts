@@ -135,8 +135,8 @@ function setHardMode(on: boolean): void {
   }
 }
 
-const CHAR_ORDER = ["olly", "shepherd", "cue", "pale", "frost", "boomer", "breeze"];
-const CHAR_NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑" };
+const CHAR_ORDER = ["olly", "shepherd", "cue", "pale", "frost", "boomer", "breeze", "spark", "sprout", "yoyo"];
+const CHAR_NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글" };
 /** 캐릭터 소개. 숫자는 쓰지 않는다 (능력치 줄이 data/characters.json에서 만든다: 예전에 소개의 체력·쿨다운이 데이터와 어긋났다) */
 const CHAR_BLURB: Record<string, string> = {
   olly: "모으기 달인. 느리지만 단단하다. 짝꿍 방울이 같은 색을 한 무리로 모아 주어, 한 방에 크게 터뜨린다. 처음이라면 몽글.",
@@ -146,6 +146,9 @@ const CHAR_BLURB: Record<string, string> = {
   frost: "얼음 술사. 방울을 얼려 멈춰 세우고, 언 방울은 팝에 맞으면 더 멀리 날아 연쇄를 잇는다.",
   boomer: "폭죽쟁이. 몸은 약하지만 한 방이 크다. 폭죽 통을 두고 빠지면 방울이 벽과 무리로 날아간다.",
   breeze: "바람 춤꾼. 가장 빠르고 멀리서도 줍는다. 부채 바람으로 방울을 한쪽으로 몰아 줄을 세운다.",
+  spark: "번개 수리공. 떨어진 방울도 줄로 잇는다. 이은 것 하나만 터뜨리면 줄을 타고 모두 터진다.",
+  sprout: "꽃밭 정원사. 새순을 심어 자리를 지킨다. 덩굴이 방울을 붙잡고, 꽃밭 안에서는 체력이 찬다.",
+  yoyo: "요요 달인. 조준을 따라 요요를 끌고 다닌다. 알로 치고 곧게 당긴 줄로 방울을 쓸어 낸다.",
 };
 /** 기본값(1, 쿨다운은 0)과 다른 능력치 (선택 화면의 둘째 능력치 줄) */
 const STAT_NAME: [keyof CharacterDef["stats"], string][] = [
@@ -230,6 +233,11 @@ function rewardName(label: string): string {
   return label;
 }
 
+/** 단어 뒤에 "으로"가 붙는지 (받침이 없거나 ㄹ이면 "로") */
+function euro(word: string): boolean {
+  const c = word.charCodeAt(word.length - 1) - 0xac00;
+  return c >= 0 && c <= 11171 && c % 28 !== 0 && c % 28 !== 8;
+}
 function weaponName(id: string): string {
   return WEAPONS[id]?.name ?? id;
 }
@@ -969,13 +977,13 @@ function renderTitle(): void {
         ...(desktop ? [] : [button("스테이지 시험", () => renderDevPick(), "btn ghost toggle"), button("테스트 설정", () => renderTestSave(), "btn ghost toggle")]),
       ]),
       el("p", "small", isHardUnlocked(save)
-        ? hardMode ? `HARD MODE · 방울 체력 ×${RULES.hard.enemyHpMul}, 받는 피해 ×${RULES.hard.contactMul}, 코인 ×${RULES.hard.coinMul}` : "하드 모드를 켜면 방울이 더 단단하고 아프지만 코인을 더 받는다."
+        ? hardMode ? `HARD MODE · 방울 체력 ×${RULES.hard.enemyHpMul}, 받는 피해 ×${RULES.hard.contactMul}, 방울 속도 ×${RULES.hard.speedMul}, 코인 ×${RULES.hard.coinMul}` : "하드 모드를 켜면 방울이 더 단단하고 빠르고 아프지만 코인을 더 받는다."
         : `🔒 하드 모드 · ${UNLOCKS.hard?.text ?? ""}하면 열린다`),
       el("p", "small", COARSE ? "톡 치면 그곳으로 색 공을 던진다. 같은 색 무리에 맞혀 3마리를 채우면 터진다." : "마우스로 조준하고 클릭으로 색 공을 던진다. 같은 색 무리에 맞혀 3마리를 채우면 터진다."),
       ...refundNotice(),
       ...(saveBroken ? [el("p", "notice", "저장된 기록을 읽지 못해 새로 시작했거나 이전 저장을 썼다. 읽지 못한 원본은 따로 남겨 두었다.")] : []),
       el("p", "small", `기록: ${save.runs}판 · 완주 ${save.wins} · 최고 ${save.bestStage}스테이지${save.endlessBest > 0 ? ` · 끝없는 밤 ${save.endlessBest}` : ""}${save.hardBest > 0 ? ` · 하드 완주 ${save.hardWins} · 하드 최고 ${save.hardBest}스테이지` : ""}`),
-      el("p", "small", `영구 강화 · ${CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id)).map((id) => `${CHAR_NAME[id] ?? id} ${Math.round(treeProgress(save, id) * 100)}%`).join(" · ")}`),
+      el("p", "small", `영구 강화 · ${CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id)).map((id) => `${CHAR_NAME[id] ?? id}\u00a0${Math.round(treeProgress(save, id) * 100)}%`).join(" · ")}`),
       // 터치 화면이면 손가락 조작을 알려 준다 (폰에서 WASD·마우스 안내가 나오던 것)
       el("p", "small keys", COARSE
         ? "이동 누르고 끌기 · 던지기 톡 · 공 바꾸기 '바꾸기' 버튼 · 입바람 '후!' 버튼"
@@ -994,6 +1002,9 @@ const STAT_LABEL: Record<string, string> = {
   maxChain: "연쇄",
   runs: "판",
   wins: "완주",
+  evolved: "진화해 본 무기",
+  winChars: "완주한 캐릭터",
+  hardWins: "하드 완주",
 };
 function conditionText(c: UnlockCondition): string {
   const v = Math.min(c.n, statValue(save, c.kind, c.stat, c.char));
@@ -1966,7 +1977,7 @@ function handleEvents(game: Game): void {
           fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.6, color: "#ffffff", radius: 40 + e.size * 8 });
           // 글자는 무기마다 처음 다섯 번만 (고리 효과는 계속 보인다. 후반에는 같은 글자가 네댓 곳에 동시에 떴다)
           const key = `pop:${e.by}`;
-          if ((weaponNameShown[key] = (weaponNameShown[key] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y + 26, t: 0, life: 1.2, color: "#fff3c4", text: `${weaponName(e.by)}으로 터짐` });
+          if ((weaponNameShown[key] = (weaponNameShown[key] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y + 26, t: 0, life: 1.2, color: "#fff3c4", text: euro(weaponName(e.by)) ? `${weaponName(e.by)}으로 터짐` : `${weaponName(e.by)}로 터짐` });
         }
         shake = Math.min(14, shake + 3 + e.size * 1.5 + e.chainDepth * 2);
         lastPop = { x: e.x, y: e.y, t: game.time };
@@ -2092,6 +2103,20 @@ function handleEvents(game: Game): void {
         if (e.weapon === "shockwave") {
           const w = game.weapons.find((x) => x.def.id === "shockwave");
           fx.push({ kind: "ring", x: p.x, y: p.y, t: 0, life: 0.3, color: "#9fe3ff", radius: (w?.level.params.radius ?? 130) * p.stats.area * 1.4 });
+        }
+        break;
+      }
+      case "zap": {
+        // 번개 줄을 타고 따라 터짐: 터진 자리를 굵은 번개 모양으로 잇는다 (색이 아니라 꺾인 모양으로 알아본다)
+        for (let k = 1; k < e.pts.length; k++) {
+          const a = e.pts[k - 1]!;
+          const b = e.pts[k]!;
+          const mx = (a.x + b.x) / 2 + (b.y - a.y) * 0.18;
+          const my = (a.y + b.y) / 2 - (b.x - a.x) * 0.18;
+          for (const [c, w] of [["#ffe14d", 7], ["#ffffff", 3]] as const) {
+            fx.push({ kind: "line", x: a.x, y: a.y, x2: mx, y2: my, t: 0, life: 0.4, color: c, radius: w });
+            fx.push({ kind: "line", x: mx, y: my, x2: b.x, y2: b.y, t: 0, life: 0.4, color: c, radius: w });
+          }
         }
         break;
       }
@@ -2368,7 +2393,8 @@ function bar(label: string, frac: number, color: string, text: string): BarRefs 
 
 /** 바뀔 때만 DOM을 건드린다 (같은 값을 다시 넣어도 스타일 계산이 다시 돈다) */
 function setText(e: HTMLElement, t: string): void {
-  if (e.textContent !== t) e.textContent = t;
+  // 영어 화면은 글이 옮겨져 있으니 원문(koText)과 견준다. textContent와 견주면 매 프레임 다시 썼다
+  if (koText(e) !== t) e.textContent = t;
 }
 function setBar(b: BarRefs, frac: number, text: string, color?: string): void {
   const w = `${Math.max(0, Math.min(1, frac)) * 100}%`;
@@ -2647,7 +2673,7 @@ function frame(now: number): void {
   }
   const hintEl = $("hint");
   hintEl.hidden = !(hint && screen === "play");
-  if (hint && hintEl.textContent !== hint.text) hintEl.textContent = hint.text;
+  if (hint && koText(hintEl) !== hint.text) hintEl.textContent = hint.text;
   if (banner && banner.t <= 0) banner = null;
   hitFlash = Math.max(0, hitFlash - dt);
   shake = Math.max(0, shake - dt * 40);
@@ -2717,8 +2743,10 @@ function frame(now: number): void {
       const cy = canvas.height * (canvas.height > canvas.width ? 0.16 : lastCount > 0 ? 0.42 : 0.3);
       const subFont = `${Math.round(22 * v.scale)}px "Gowun Dodum", sans-serif`;
       ctx.font = subFont;
-      let lines = banner.sub ? [banner.sub] : [];
-      if (banner.sub && ctx.measureText(banner.sub).width > canvas.width * 0.9) lines = banner.sub.split(" · ");
+      // 영어는 통째로 옮긴 뒤에 나눈다 (한국어를 먼저 나누면 " · "이 든 문구가 표와 안 맞았다)
+      const sub = currentLang() === "en" ? translate(banner.sub) : banner.sub;
+      let lines = sub ? [sub] : [];
+      if (sub && ctx.measureText(sub).width > canvas.width * 0.9) lines = sub.split(" · ");
       const lh = 30 * v.scale;
       const top = cy - 50 * v.scale;
       const h = 66 * v.scale + lines.length * lh;
@@ -2888,6 +2916,9 @@ interface PopDebug {
   /** 점검용: 언 방울 수, 도화선이 타는 폭죽 통 수, 부채 바람을 부친 횟수 */
   frozen?: number;
   kegs?: number;
+  wired?: number;
+  flowers?: number;
+  yoyos?: number;
   fans?: number;
   /** 점검용: 지금 판에 무기를 준다 (스크린샷용, 예: give("whirlwind", 6, "A")) */
   give: (id: string, lv: number | "evo", branch?: string | null) => void;
@@ -3072,6 +3103,9 @@ function autoTick(dt: number): void {
     dbg.puddle = g.totems.filter((t) => t.paintRate).length;
     dbg.frozen = g.enemies.filter((e) => (e.frozenT ?? 0) > 0).length;
     dbg.kegs = g.effects.filter((f) => f.kind === "cracker").length;
+    dbg.wired = g.enemies.filter((e) => e.link).length;
+    dbg.flowers = g.flowers.length;
+    dbg.yoyos = g.weapons.reduce((a, w) => a + (w.yoyos?.length ?? 0), 0);
     dbg.fans = g.weapons.reduce((a, w) => a + (w.def.id === "fan_wind" ? w.fires : 0), 0);
     dbg.phase = g.phase;
     const bs = g.enemies.find((e) => e.rank === "boss" && !e.dead)?.boss;

@@ -292,7 +292,8 @@ export const RULES = {
   },
   /** 도전 카드: 상점에서 다음 스테이지에 걸 수 있는 위험과 보상 (안 골라도 된다) */
   dare: { tough: { hpMul: 1.3 }, spicy: { contactMul: 1.3 }, spicyGold: 80, fromStage: 3 },
-  hard: { enemyHpMul: 1.7, contactMul: 1.7, earlyContactMul: 1.3, earlyStages: 5, coinMul: 2 },
+  /** 하드 모드 배율. 앞 earlyStages개 스테이지는 early 값을 쓰고 속도 배율은 걸지 않는다 */
+  hard: { enemyHpMul: 2, earlyEnemyHpMul: 1.7, contactMul: 2, earlyContactMul: 1.3, speedMul: 1.1, earlyStages: 5, coinMul: 2 },
 
   /**
    * 판 안의 작은 사건 (src/combat/incidents.ts): fromStage~toStage의 보스가 아니고 소식이 없는 스테이지에서 chance로 하나.

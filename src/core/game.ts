@@ -8,7 +8,7 @@ import { detonateBomb, shockwave } from "../combat/pops.ts";
 import { hurtPlayer } from "../combat/hurt.ts";
 import { tickSpawner } from "../combat/spawner.ts";
 import { milkHealMul } from "./stageNo.ts";
-import { fireWeapons, tickEffects, tickHerds, tickTotems, tickWalls } from "../weapons/weapons.ts";
+import { fireWeapons, tickEffects, tickFlowers, tickHerds, tickTotems, tickWalls } from "../weapons/weapons.ts";
 import { spawnScheduled, tickBosses, tickHazards } from "../combat/bosses.ts";
 import { tickSnipers } from "../combat/traits.ts";
 import { tickIncident } from "../combat/incidents.ts";
@@ -75,6 +75,8 @@ export function createGame(cfg: GameConfig): Game {
     bombs: [],
     milks: [],
     effects: [],
+    flowers: [],
+    nextWire: 1,
     chests: [],
     held: [],
     walls: [],
@@ -528,6 +530,8 @@ function advancePhase(g: Game): void {
     const vanished = g.enemies.length;
     g.enemies = [];
     g.totems = [];
+    g.flowers = [];
+    for (const w of g.weapons) if (w.yoyos) w.yoyos = [];
     g.stats.vanished = vanished;
     g.phase = "cleared";
     g.events.push({ type: "stage-clear", vanished });
@@ -553,6 +557,7 @@ export function step(g: Game, input: Input): void {
     const ay = input.aimY - g.player.y;
     const al = Math.hypot(ax, ay);
     if (al > 1e-9) g.player.aim = { x: ax / al, y: ay / al, t: g.time };
+    g.player.aimAt = { x: input.aimX, y: input.aimY };
   }
   if (g.ballMode) {
     if (!g.ball) initBall(g);
@@ -567,6 +572,7 @@ export function step(g: Game, input: Input): void {
   tickWind(g);
   tickTotems(g);
   tickHerds(g);
+  tickFlowers(g);
   integrate(g);
   tickWalls(g);
   collideRocks(g);

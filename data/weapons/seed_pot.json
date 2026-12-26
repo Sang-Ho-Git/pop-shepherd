@@ -1,0 +1,25 @@
+{
+  "id": "seed_pot",
+  "name": "새순 화분",
+  "behavior": "zone",
+  "tags": ["control",
+  "place",
+  "area"],
+  "evolvesWith": "shepherd_bell",
+  "chars": ["sprout"],
+  "implemented": true,
+  "levels": [
+    {"lv": 1, "branch": null, "knock": 350, "support": 0, "targets": 13.39, "aim": 0.8, "cooldown": 7.5, "damage": 1, "params": {"garden": 1, "radius": 80, "grow": 1.5, "duration": 4, "beds": 1, "root": 0.7, "cap": 2, "heal": 0.3, "burst": 0}, "note": "기본: 발밑에 새순을 심는다. 자라면 꽃밭이 되어 들어온 방울을 덩굴로 붙잡고, 그 안에서는 체력이 찬다"},
+    {"lv": 2, "branch": null, "knock": 350, "support": 0, "targets": 17.41, "aim": 0.8, "cooldown": 7.5, "damage": 1, "params": {"garden": 1, "radius": 95, "grow": 1.5, "duration": 4, "beds": 1, "root": 0.7, "cap": 3, "heal": 0.3, "burst": 0}, "note": "꽃밭이 넓어지고 더 많이 붙잡는다"},
+    {"lv": 3, "branch": null, "knock": 350, "support": 0, "targets": 18.57, "aim": 0.8, "cooldown": 6.5, "damage": 1, "params": {"garden": 1, "radius": 95, "grow": 1.5, "duration": 4, "beds": 2, "root": 0.7, "cap": 3, "heal": 0.3, "burst": 0}, "note": "꽃밭을 둘까지 가꾼다"},
+    {"lv": 4, "branch": "A", "knock": 350, "support": 0, "targets": 23.21, "aim": 0.8, "cooldown": 6.5, "damage": 1, "params": {"garden": 1, "radius": 125, "grow": 1.5, "duration": 4, "beds": 2, "root": 0.7, "cap": 4, "heal": 0.7, "burst": 0}, "note": "너른 꽃밭: 훨씬 넓고 체력이 더 빨리 찬다"},
+    {"lv": 4, "branch": "B", "knock": 350, "support": 0, "targets": 23.21, "aim": 0.8, "cooldown": 6.5, "damage": 5, "params": {"garden": 1, "radius": 95, "grow": 1.5, "duration": 4, "beds": 2, "root": 1.2, "cap": 3, "heal": 0.3, "burst": 0}, "note": "가시 덩굴: 붙잡은 방울에 큰 피해를 주고 오래 묶는다"},
+    {"lv": 5, "branch": "A", "knock": 350, "support": 0, "targets": 27.86, "aim": 0.8, "cooldown": 6.5, "damage": 1, "params": {"garden": 1, "radius": 125, "grow": 1.5, "duration": 4, "beds": 3, "root": 0.7, "cap": 4, "heal": 0.7, "burst": 0}, "note": "꽃밭 셋"},
+    {"lv": 5, "branch": "B", "knock": 350, "support": 0, "targets": 24.0, "aim": 0.8, "cooldown": 5.6, "damage": 5, "params": {"garden": 1, "radius": 95, "grow": 1.5, "duration": 4, "beds": 2, "root": 1.2, "cap": 3, "heal": 0.3, "burst": 0}, "note": "쿨다운 ↓"},
+    {"lv": 6, "branch": "A", "knock": 350, "support": 0, "targets": 33.66, "aim": 0.8, "cooldown": 6.5, "damage": 2, "params": {"garden": 1, "radius": 140, "grow": 1.5, "duration": 5, "beds": 3, "root": 0.8, "cap": 5, "heal": 0.9, "burst": 0}, "note": "더 넓게, 더 오래"},
+    {"lv": 6, "branch": "B", "knock": 350, "support": 0, "targets": 29.0, "aim": 0.8, "cooldown": 5.6, "damage": 7, "params": {"garden": 1, "radius": 105, "grow": 1.5, "duration": 5, "beds": 2, "root": 1.4, "cap": 4, "heal": 0.4, "burst": 0}, "note": "피해 ↑, 더 오래"},
+    {"lv": 7, "branch": "A", "knock": 350, "support": 0, "targets": 35.21, "aim": 0.8, "cooldown": 5.8, "damage": 2, "params": {"garden": 1, "radius": 150, "grow": 1.5, "duration": 5, "beds": 4, "root": 0.9, "cap": 6, "heal": 1.4, "burst": 0}, "note": "완성: 꽃밭 네 곳, 거닐면 체력이 훨씬 빨리 찬다"},
+    {"lv": 7, "branch": "B", "knock": 550, "support": 0, "targets": 21.64, "aim": 0.8, "cooldown": 5.6, "damage": 9, "params": {"garden": 1, "radius": 110, "grow": 1.5, "duration": 5, "beds": 3, "root": 1.4, "cap": 5, "heal": 0.4, "burst": 150}, "note": "완성: 시든 꽃밭이 터지며 둘레 방울을 날린다"},
+    {"lv": "evo", "branch": null, "knock": 550, "support": 0, "targets": 28.41, "aim": 0.8, "cooldown": 5.0, "damage": 9, "params": {"garden": 1, "radius": 165, "grow": 1.5, "duration": 6, "beds": 5, "root": 1.6, "cap": 7, "heal": 1.6, "burst": 170}, "note": "방울 정원 (Lv7 + 딸랑 방울): 큰 꽃밭 다섯이 오래 피고, 시들 때 터진다"}
+  ]
+}
