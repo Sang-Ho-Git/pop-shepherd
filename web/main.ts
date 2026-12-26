@@ -26,7 +26,8 @@ import type { Live } from "../src/progression/achievements.ts";
 import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { FULL_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
-import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, nextUnlock, statValue, UNLOCKS } from "../src/progression/unlocks.ts";
+import { nextGoal } from "../src/progression/goal.ts";
+import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, nextUnlock, stageExtras, statValue, UNLOCKS } from "../src/progression/unlocks.ts";
 import { dexHasNews, emptyDex, knownDex, markDexViewed, mergeDex, percent } from "../src/progression/dex.ts";
 import type { Dex } from "../src/progression/dex.ts";
 import { renderDex, stepDexTab } from "./dex.ts";
@@ -377,6 +378,8 @@ interface Run {
   bestChain: number;
   cushionPops: number;
   threeCushions: number;
+  /** 해금 과제용 기록 (스테이지마다 더한다) */
+  extras: ReturnType<typeof stageExtras>;
   seed: number;
   /** 시험 진입로(#stageN)로 시작한 판: 기록·코인에 넣지 않는다 */
   dev?: boolean;
@@ -448,7 +451,7 @@ const isLastStage = (): boolean => !!run && !run.endless && run.stageIndex >= CA
 function startRun(characterId: string, dev = false, force: { hard?: boolean; lock?: boolean; endless?: boolean; pranks?: PrankId[]; daily?: DailyChallenge } = {}): void {
   // 영구 강화는 캐릭터별 트리: 이 캐릭터가 산 노드만 적용. 오늘의 도전은 모두 같은 표준 강화
   const meta = force.daily ? dailyMeta(force.daily) : applyMeta(CHARACTERS[characterId]!, profileOf(save, characterId));
-  run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, elites: 0, missions: 0, noHit: false, boss: false, evolved: [], dex: emptyDex(), seed: Math.floor(Math.random() * 1_000_000), endless: force.endless === true, hard: !force.endless && (force.hard ?? (!dev && hardMode && isHardUnlocked(save))), locked: dev && !force.lock ? [] : lockedWeapons(save), pranks: force.endless ? [] : (force.pranks ?? (!dev && isPranksUnlocked(save) ? chosenPranks() : [])) };
+  run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, extras: { bombPops: 0, bigPops: 0, longChains: 0, cherries: 0, cleanStages: 0 }, elites: 0, missions: 0, noHit: false, boss: false, evolved: [], dex: emptyDex(), seed: Math.floor(Math.random() * 1_000_000), endless: force.endless === true, hard: !force.endless && (force.hard ?? (!dev && hardMode && isHardUnlocked(save))), locked: dev && !force.lock ? [] : lockedWeapons(save), pranks: force.endless ? [] : (force.pranks ?? (!dev && isPranksUnlocked(save) ? chosenPranks() : [])) };
   if (force.daily) Object.assign(run, { daily: force.daily, seed: force.daily.seed, hard: false, locked: [], pranks: force.daily.pranks });
   weaponNameShown = {};
   praisedChain = false;
@@ -588,6 +591,7 @@ function addRunStats(): void {
   run.bestChain = Math.max(run.bestChain, g.stats.maxChain);
   run.cushionPops += g.stats.cushionPops;
   run.threeCushions += g.stats.threeCushions;
+  for (const [k, v] of Object.entries(stageExtras(g.stats, g.phase === "cleared"))) run.extras[k as keyof typeof run.extras] += v;
   run.elites += g.stats.elitesKilled;
   run.dex = mergeDex(run.dex, { defeated: g.stats.defeated, playSeconds: g.time });
   noteDex();
@@ -891,6 +895,7 @@ function finishRun(won: boolean): RunNews | null {
       cushionPops: run.cushionPops,
       threeCushions: run.threeCushions,
       maxChain: run.bestChain,
+      ...run.extras,
       hard: run.hard,
       endless,
       pranks: run.pranks?.length ?? 0,
@@ -1097,6 +1102,7 @@ function renderTitle(): void {
       el("p", "eyebrow", "색깔 방울 서바이벌"),
       logoEl(currentLang() === "en" ? translate(GAME_TITLE) : GAME_TITLE),
       el("p", "lede", "같은 색 방울 셋이 모이면 팡! 날리고, 모으고, 연쇄로 방울 나라의 밤을 버텨라."),
+      ...goalLine(),
       row([button("시작", () => renderSelect(), "btn start")]),
       row([
         endlessOpen ? button("끝없는 밤", () => renderSelect(true), "btn ghost night") : locked("끝없는 밤"),
@@ -1128,6 +1134,11 @@ const STAT_LABEL: Record<string, string> = {
   reached: "클리어 스테이지",
   cushionPops: "쿠션 팝",
   threeCushions: "3쿠션 팝",
+  bombPops: "터뜨린 색 폭탄",
+  bigPops: "큰 팝",
+  longChains: "긴 연쇄",
+  cherries: "주운 체리",
+  cleanStages: "안 맞고 넘긴 스테이지",
   poppedEnemies: "터뜨린 방울",
   maxChain: "연쇄",
   runs: "판",
@@ -1275,6 +1286,7 @@ function renderSelect(endless = false): void {
   show([
     el("p", "eyebrow", endless ? "캐릭터 · 끝없는 밤" : hardMode && isHardUnlocked(save) ? "캐릭터 · HARD MODE" : "캐릭터"),
     el("h2", "", "누구로 터뜨릴까"),
+    ...goalLine(),
     ...(endless ? [el("p", "small", `스테이지가 짧게 지나가고 15스테이지 뒤에도 밤이 이어진다. ${ENDLESS.bossEvery}스테이지마다 대장이 더 세져 돌아온다. 쓰러질 때까지의 스테이지가 기록이다.`)] : []),
     ...(!endless && isPranksUnlocked(save) ? [prankPicker()] : []),
     cards,
@@ -1389,6 +1401,15 @@ function restartRun(): void {
 }
 
 /** 아직 잠긴 캐릭터 중 가장 가까이 온 것 한 줄 */
+/** 제목·선택 화면의 '다음 목표' 한 줄 (goal.ts) */
+function goalLine(): HTMLElement[] {
+  const goal = nextGoal(save);
+  if (!goal) return [];
+  const name = CHAR_NAME[goal.char] ?? goal.char;
+  const text = goal.kind === "unlock" ? `다음 목표 · ${name} 열기: ${conditionText(goal.cond)}` : `다음 목표 · ${name} 별: ${goal.text}${goal.goal !== undefined ? ` ${goal.value}/${goal.goal}` : ""}`;
+  return [el("p", "small goal-line", text)];
+}
+
 function nextUnlockLine(): HTMLElement[] {
   const near = nextUnlock(save);
   return near ? [el("p", "small", `다음에 열리는 캐릭터 · ${CHAR_NAME[near.id] ?? near.id}: ${conditionText(near.cond)}`)] : [];
