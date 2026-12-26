@@ -161,3 +161,26 @@ export function bestGap(prev: number, reached: number): string {
 
 /** 이번 판에 처음 넘은 축하 스테이지 가운데 가장 큰 것 */
 export const newMilestone = (prev: number, reached: number): number | null => [...MILESTONES].reverse().find((m) => prev < m && reached >= m) ?? null;
+
+/** 이번 밤의 한 줄: 넘긴 스테이지 수로 어느 변주까지 갔는지 */
+export function nightStory(reached: number): string {
+  if (reached >= 50) return "별바다를 지나왔다";
+  if (reached >= 40) return "분홍 새벽을 넘었다";
+  if (reached >= 30) return "보라색 한밤을 넘었다";
+  if (reached >= 20) return "깊은 밤을 걸었다";
+  return reached > CAMPAIGN.length ? "끝없는 밤에 발을 들였다" : "밤이 시작될 때 멈췄다";
+}
+
+/** 아직 못 간 다음 변주와 거기까지 남은 스테이지. 다 넘었으면 null */
+export function nextNight(reached: number): { name: string; left: number } | null {
+  const n = NIGHTS.find((x) => reached < x.from);
+  return n ? { name: n.name, left: n.from - reached } : null;
+}
+
+/** 캐릭터별 최고 밤 순위 (멀리 간 차례, 같으면 적힌 차례) */
+export function nightRanks(save: SaveData): { id: string; best: number }[] {
+  return Object.entries(save.characters)
+    .map(([id, r]) => ({ id, best: r.endlessBest ?? 0 }))
+    .filter((x) => x.best > 0)
+    .sort((a, b) => b.best - a.best);
+}

@@ -5,7 +5,7 @@ import { spawnScheduled } from "../src/combat/bosses.ts";
 import { goalMet, rebuildGrid, stateHash } from "../src/core/game.ts";
 import { RULES } from "../src/core/rules.ts";
 import { CAMPAIGN, ENEMIES, stage } from "../src/data/index.ts";
-import { bestGap, newMilestone, ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked } from "../src/progression/endless.ts";
+import { nightRanks, nightStory, nextNight, bestGap, newMilestone, ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked } from "../src/progression/endless.ts";
 import { surgeMax } from "../src/progression/levelup.ts";
 import { runCoins } from "../src/progression/meta.ts";
 import { newSave, parseSave, recordRun, serializeSave } from "../src/progression/save.ts";
@@ -13,6 +13,15 @@ import { runCampaign, startStage } from "../src/sim/campaign.ts";
 import { emptyGame, put } from "./helpers.ts";
 
 describe("끝없는 밤: 스테이지", () => {
+  it("이번 밤의 한 줄과 다음 변주, 캐릭터별 순위", () => {
+    expect([15, 16, 20, 29, 30, 40, 50].map(nightStory)).toEqual(["밤이 시작될 때 멈췄다", "끝없는 밤에 발을 들였다", "깊은 밤을 걸었다", "깊은 밤을 걸었다", "보라색 한밤을 넘었다", "분홍 새벽을 넘었다", "별바다를 지나왔다"]);
+    expect(nextNight(24)).toEqual({ name: "보라색 한밤", left: 6 });
+    expect(nextNight(30)).toEqual({ name: "분홍 새벽", left: 10 });
+    expect(nextNight(50)).toBeNull();
+    const s = { characters: { a: { endlessBest: 12 }, b: {}, c: { endlessBest: 31 } } } as unknown as Parameters<typeof nightRanks>[0];
+    expect(nightRanks(s)).toEqual([{ id: "c", best: 31 }, { id: "a", best: 12 }]);
+  });
+
   it("25까지는 처음 오름폭, 그 뒤 36까지는 누그러지고 다시 오른다", () => {
     const hp = (n: number): number => endlessStage(n, 1).enemyHpMul;
     const contact = (n: number): number => endlessStage(n, 1).contactMul!;
