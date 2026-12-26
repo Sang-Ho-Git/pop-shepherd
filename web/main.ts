@@ -151,8 +151,8 @@ function setHardMode(on: boolean): void {
   }
 }
 
-const CHAR_ORDER = ["olly", "shepherd", "cue", "pale", "frost", "boomer", "breeze", "spark", "sprout", "yoyo", "twinkle", "prank", "gulp", "echo"];
-const CHAR_NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글", twinkle: "총총", prank: "까불", gulp: "후룩", echo: "야호" };
+const CHAR_ORDER = ["olly", "shepherd", "cue", "pale", "frost", "boomer", "breeze", "spark", "sprout", "yoyo", "twinkle", "prank", "gulp", "echo", "stack"];
+const CHAR_NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글", twinkle: "총총", prank: "까불", gulp: "후룩", echo: "야호", stack: "차곡" };
 /** 캐릭터 소개. 숫자는 쓰지 않는다 (능력치 줄이 data/characters.json에서 만든다: 예전에 소개의 체력·쿨다운이 데이터와 어긋났다) */
 const CHAR_BLURB: Record<string, string> = {
   olly: "모으기 달인. 느리지만 단단하다. 짝꿍 방울이 같은 색을 한 무리로 모아 주어, 한 방에 크게 터뜨린다. 처음이라면 몽글.",
@@ -169,6 +169,7 @@ const CHAR_BLURB: Record<string, string> = {
   prank: "장난꾸러기. 방울의 자리를 몰래 바꿔 같은 색 셋을 만들어 낸다. 던지기만 하면 팡!",
   gulp: "간식쟁이. 가까운 방울을 삼켜 멀리 있는 같은 색 무리에 토해 낸다. 다가오는 방울이 곧 탄약이다.",
   echo: "메아리꾼. 던진 색 공을 메아리가 한 번 더 던진다. 잘 겨눌수록 두 배로 터진다.",
+  stack: "알뜰한 저축가. 터뜨린 방울을 저금통에 모았다가, 다 차면 닿아 있는 무리를 한꺼번에 터뜨린다.",
 };
 /** 선택 카드의 한 줄: 그 캐릭터가 실제로 하는 일 */
 const CHAR_LINE: Record<string, string> = {
@@ -186,6 +187,7 @@ const CHAR_LINE: Record<string, string> = {
   prank: "자리를 바꿔 셋을 만든다",
   gulp: "삼켜서 무리에 쏟아 낸다",
   echo: "던진 공이 한 번 더 나간다",
+  stack: "모았다가 한꺼번에 터뜨린다",
 };
 /** 캐릭터를 처음 하는 판에 한 번 알려 주는 쓰는 법 */
 const CHAR_GUIDE: Record<string, string> = {
@@ -203,6 +205,7 @@ const CHAR_GUIDE: Record<string, string> = {
   prank: "까불: 방울 자리가 바뀌어 같은 색 셋이 생긴다. 그곳에 같은 색 공을 던지자",
   gulp: "후룩: 가까운 방울을 삼켜 무리에 쏟아 낸다. 쏟은 곳에 같은 색 공을 던지자",
   echo: "야호: 색 공을 던지면 메아리 공이 뒤따른다. 잘 겨눠 던지면 두 번 터진다",
+  stack: "차곡: 터뜨릴수록 저금통이 찬다. 다 차면 둘레의 무리가 한꺼번에 터진다",
 };
 /** 기본값(1, 쿨다운은 0)과 다른 능력치 (선택 화면의 둘째 능력치 줄) */
 const STAT_NAME: [keyof CharacterDef["stats"], string][] = [
@@ -394,6 +397,15 @@ function duoMark(g: Game, c: Card, b: HTMLElement): void {
 function plainNote(note: string): string {
   if (save.runs > 0) return note;
   return currentLang() === "en" ? translate(note).replace(/ \(evolves [^)]*\)/, "") : note.replace(/ \(진화: [^)]*\)/, "");
+}
+
+/** 카드 제목: 길어서 꺾일 때 "Lv5 → Lv6"이 갈라지지 않게 한 덩이로 둔다 */
+function cardTitle(title: string): HTMLElement {
+  const m = /^(.+) (Lv\S+ → \S+)$/.exec(title);
+  if (!m) return el("strong", "", title);
+  const e = el("strong", "", `${m[1]} `);
+  e.append(el("b", "", m[2]!));
+  return e;
 }
 
 function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string } {
@@ -1664,7 +1676,7 @@ function renderShop(): void {
       if (!it.sold && b.disabled) b.classList.add("short"); // 산 것과 달리 글은 읽히고 값만 붉게
       b.dataset.key = String(i + 1); // 숫자 키로 산다
       b.dataset.kind = it.card.kind;
-      b.append(cardHead(cardIcon(it.card), info.tag), el("strong", "", info.title), el("span", "", info.body), el("span", "price", it.sold ? "샀음" : `${it.price} 골드`));
+      b.append(cardHead(cardIcon(it.card), info.tag), cardTitle(info.title), el("span", "", info.body), el("span", "price", it.sold ? "샀음" : `${it.price} 골드`));
       if (!it.sold) duoMark(g!, it.card, b);
       return b;
     }),
@@ -1783,6 +1795,14 @@ function coinPill(): HTMLElement {
   return c;
 }
 
+/** 지금까지 산 만큼의 효과: 설명의 수를 단계만큼 곱한다 ("+8%"를 3단계 사면 "+24%"). 수가 하나가 아니면 비운다 */
+function boughtTotal(note: string, lv: number): string {
+  const nums = note.replace(/\([^)]*\)/g, "").match(/[+−±-]\d+(?:\.\d+)?[%°]?/g) ?? [];
+  if (lv < 1 || nums.length !== 1) return "";
+  const m = /^(.)([\d.]+)(.*)$/.exec(nums[0]!)!;
+  return `${m[1]}${Math.round(Number(m[2]) * lv * 100) / 100}${m[3]}`;
+}
+
 function renderMeta(characterId?: string): void {
   screen = "meta";
   const open = CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id));
@@ -1810,6 +1830,13 @@ function renderMeta(characterId?: string): void {
   );
   const branches: [string, string][] = [["own", `${chName} 전용`], ["survival", "생존"], ["power", "화력"], ["cue", "솜씨"], ["economy", "경제"]];
   const nodes = nodesFor(ch);
+  const canBuy = (id: string): boolean => {
+    const c = costFor(save.meta, ch, id);
+    return c !== null && isUnlocked(profile, id) && c.cost <= save.coins;
+  };
+  const total = nodes.filter((n: MetaNode) => canBuy(n.id)).length;
+  const openCosts = nodes.filter((n: MetaNode) => isUnlocked(profile, n.id)).map((n: MetaNode) => costFor(save.meta, ch, n.id)?.cost).filter((c): c is number => c !== undefined);
+  const cheapest = openCosts.length > 0 ? Math.min(...openCosts) : null;
   const cols = row(
     branches.map(([key, label]) => {
       const col = el("div", key === "own" ? "branch own" : "branch");
@@ -1818,6 +1845,13 @@ function renderMeta(characterId?: string): void {
       const branchIcon = icon({ own: "own", survival: "vigor", power: "power", cue: "aim", economy: "gold" }[key] ?? "");
       if (branchIcon) h3.prepend(branchIcon);
       col.append(h3);
+      // 이 가지에서 지금 살 수 있는 수: 칸이 늘어도 어느 줄을 볼지 바로 안다
+      const buyable = nodes.filter((x: MetaNode) => x.branch === key && canBuy(x.id)).length;
+      if (buyable > 0) {
+        const pill = el("span", "can", String(buyable));
+        pill.title = `지금 살 수 있는 강화 ${buyable}개`;
+        h3.append(pill);
+      }
       for (const n of nodes.filter((x: MetaNode) => x.branch === key)) {
         const lv = profile[n.id] ?? 0;
         const c = costFor(save.meta, ch, n.id);
@@ -1836,7 +1870,10 @@ function renderMeta(characterId?: string): void {
         const pips = el("span", "pips");
         pips.style.setProperty("--n", String(n.maxLevel));
         for (let i = 0; i < n.maxLevel; i++) pips.append(el("i", i < lv ? "on" : ""));
-        b.append(head, pips, el("span", "note", n.note));
+        const note = el("span", "note", n.note);
+        const total = boughtTotal(n.note, lv);
+        b.append(head, pips, note);
+        if (total && n.maxLevel > 1) note.append(el("b", "sum", `지금 ${total}`));
         // 잠긴 노드는 무엇을 사야 열리는지 보여 준다
         const need = Object.entries(n.requires ?? {})
           .filter(([r, rl]) => (profile[r] ?? 0) < rl)
@@ -1851,6 +1888,7 @@ function renderMeta(characterId?: string): void {
         if (c !== null && !unlocked) b.classList.add("shut");
         // 코인만 모자란 노드는 잠긴 노드와 다르게 보인다 (다음 판 목표)
         if (short) b.classList.add("short");
+        if (canBuy(n.id)) b.classList.add("buy");
         if (c === null) b.classList.add("done");
         col.append(b);
       }
@@ -1859,7 +1897,7 @@ function renderMeta(characterId?: string): void {
     "tree",
   );
   show([
-    row([el("h2", "", "영구 강화"), coinPill(), el("span", "small", "모든 캐릭터 공용")], "meta-head sticky-coins"),
+    row([el("h2", "", "영구 강화"), coinPill(), el("span", "small", "모든 캐릭터 공용"), el("strong", total > 0 ? "can-line" : "can-line none", total > 0 ? `지금 살 수 있는 강화 ${total}개` : cheapest !== null ? `다음 강화까지 ${cheapest - save.coins}코인` : "모두 익혔다")], "meta-head sticky-coins"),
     ...(save.runs > 0 && save.runs <= 3 ? [el("p", "notice", "노란 값이 지금 살 수 있는 강화다. 산 강화는 다음 판부터 붙는다.")] : []),
     ...refundNotice(),
     tabs,
@@ -1979,7 +2017,7 @@ function renderChoice(): void {
       const b = button("", () => pick(i), c.kind === "boon" || c.kind === "burst" ? "card card-boon" : c.kind === "surge" ? "card card-surge" : "card");
       b.dataset.key = String(i + 1);
       b.dataset.kind = c.kind;
-      b.append(cardHead(cardIcon(c), `${i + 1} · ${info.tag}`), el("strong", "", info.title), el("span", "", info.body));
+      b.append(cardHead(cardIcon(c), `${i + 1} · ${info.tag}`), cardTitle(info.title), el("span", "", info.body));
       duoMark(g!, c, b);
       return b;
     }),
@@ -2824,7 +2862,8 @@ function handleEvents(game: Game): void {
           fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.6, color: "#ffffff", radius: 40 + e.size * 8 });
           // 글자는 무기마다 처음 다섯 번만 (고리 효과는 계속 보인다. 후반에는 같은 글자가 네댓 곳에 동시에 떴다)
           const key = `pop:${e.by}`;
-          if ((weaponNameShown[key] = (weaponNameShown[key] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y + 26, t: 0, life: 1.2, color: "#fff3c4", text: euro(weaponName(e.by)) ? `${weaponName(e.by)}으로 터짐` : `${weaponName(e.by)}로 터짐` });
+          // 저금통은 무리마다 같은 글이 겹쳐 뜬다: 주인공 위의 "저금 팡!" 하나로 알린다
+          if (e.by !== "piggy_bank" && (weaponNameShown[key] = (weaponNameShown[key] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y + 26, t: 0, life: 1.2, color: "#fff3c4", text: euro(weaponName(e.by)) ? `${weaponName(e.by)}으로 터짐` : `${weaponName(e.by)}로 터짐` });
         }
         shake = Math.min(14, shake + 3 + e.size * 1.5 + e.chainDepth * 2);
         lastPop = { x: e.x, y: e.y, t: game.time };
@@ -2953,7 +2992,7 @@ function handleEvents(game: Game): void {
           paint_gun: { color: "#c9b6ff", w: 3 },
         };
         // 무기 이름은 무기마다 처음 다섯 번만 띄운다 (배우는 동안만. 무기가 여럿이면 글자가 겹쳐 화면을 가렸다)
-        if (e.hits > 0 && e.weapon !== "shockwave" && (weaponNameShown[e.weapon] = (weaponNameShown[e.weapon] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: p.x, y: p.y + 48, t: 0, life: 0.5, color: "#d9e4ea", text: weaponName(e.weapon) });
+        if (e.hits > 0 && e.weapon !== "shockwave" && e.weapon !== "piggy_bank" && (weaponNameShown[e.weapon] = (weaponNameShown[e.weapon] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: p.x, y: p.y + 48, t: 0, life: 0.5, color: "#d9e4ea", text: weaponName(e.weapon) });
         const st = look[e.weapon];
         if (st) {
           for (const id of e.ids) {
@@ -3019,6 +3058,18 @@ function handleEvents(game: Game): void {
         else fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.4, color: "#8fe8ff", radius: 50 });
         // 메아리가 잇따를 때(돌림노래·진화) 글이 쌓여 주인공을 가리지 않게 하나만
         if (!fx.some((f) => f.text === "야호!") && (weaponNameShown["echo"] = (weaponNameShown["echo"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y - 44, t: 0, life: 0.9, color: "#6ef0dc", text: "야호!" });
+        break;
+      }
+      case "bank": {
+        sfx.bank();
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.55, color: "#ffd43b", radius: e.radius });
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: -0.1, life: 0.5, color: "#fff3c4", radius: e.radius * 0.7 });
+        // 머리 위 저금통에서 동전이 솟구쳐 흩어진다
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 11) * 2 - 1;
+          fx.push({ kind: "coin", x: e.x + a * 10, y: e.y - 26, t: -(k % 3) * 0.05, life: 0.95, color: "#ffd43b", radius: 9 + (k % 3) * 2, vx: a * 190, vy: -250 - (1 - a * a) * 130 });
+        }
+        fx.push({ kind: "text", x: e.x, y: e.y - 74, t: 0, life: 1.1, color: "#ffd43b", text: "저금 팡!", size: 1.3 });
         break;
       }
       case "zap": {
@@ -3480,7 +3531,7 @@ function renderHud(game: Game): void {
   setText(r.gold, goldText);
   const heldBoss = game.held.filter((k) => k === "boss").length;
   const heldElite = game.held.length - heldBoss;
-  setText(r.chests, game.held.length > 0 ? `🎁×${heldElite > 0 ? heldElite : ""}${heldBoss > 0 ? `${heldElite > 0 ? " " : ""}★보스×${heldBoss}` : ""}  ` : "");
+  setText(r.chests, game.held.length > 0 ? `🎁${heldElite > 0 ? `×${heldElite}` : ""}${heldBoss > 0 ? ` ★보스×${heldBoss}` : ""}  ` : "");
   r.chests.classList.toggle("has-boss", heldBoss > 0);
   if (r.boss && boss) setBar(r.boss, boss.hp / boss.maxHp, "BOSS ", bossColor);
   setBar(r.lv, lvFrac, `Lv${p.level} `);

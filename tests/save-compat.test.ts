@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { earned } from "../src/progression/achievements.ts";
 import { collection, percent } from "../src/progression/dex.ts";
-import { parseSave, recordRun, serializeSave } from "../src/progression/save.ts";
+import { newSave, parseSave, recordRun, serializeSave } from "../src/progression/save.ts";
 
 const text = (p: string): string => readFileSync(new URL(p, import.meta.url), "utf8");
 
@@ -50,4 +50,13 @@ describe("옛 세이브", () => {
   it("점검용 세이브 파일도 읽힌다", () => {
     for (const f of ["../tools/saves/won.json", "../tools/saves/meta2500.json"]) expect(parseSave(text(f)).ok, f).toBe(true);
   });
+});
+
+it("새 항목(주간 도장·도전 기록의 조준 도움·도움 표시·새 옷·꾸미기)은 내보내기→가져오기에 그대로 남는다", () => {
+  const rec = { date: "2027-01-04", reached: 9, won: false, time: 300, pops: 1200, character: "olly", assist: true };
+  const save = { ...newSave(), daily: { history: [rec], days: 1, bonusDate: rec.date }, weekly: { history: [rec], stamps: [2, 1, 0] as [number, number, number] }, guides: ["olly", "echo"], skins: ["olly"], lang: "en" as const, decor: { owned: ["flags"], off: ["flags"] } };
+  const r = parseSave(serializeSave(save));
+  expect(r.ok).toBe(true);
+  if (!r.ok) return;
+  for (const k of ["daily", "weekly", "guides", "skins", "lang", "decor"] as const) expect(r.save[k]).toEqual(save[k]);
 });

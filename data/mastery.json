@@ -21,6 +21,7 @@
     "twinkle": { "stat": "maxChain", "n": 12, "text": "한 판에서 12연쇄" },
     "prank": { "stat": "poppedEnemies", "n": 8000, "text": "한 판에 방울 8000마리 터뜨리기" },
     "gulp": { "stat": "poppedEnemies", "n": 9000, "text": "한 판에 방울 9000마리 터뜨리기" },
-    "echo": { "stat": "threeCushions", "n": 20, "text": "한 판에 3쿠션 팝 20번" }
+    "echo": { "stat": "threeCushions", "n": 20, "text": "한 판에 3쿠션 팝 20번" },
+    "stack": { "stat": "poppedEnemies", "n": 9000, "text": "한 판에 방울 9000마리 터뜨리기" }
   }
 }

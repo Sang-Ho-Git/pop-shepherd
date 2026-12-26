@@ -73,8 +73,12 @@ export function endlessStage(n: number, seed: number): StageDef {
     const kind = kinds.splice(rng.int(0, kinds.length - 1), 1)[0]!;
     mix[kind] = ENDLESS.mixWeight[kind] ?? 0.12;
   }
-  const rate = Math.pow(ENDLESS.intervalPerStage, k);
-  const speed = Math.min(ENDLESS.speedCap, ENDLESS.speed + ENDLESS.speedPerStage * k);
+  // late.from까지와 late.until 뒤는 처음 오름폭, 그 사이는 완만한 오름폭
+  const late = Math.max(0, Math.min(n, ENDLESS.late.until) - ENDLESS.late.from);
+  const early = k - late;
+  const grow = (a: number, b: number): number => Math.pow(a, early) * Math.pow(b, late);
+  const rate = grow(ENDLESS.intervalPerStage, ENDLESS.late.intervalPerStage);
+  const speed = Math.min(ENDLESS.speedCap, ENDLESS.speed + ENDLESS.speedPerStage * early + ENDLESS.late.speedPerStage * late);
   const duration = ENDLESS.stageSeconds;
   const phases = ENDLESS.intervals.map((iv, i) => ({
     from: (duration / ENDLESS.intervals.length) * i,
@@ -118,9 +122,9 @@ export function endlessStage(n: number, seed: number): StageDef {
     colors,
     grayRatio: 0.1,
     maxAlive: 188,
-    enemyHpMul: boss ? ENDLESS.bossHpMul * Math.pow(ENDLESS.bossHpPerStage, k) : ENDLESS.hpMul * Math.pow(ENDLESS.hpPerStage, k),
+    enemyHpMul: boss ? ENDLESS.bossHpMul * grow(ENDLESS.bossHpPerStage, ENDLESS.late.bossHpPerStage) : ENDLESS.hpMul * grow(ENDLESS.hpPerStage, ENDLESS.late.hpPerStage),
     eliteHpMul: ENDLESS.eliteHpMul,
-    contactMul: ENDLESS.contactMul * Math.pow(ENDLESS.contactPerStage, k),
+    contactMul: ENDLESS.contactMul * grow(ENDLESS.contactPerStage, ENDLESS.late.contactPerStage),
     pairs: [3, 5],
     mix,
     spawn: phases,
