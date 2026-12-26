@@ -2,7 +2,7 @@ import { RULES } from "../src/core/rules.ts";
 import type { Color, Enemy, Game } from "../src/core/types.ts";
 import { BLADE_RADIUS } from "../src/weapons/weapons.ts";
 import { predictBallPath } from "../src/combat/ball.ts";
-import { ART, ready, PLACEHOLDER } from "./art.ts";
+import { ART, ready, PLACEHOLDER, SKIN_FILTER } from "./art.ts";
 import { FULL_STARS, SHINE_STARS } from "../src/progression/mastery.ts";
 
 /**
@@ -831,6 +831,39 @@ function drawFlowers(ctx: CanvasRenderingContext2D, g: Game, v: View, time: numb
   }
 }
 
+/** 네 갈래 별 */
+function starShape(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, turn: number): void {
+  ctx.beginPath();
+  for (let q = 0; q < 8; q++) {
+    const a = turn + (q / 8) * Math.PI * 2;
+    const d = q % 2 ? r * 0.38 : r;
+    ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+  }
+  ctx.closePath();
+}
+
+/** 별가루: 맞을 방울 위에서 별이 떨어지고, 바닥에는 맞을 자리 고리 (색이 아니라 모양으로 알아본다) */
+function drawFallingStars(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
+  const u = v.scale;
+  for (const f of g.effects) {
+    if (f.kind !== "star") continue;
+    const e = g.enemies.find((o) => o.id === f.id);
+    const [x, y] = toScreen(v, e?.x ?? f.x, e?.y ?? f.y);
+    const left = Math.max(0, Math.min(1, f.t / f.total));
+    ctx.strokeStyle = "rgba(255,244,170,0.8)";
+    ctx.lineWidth = 2 * u;
+    ctx.beginPath();
+    ctx.arc(x, y, (14 + 14 * left) * u, 0, Math.PI * 2);
+    ctx.stroke();
+    const sy = y - left * 150 * u;
+    ctx.fillStyle = "#fff4aa";
+    ctx.strokeStyle = INK;
+    starShape(ctx, x, sy, 11 * u, time * 6);
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+
 /** 번개 줄: 같은 줄의 방울을 이은 차례대로 지그재그 선으로. 끊기기 직전에는 깜빡인다 */
 function drawWires(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
   const lines = new Map<number, Enemy[]>();
@@ -981,9 +1014,32 @@ function drawStarShine(ctx: CanvasRenderingContext2D, x: number, y: number, r: n
   }
 }
 
+/** 새 옷을 입었는가 (솜씨 별 셋의 장식 보상) */
+let heroSkin = false;
+export function setHeroSkin(on: boolean): void {
+  heroSkin = on;
+}
+const skinCache = new Map<string, HTMLCanvasElement>();
+/** 주인공 그림의 색을 돌린 것 (한 번 구워 둔다) */
+function skinned(id: string, art: HTMLImageElement | HTMLCanvasElement): HTMLImageElement | HTMLCanvasElement {
+  let c = skinCache.get(id);
+  if (c) return c;
+  if (art instanceof HTMLImageElement && !ready(art)) return art;
+  c = document.createElement("canvas");
+  c.width = art instanceof HTMLImageElement ? art.naturalWidth : art.width;
+  c.height = art instanceof HTMLImageElement ? art.naturalHeight : art.height;
+  const cx = c.getContext("2d");
+  if (!cx) return art;
+  cx.filter = SKIN_FILTER;
+  cx.drawImage(art, 0, 0);
+  skinCache.set(id, c);
+  return c;
+}
+
 function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, r: number, faceX: number, faceY: number, time: number): void {
-  const art = ART.heroes[id] ?? placeholderHero(id);
-  if (!art) return;
+  const plain = ART.heroes[id] ?? placeholderHero(id);
+  if (!plain) return;
+  const art = heroSkin ? skinned(id, plain) : plain;
   if (Math.abs(faceX) > 0.2) heroSide = faceX > 0 ? 1 : -1;
   const bob = Math.sin(time * 7) * 0.035;
   ctx.save();
@@ -1254,6 +1310,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     ctx.stroke();
   }
   drawFlowers(ctx, g, v, time);
+  drawFallingStars(ctx, g, v, time);
   // 폭죽 통: 터질 범위(점선)와 도화선. 터지기 직전에는 깜빡인다
   for (const f of g.effects) {
     if (f.kind !== "cracker" || f.total < 0.6) continue;
@@ -1394,6 +1451,17 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   for (const e of g.enemies) if (e.rank === "normal" && onScreen(e)) drawEnemy(ctx, v, e, time);
   for (const e of g.enemies) if (e.rank !== "normal") drawEnemy(ctx, v, e, time);
   drawWires(ctx, g, v, time);
+  // 별을 맞아 무지개가 된 방울: 머리 위 작은 별 (끝나기 직전에는 깜빡인다)
+  for (const e of g.enemies) {
+    if (!e.star || e.dead || (e.star.t < 0.8 && Math.floor(time * 10) % 2)) continue;
+    const [x, y] = toScreen(v, e.x, e.y);
+    ctx.fillStyle = "#fff4aa";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.5 * v.scale;
+    starShape(ctx, x, y - (e.radius + 7) * v.scale, 7 * v.scale, time * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
   drawYoyos(ctx, g, v, time);
   drawChainHints(ctx, g, v, time);
 

@@ -3,6 +3,8 @@
  *   node tools/unlock-flow.ts [--seeds 8] [--from 1] [--runs 70] [--jobs 4] [--json 파일]
  * 사람 흉내 순서: 새로 열린(아직 안 해 본) 캐릭터를 먼저, 그다음은 아직 완주 못 한 캐릭터를 돌려 쓰고, 다 완주했으면 전부 돌려 쓴다.
  * 하드가 열리면 HARD_EVERY판에 한 번은 완주해 본 캐릭터 중 가장 많이 키운 것으로 하드를 한다.
+ * 끝없는 밤·장난으로 여는 캐릭터가 잠겨 있으면, 첫 완주 뒤 NEW_MODE_EVERY판에 한 번씩 끝없는 밤 한 판과 장난 하나를 켠 판을 한다.
+ * 오늘의 도전은 하지 않는다.
  * 코인은 판이 끝날 때마다 방금 한 캐릭터의 영구 강화에 싼 것부터 쓴다.
  * 결과의 판 번호는 "그 판이 끝나며 열렸다" (첫 판 = 1).
  */
@@ -12,11 +14,15 @@ import { fileURLToPath } from "node:url";
 import { CAMPAIGN } from "../src/data/index.ts";
 import { botSpend, newSave, profileOf, recordRun, treeProgress } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
+import type { PrankId } from "../src/progression/pranks.ts";
 import { isHardUnlocked, lockedWeapons, newlyUnlocked, UNLOCKS } from "../src/progression/unlocks.ts";
 import { runCampaign } from "../src/sim/campaign.ts";
 import type { CampaignReport } from "../src/sim/campaign.ts";
 
 const HARD_EVERY = 4;
+const NEW_MODE_EVERY = 8;
+/** 봇이 켜 보는 장난 (견딜 만한 셋) */
+const BOT_PRANKS: PrankId[] = ["dry", "echo", "swift"];
 /** 환경 변수 SAVES=폴더 를 주면 이 판들이 끝난 뒤의 세이브를 남긴다 (화면 점검용) */
 const SNAPSHOTS = [5, 15, 30, 45];
 
@@ -58,9 +64,13 @@ export function flow(seed: number, maxRuns: number): FlowRow[] {
   const all = Object.keys(UNLOCKS.characters);
   for (let run = 1; run <= maxRuns; run++) {
     const { char, hard } = pickChar(save, run, seed + run);
-    const r = runCampaign(seed * 1000 + run, char, CAMPAIGN, { ballMode: true, meta: profileOf(save, char), hard, lockedWeapons: lockedWeapons(save) });
+    const open = save.wins > 0 && !hard && save.characters[char]?.runs;
+    const endless = !!open && !save.unlocked.includes("twinkle") && run % NEW_MODE_EVERY === 3;
+    // 아직 완주로 남기지 못한 장난을 켠다
+    const prank = open && !save.unlocked.includes("prank") && run % NEW_MODE_EVERY === 6 ? BOT_PRANKS.find((p) => !save.feats.prankKinds.includes(p)) : undefined;
+    const r = runCampaign(seed * 1000 + run, char, CAMPAIGN, { ballMode: true, meta: profileOf(save, char), hard, lockedWeapons: lockedWeapons(save), endless, ...(endless ? { maxStage: 30 } : {}), pranks: prank ? [prank] : [] });
     const before = save;
-    save = botSpend(recordRun(save, { ...r, hard, firstGift: true, evolved: evolvedIn(r), elites: r.stages.reduce((a, s) => a + s.elitesKilled, 0) }), char);
+    save = botSpend(recordRun(save, { ...r, hard, firstGift: true, endless, prankIds: prank ? [prank] : [], evolved: evolvedIn(r), elites: r.stages.reduce((a, s) => a + s.elitesKilled, 0) }), char);
     rows.push({
       run,
       char,

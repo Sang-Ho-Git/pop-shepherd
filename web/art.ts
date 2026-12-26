@@ -102,7 +102,12 @@ export const PLACEHOLDER: Record<string, { base: string; filter: string }> = {
   spark: { base: "cue", filter: "hue-rotate(60deg) saturate(1.6) brightness(1.2)" },
   sprout: { base: "shepherd", filter: "hue-rotate(270deg) saturate(1.1)" },
   yoyo: { base: "pale", filter: "hue-rotate(200deg) saturate(1.4)" },
+  twinkle: { base: "frost", filter: "hue-rotate(70deg) saturate(1.5) brightness(0.95)" },
+  prank: { base: "boomer", filter: "hue-rotate(280deg) saturate(1.2) brightness(1.1)" },
 };
+
+/** 새 옷: 그림 파일 없이 색만 돌린다 (솜씨 별 셋의 장식 보상) */
+export const SKIN_FILTER = "hue-rotate(135deg) saturate(1.1)";
 
 export function portrait(id: string): { src: string; filter: string } | null {
   const own = PORTRAITS[id];
@@ -158,6 +163,9 @@ const ICON_PLACEHOLDER: Record<string, string> = {
   spark_boots: "own", spark_coil: "own", spark_core: "own",
   sprout_bark: "own", sprout_sun: "own", sprout_rain: "own",
   yoyo_glove: "own", yoyo_string: "own", yoyo_bead: "own",
+  star_dust: "boon", swap_hand: "boon",
+  twinkle_quilt: "own", twinkle_lamp: "own", twinkle_moon: "own",
+  prank_shoes: "own", prank_bag: "own", prank_grin: "own",
 };
 /**
  * 아이콘 하나 (장식이라 글자가 없고 화면 읽기 프로그램에는 숨긴다). 크기는 CSS의 --ico로 정한다.
