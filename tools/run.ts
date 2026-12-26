@@ -30,7 +30,7 @@ for (const kv of (process.env.OVR ?? "").split(",").filter(Boolean)) {
 }
 const seeds = Number(arg("seeds", "10"));
 const seedStart = Number(arg("seed-start", "1"));
-const chars = arg("character", "shepherd,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo").split(",");
+const chars = arg("character", "shepherd,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo,twinkle,prank").split(",");
 const detail = process.argv.includes("--detail");
 const metaCoins = Number(arg("meta-coins", "0"));
 const metaFor = (ch: string) => (metaCoins > 0 ? profileForCoins(metaCoins, ch) : undefined);

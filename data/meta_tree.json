@@ -51,6 +51,12 @@
     {"id": "sprout_rain", "branch": "own", "chars": ["sprout"], "name": "단비", "maxLevel": 1, "costs": [290], "requires": {"sprout_bark": 1, "sprout_sun": 1}, "effect": {"regen": 0.25}, "note": "초당 체력 +0.25 회복"},
     {"id": "yoyo_glove", "branch": "own", "chars": ["yoyo"], "name": "두꺼운 장갑", "maxLevel": 2, "costs": [110, 70], "effect": {"contactCut": 0.1}, "note": "접촉 피해 -10%"},
     {"id": "yoyo_string", "branch": "own", "chars": ["yoyo"], "name": "긴 줄", "maxLevel": 2, "costs": [125, 75], "effect": {"area": 0.08}, "note": "무기 범위 +8% (요요 줄과 알이 커진다)"},
-    {"id": "yoyo_bead", "branch": "own", "chars": ["yoyo"], "name": "새 구슬", "maxLevel": 1, "costs": [290], "requires": {"yoyo_glove": 1, "yoyo_string": 1}, "effect": {"cooldown": 0.05}, "note": "쿨다운 -5%"}
+    {"id": "yoyo_bead", "branch": "own", "chars": ["yoyo"], "name": "새 구슬", "maxLevel": 1, "costs": [290], "requires": {"yoyo_glove": 1, "yoyo_string": 1}, "effect": {"cooldown": 0.05}, "note": "쿨다운 -5%"},
+    {"id": "twinkle_quilt", "branch": "own", "chars": ["twinkle"], "name": "밤 담요", "maxLevel": 2, "costs": [110, 70], "effect": {"contactCut": 0.1}, "note": "접촉 피해 -10%"},
+    {"id": "twinkle_lamp", "branch": "own", "chars": ["twinkle"], "name": "작은 등불", "maxLevel": 2, "costs": [125, 75], "effect": {"area": 0.08}, "note": "무기 범위 +8% (별이 더 멀리 떨어진다)"},
+    {"id": "twinkle_moon", "branch": "own", "chars": ["twinkle"], "name": "초승달", "maxLevel": 1, "costs": [290], "requires": {"twinkle_quilt": 1, "twinkle_lamp": 1}, "effect": {"cooldown": 0.05}, "note": "쿨다운 -5%"},
+    {"id": "prank_shoes", "branch": "own", "chars": ["prank"], "name": "장난 신발", "maxLevel": 2, "costs": [110, 70], "effect": {"contactCut": 0.1, "move_speed": 0.04}, "note": "접촉 피해 -10% · 이동 속도 +4%"},
+    {"id": "prank_bag", "branch": "own", "chars": ["prank"], "name": "비밀 가방", "maxLevel": 2, "costs": [125, 75], "effect": {"area": 0.08}, "note": "무기 범위 +8% (더 멀리서 자리를 바꾼다)"},
+    {"id": "prank_grin", "branch": "own", "chars": ["prank"], "name": "씩 웃음", "maxLevel": 1, "costs": [290], "requires": {"prank_shoes": 1, "prank_bag": 1}, "effect": {"gold_find": 0.2}, "note": "골드 +20%"}
   ]
 }

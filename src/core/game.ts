@@ -379,8 +379,8 @@ function contactDamage(g: Game): void {
     const dx = e.x - p.x;
     const dy = e.y - p.y;
     if (dx * dx + dy * dy > reach * reach) continue;
-    worst = Math.max(worst, e.contactDamage * mul);
-    const d = Math.max(1, e.contactDamage * mul - p.stats.armor);
+    worst = Math.max(worst, e.contactDamage * mul * (e.rank !== "normal" ? (g.specialMul ?? 1) : 1));
+    const d = Math.max(1, e.contactDamage * mul * (e.rank !== "normal" ? (g.specialMul ?? 1) : 1) - p.stats.armor);
     sum += d;
     if (e.rank !== "normal") fromSpecial += d;
   }
@@ -490,7 +490,7 @@ export function goalMet(g: Game): boolean {
     case "survive":
       return g.time >= st.duration;
     case "boss":
-      return g.stats.bossKilled > 0;
+      return g.stats.bossKilled >= (st.twin ? 2 : 1);
     case "elites":
       return g.stats.elitesKilled >= (st.elites?.length ?? 0);
   }

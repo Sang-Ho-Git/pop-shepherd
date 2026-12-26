@@ -2,7 +2,7 @@ import { RULES } from "../src/core/rules.ts";
 import type { Color, Enemy, Game } from "../src/core/types.ts";
 import { BLADE_RADIUS } from "../src/weapons/weapons.ts";
 import { predictBallPath } from "../src/combat/ball.ts";
-import { ART, ready, PLACEHOLDER } from "./art.ts";
+import { ART, ready, PLACEHOLDER, SKIN_FILTER } from "./art.ts";
 import { FULL_STARS, SHINE_STARS } from "../src/progression/mastery.ts";
 
 /**
@@ -721,6 +721,22 @@ function drawHazards(ctx: CanvasRenderingContext2D, g: Game, v: View, time: numb
   }
 }
 
+const NIGHT_TINT = ["rgba(150,70,230,0.24)", "rgba(255,96,150,0.22)", "rgba(16,30,110,0.42)"];
+
+/** 끝없는 밤의 깊은 밤: 바닥에 색을 덧입히고, 별바다에는 별을 뿌린다 (방울과 예고 표시보다 아래) */
+function drawNight(ctx: CanvasRenderingContext2D, g: Game, x: number, y: number, w: number, h: number, scale: number): void {
+  const night = g.stage?.night ?? 0;
+  if (!night) return;
+  ctx.fillStyle = NIGHT_TINT[night - 1]!;
+  ctx.fillRect(x, y, w, h);
+  if (night < 3) return;
+  ctx.fillStyle = "rgba(255,248,215,0.55)";
+  for (let i = 0; i < 46; i++) {
+    const r = (i % 3 === 0 ? 3.5 : 2) * scale;
+    ctx.fillRect(x + ((i * 0.6180339) % 1) * (w - r), y + ((i * 0.7548776) % 1) * (h - r), r, r);
+  }
+}
+
 /** 스테이지 묶음마다 바닥 그림을 바꾼다 (1~5 남색 밤, 6~10 보라 놀이방, 11~15 청록 물가, 16~ 끝없는 밤) */
 function floorTheme(g: Game): number {
   const n = Number(/\d+/.exec(g.stage?.id ?? "")?.[0] ?? 1);
@@ -842,6 +858,39 @@ function drawFlowers(ctx: CanvasRenderingContext2D, g: Game, v: View, time: numb
       }
     }
     ctx.globalAlpha = 1;
+  }
+}
+
+/** 네 갈래 별 */
+function starShape(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, turn: number): void {
+  ctx.beginPath();
+  for (let q = 0; q < 8; q++) {
+    const a = turn + (q / 8) * Math.PI * 2;
+    const d = q % 2 ? r * 0.38 : r;
+    ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+  }
+  ctx.closePath();
+}
+
+/** 별가루: 맞을 방울 위에서 별이 떨어지고, 바닥에는 맞을 자리 고리 (색이 아니라 모양으로 알아본다) */
+function drawFallingStars(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
+  const u = v.scale;
+  for (const f of g.effects) {
+    if (f.kind !== "star") continue;
+    const e = g.enemies.find((o) => o.id === f.id);
+    const [x, y] = toScreen(v, e?.x ?? f.x, e?.y ?? f.y);
+    const left = Math.max(0, Math.min(1, f.t / f.total));
+    ctx.strokeStyle = "rgba(255,244,170,0.8)";
+    ctx.lineWidth = 2 * u;
+    ctx.beginPath();
+    ctx.arc(x, y, (14 + 14 * left) * u, 0, Math.PI * 2);
+    ctx.stroke();
+    const sy = y - left * 150 * u;
+    ctx.fillStyle = "#fff4aa";
+    ctx.strokeStyle = INK;
+    starShape(ctx, x, sy, 11 * u, time * 6);
+    ctx.fill();
+    ctx.stroke();
   }
 }
 
@@ -995,9 +1044,32 @@ function drawStarShine(ctx: CanvasRenderingContext2D, x: number, y: number, r: n
   }
 }
 
+/** 새 옷을 입었는가 (솜씨 별 셋의 장식 보상) */
+let heroSkin = false;
+export function setHeroSkin(on: boolean): void {
+  heroSkin = on;
+}
+const skinCache = new Map<string, HTMLCanvasElement>();
+/** 주인공 그림의 색을 돌린 것 (한 번 구워 둔다) */
+function skinned(id: string, art: HTMLImageElement | HTMLCanvasElement): HTMLImageElement | HTMLCanvasElement {
+  let c = skinCache.get(id);
+  if (c) return c;
+  if (art instanceof HTMLImageElement && !ready(art)) return art;
+  c = document.createElement("canvas");
+  c.width = art instanceof HTMLImageElement ? art.naturalWidth : art.width;
+  c.height = art instanceof HTMLImageElement ? art.naturalHeight : art.height;
+  const cx = c.getContext("2d");
+  if (!cx) return art;
+  cx.filter = SKIN_FILTER;
+  cx.drawImage(art, 0, 0);
+  skinCache.set(id, c);
+  return c;
+}
+
 function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, r: number, faceX: number, faceY: number, time: number): void {
-  const art = ART.heroes[id] ?? placeholderHero(id);
-  if (!art) return;
+  const plain = ART.heroes[id] ?? placeholderHero(id);
+  if (!plain) return;
+  const art = heroSkin ? skinned(id, plain) : plain;
   if (Math.abs(faceX) > 0.2) heroSide = faceX > 0 ? 1 : -1;
   const bob = Math.sin(time * 7) * 0.035;
   ctx.save();
@@ -1128,6 +1200,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     ctx.fillStyle = GRASS_A;
     ctx.fillRect(ax, ay, bx - ax, by - ay);
   }
+  drawNight(ctx, g, ax, ay, bx - ax, by - ay, v.scale);
   // 울타리
   // 사탕 벽돌 테두리: 남색 외곽 + 분홍 벽돌 + 벽돌 이음매 + 바깥쪽 밝은 줄
   ctx.lineJoin = "round";
@@ -1243,6 +1316,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
         ctx.arc(x + Math.cos(a) * t.radius * 0.35 * v.scale, y + Math.sin(a) * t.radius * 0.35 * v.scale, t.radius * 0.14 * v.scale, 0, Math.PI * 2);
         ctx.stroke();
       }
+      // 어느 색으로 물드는지: 가운데 모양 표식
+      glyph(ctx, t.color, x, y, Math.max(10, t.radius * 0.3) * v.scale);
       continue;
     }
     // 자석 막대사탕: 크림색 막대 위에 색 사탕 (남색 외곽선)
@@ -1269,6 +1344,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     ctx.stroke();
   }
   drawFlowers(ctx, g, v, time);
+  drawFallingStars(ctx, g, v, time);
   // 폭죽 통: 터질 범위(점선)와 도화선. 터지기 직전에는 깜빡인다
   for (const f of g.effects) {
     if (f.kind !== "cracker" || f.total < 0.6) continue;
@@ -1357,6 +1433,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     ctx.beginPath();
     ctx.arc(x, y, 7.5 * u, 0, Math.PI * 2);
     ctx.stroke();
+    // 색 띠만으로는 어느 색인지 알기 어려워 모양 표식도 얹는다
+    glyph(ctx, b.color, x, y, 13 * u);
     ctx.fillStyle = Math.floor(time * 10) % 2 ? "#ffe14d" : "#ff9f43";
     ctx.beginPath();
     ctx.arc(x + 14 * u, y - 15 * u, (2.8 + Math.sin(time * 20)) * u, 0, Math.PI * 2);
@@ -1409,6 +1487,17 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   for (const e of g.enemies) if (e.rank === "normal" && onScreen(e)) drawEnemy(ctx, v, e, time);
   for (const e of g.enemies) if (e.rank !== "normal") drawEnemy(ctx, v, e, time);
   drawWires(ctx, g, v, time);
+  // 별을 맞아 무지개가 된 방울: 머리 위 작은 별 (끝나기 직전에는 깜빡인다)
+  for (const e of g.enemies) {
+    if (!e.star || e.dead || (e.star.t < 0.8 && Math.floor(time * 10) % 2)) continue;
+    const [x, y] = toScreen(v, e.x, e.y);
+    ctx.fillStyle = "#fff4aa";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.5 * v.scale;
+    starShape(ctx, x, y - (e.radius + 7) * v.scale, 7 * v.scale, time * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
   drawYoyos(ctx, g, v, time);
   drawChainHints(ctx, g, v, time);
 

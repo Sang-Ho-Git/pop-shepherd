@@ -174,6 +174,8 @@ export interface Enemy {
   dead: boolean;
   /** 번개 줄로 이어진 상태: 같은 id끼리 한 줄. 이 중 하나가 팝에 들면 나머지도 따라 터진다 (combat/pops.ts) */
   link?: WireLink;
+  /** 별가루를 맞아 잠깐 무지개가 된 상태: 시간이 다 되면 원래 색으로 */
+  star?: { t: number; color: Color };
 }
 
 export interface WireLink {
@@ -412,6 +414,10 @@ export interface StageDef {
   boss?: { at: number; kind: string; /** 끝없는 밤: 다른 보스에게서 빌려 와 섞는 공격 */ extra?: string[] };
   /** 정해진 시각의 짧은 사건: 화면 밖 사방에서 같은 종류의 방울이 pairs쌍 몰려온다 (시각 순) */
   events?: { at: number; enemy: string; pairs: number; name: string; sub: string }[];
+  /** 끝없는 밤의 깊은 밤 (1: 30부터, 2: 40부터, 3: 50부터). 바닥 색이 달라진다 */
+  night?: number;
+  /** 함께 오는 두 번째 보스. 둘 다 터뜨려야 클리어 */
+  twin?: string;
   /** 스테이지 시작 알림에 덧붙이는 글 (새 방울 소개) */
   note?: string;
   spawn: SpawnPhase[];
@@ -502,7 +508,9 @@ export type DelayedEffect =
   /** 폭죽 통: t초 뒤 (x, y)에서 터진다 (total = 도화선 전체 시간, 화면용) */
   | { kind: "cracker"; t: number; total: number; weapon: WeaponInstance; x: number; y: number; radius: number; knock: number }
   /** 부채 바람의 다음 부채질 */
-  | { kind: "fan"; t: number; weapon: WeaponInstance };
+  | { kind: "fan"; t: number; weapon: WeaponInstance }
+  /** 별가루: t초 뒤 적 id에게 별이 떨어진다 (x, y는 화면용으로 따라간다) */
+  | { kind: "star"; t: number; total: number; weapon: WeaponInstance; id: number; x: number; y: number };
 
 export interface Totem {
   x: number;
@@ -576,6 +584,10 @@ export type GameEvent =
   | { type: "gold-pickup"; amount: number }
   | { type: "ball-throw"; color: MatchColor }
   /** 번개 줄을 타고 따라 터짐 (pts: 터진 자리들) */
+  /** 바꿔치기: 두 방울이 자리를 바꿨다 */
+  | { type: "swap"; ax: number; ay: number; bx: number; by: number }
+  /** 별가루가 떨어진 자리 */
+  | { type: "star-land"; x: number; y: number }
   | { type: "zap"; color: MatchColor; pts: { x: number; y: number }[] }
   | { type: "ball-miss"; x: number; y: number }
   | { type: "ball-cushion"; x: number; y: number; n: number }
@@ -775,7 +787,11 @@ export interface Game {
   effects: DelayedEffect[];
   /** 오늘의 장난: 우유가 안 나온다, 무기 칸 수 */
   noMilk?: boolean;
-  shockMul?: number;
+  noRegen?: boolean;
+  hpMul?: number;
+  iframeMul?: number;
+  bare?: boolean;
+  specialMul?: number;
   weaponSlots?: number;
   /** 새순 화분의 꽃밭 */
   flowers: Flower[];
