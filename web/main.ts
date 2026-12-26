@@ -2517,6 +2517,10 @@ function handleEvents(game: Game): void {
         banner = { text: `ELITE · ${game.enemyDefs[e.kind]?.name ?? "엘리트"}`, sub: sub[e.kind] ?? "곁에서 터뜨리면 보물 상자", t: 2.5 };
         break;
       }
+      case "eclipse":
+        banner = { text: "월식!", sub: "잠깐 피해를 받지 않는다. 공격을 피해라", t: 2.4 };
+        sfx.warn();
+        break;
       case "boss-phase":
         banner = { text: "PHASE 2", sub: "공격이 빨라진다", t: 2 };
         break;
