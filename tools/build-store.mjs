@@ -81,7 +81,7 @@ const logoSvg = (w, h) => svg(w, h, `<g transform="translate(${w / 2} ${h / 2 - 
  * 세로를 늘 1080으로 놓고 가로만 비율대로 늘린 화면에서 구도를 잡는다. 크기마다 주인공·로고·달·방울 자리를 따로 준다. */
 /**
  * o.moon [x, y, 배율], o.logo [x, y, 폭], o.cast [[id, x, y, 배율, 기울기, 뒤집기]] (뒤에서 앞으로), o.balls / o.front [x, y, 반지름, 색, 기울기, 흐림],
- * o.pops [x, y, 크기, 색], o.castle [x, 배율], o.ground 앞 언덕 꼭대기 높이,
+ * o.boss [종류, 몸 색, x, y, 배율], o.pops [x, y, 크기, 색], o.castle [x, 배율], o.ground 앞 언덕 꼭대기 높이,
  * o.dim 전체를 어둡게 덮는 정도, o.grain 0이면 고운 결을 빼서 png 용량을 줄인다
  */
 function scene(W, H, o) {
@@ -109,6 +109,8 @@ function scene(W, H, o) {
   const clouds = (o.clouds ?? []).map(([x, y, k, c = "cl1", op = 0.7]) => cloud(x, y, k, c, op)).join("");
   const soap = (o.soap ?? []).map(([x, y, q, c]) => bub(x, y, q, c, 0.75, "b3")).join("");
   const cast = (o.cast ?? []).map(([id, x, y, k, rot = 0, flip = 1]) => fig(id, x, y, k, HERO_MOOD[id], rot, flip)).join("");
+  // 보스 한 마리 [종류, 몸 색, x, y, 배율]: 주인공들 뒤에서 내려다본다
+  const boss = o.boss ? foeAt(...o.boss) : "";
   const balls = (o.balls ?? []).map((a) => ball(a)).join("");
   const front = (o.front ?? []).map((a) => ball(a)).join("");
   const pops = (o.pops ?? []).map((a) => pop(...a)).join("");
@@ -122,7 +124,7 @@ function scene(W, H, o) {
     ${stars}<g transform="translate(${mx} ${my}) scale(${mk})">${moonArt(0, 0, 156)}</g>
     ${clouds}${soap}${castle}${back}<ellipse cx="${VW / 2}" cy="830" rx="${VW * 0.6}" ry="70" fill="#e07ad8" fill-opacity="0.35" filter="url(#b20)"/>
     ${candy}${pops}${stage}<ellipse cx="${o.groundX ?? VW / 2}" cy="820" rx="620" ry="200" fill="#bfeaff" fill-opacity="0.28" filter="url(#b46)"/>
-    ${logoShade}${balls}${cast}${front}${logo}
+    ${logoShade}${balls}${boss}${cast}${front}${logo}
     <defs>${sceneDefs()}${kit.defs()}${GRAIN(0.025)}</defs>
     ${o.dim ? `<rect width="${VW}" height="${VH}" fill="#0b0a30" fill-opacity="${o.dim}"/>` : ""}${o.grain === 0 ? "" : `<rect width="${VW}" height="${VH}" filter="url(#grain)"/>`}</svg>`;
 }
@@ -161,8 +163,9 @@ const LAYOUT = {
     src: () =>
       scene(748, 896, {
         moon: [451, 300, 2.15], logo: [451, 216, 800], ground: 800,
-        cast: [["boomer", 250, 580, 1.0, -4], ["frost", 668, 580, 1.0, 4], ["olly", 262, 874, 1.2, -3], ["shepherd", 622, 876, 1.24, 3]],
-        balls: [[66, 470, 44, "y", -10], [842, 452, 46, "g", 10], [452, 560, 38, "r", 4]],
+        cast: [["spark", 172, 592, 0.92, -5], ["twinkle", 738, 594, 0.92, 4], ["olly", 262, 878, 1.2, -3], ["boomer", 634, 884, 1.16, 3]],
+        boss: ["moon_bubble", "#42a5ff", 452, 520, 0.68],
+        balls: [[66, 470, 44, "y", -10], [842, 452, 46, "g", 10]],
         front: [[58, 1012, 82, "b", 10], [846, 1010, 86, "r", -8], [438, 1046, 48, "y", 6]],
         clouds: [[130, 520, 0.9], [780, 520, 0.9]], castle: [[454, 1.05]],
       }),
@@ -173,8 +176,9 @@ const LAYOUT = {
     src: () =>
       scene(600, 900, {
         moon: [360, 300, 1.95], logo: [360, 190, 650], ground: 790,
-        cast: [["cue", 184, 546, 0.88, -7, -1], ["breeze", 536, 546, 0.88, 4], ["olly", 208, 846, 1.08, -3], ["boomer", 520, 852, 1.06, 3]],
-        balls: [[56, 420, 38, "y", -10], [668, 404, 40, "g", 10], [362, 500, 34, "r", 4], [54, 690, 36, "g", 8], [676, 690, 36, "b", -8]],
+        cast: [["cue", 152, 556, 0.8, -7, -1], ["prank", 574, 560, 0.8, 4], ["olly", 208, 848, 1.08, -3], ["shepherd", 510, 850, 1.1, 3]],
+        boss: ["moon_bubble", "#42a5ff", 360, 492, 0.56],
+        balls: [[56, 420, 38, "y", -10], [668, 404, 40, "g", 10], [54, 690, 36, "g", 8], [676, 690, 36, "b", -8]],
         front: [[60, 1006, 80, "b", 10], [664, 1004, 82, "r", -8], [246, 1040, 46, "g", 6], [450, 1036, 50, "y", -6]],
         clouds: [[80, 480, 0.8], [650, 480, 0.8]], castle: [[362, 0.95]],
       }),

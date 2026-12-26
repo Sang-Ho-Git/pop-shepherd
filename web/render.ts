@@ -1075,6 +1075,8 @@ function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: numbe
   ctx.save();
   ctx.translate(x, y + r);
   ctx.scale((1 - bob) * heroSide, 1 + bob);
+  // 색을 돌린 그림은 캔버스라 기본 화질로 줄이면 깨져 보인다 (restore에서 되돌아간다)
+  if (art instanceof HTMLCanvasElement) ctx.imageSmoothingQuality = "high";
   sprite(ctx, art, 0, -r, (r * HERO_ART.w) / HERO_ART.r, HERO_ART.cx / HERO_ART.w, HERO_ART.cy / HERO_ART.w);
   // 얼굴 (그림과 같이 뒤집히므로 가로 방향은 늘 앞쪽이 +)
   const fx = Math.abs(faceX) * r * 0.16;
