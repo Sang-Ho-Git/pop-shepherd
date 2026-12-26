@@ -227,6 +227,7 @@ function recordCards(ui: DexUi, save: SaveData): HTMLElement[] {
     ["skull", "하드 완주", n(save.hardWins)],
     ["moon", "끝없는 밤 최고", n(save.endlessBest)],
     ["cal", "오늘의 도전 한 날", n(save.daily.days)],
+    ["trophy", "주간 도장 (동·은·금)", save.weekly.stamps.join(" · ")],
     ["deco", "꾸미기 장식", `${save.decor.owned.length} / ${DECOR.length}`],
     ["clock", "플레이 시간", playTime(d.playSeconds)],
     ["bubble", "터뜨린 방울", n(save.totals.poppedEnemies)],
@@ -237,7 +238,24 @@ function recordCards(ui: DexUi, save: SaveData): HTMLElement[] {
     ["skull", "쓰러뜨린 엘리트", n(save.feats.elites)],
     ["level", "한 판 최고 레벨", n(save.feats.level)],
   ];
-  return rows.map(([i, k, v]) => card(ui, "stat", [uiIcon(i), ui.el("span", "", k), ui.el("strong", "", v)]));
+  const stats = rows.map(([i, k, v]) => card(ui, "stat", [uiIcon(i), ui.el("span", "", k), ui.el("strong", "", v)]));
+  // 끝없는 밤: 캐릭터마다 가장 멀리 간 기록과 그때 든 무기 (멀리 간 차례)
+  const nights = Object.entries(save.characters)
+    .filter(([id, r]) => CHARACTERS[id] && (r.endlessBest ?? 0) > 0)
+    .sort((a, b) => b[1].endlessBest! - a[1].endlessBest!)
+    .map(([id, r]) => {
+      const build = ui.el("div", "night-build");
+      for (const entry of r.endlessBuild ?? []) {
+        const [w, lv] = entry.split(":");
+        const ic = WEAPONS[w!] ? icon(w!, lv === "evo") : null;
+        if (ic) {
+          ic.setAttribute("title", WEAPONS[w!]!.name);
+          build.append(ic);
+        }
+      }
+      return card(ui, "stat night", [uiIcon("moon"), ui.el("span", "", ui.charName(id)), ui.el("strong", "", `${r.endlessBest}스테이지`), build]);
+    });
+  return [...stats, ...nights];
 }
 
 const BUILD: Record<Tab, (ui: DexUi, save: SaveData) => HTMLElement[]> = {
@@ -268,7 +286,7 @@ export function renderDex(ui: DexUi, save: SaveData): void {
   );
   const head = ui.el("div", "dex-head");
   const whole = ui.row([ui.el("h2", "", `도감 · 수집률 ${percent(save)}%`), meter(ui, percent(save), 100)], "dex-title");
-  head.append(whole, tabs, ui.el("p", "small dex-count", `${COUNTS[tab]}${tab === "records" ? "" : " · 수집률은 앞의 네 탭과 꾸미기 장식을 합친 비율"}`));
+  head.append(whole, tabs, ui.el("p", "small dex-count", `${COUNTS[tab]}${tab === "records" ? "" : " · 수집률은 앞의 네 탭과 꾸미기 장식, 주간 도장 세 가지를 합친 비율"}`));
   const duos = tab === "weapons" ? [ui.el("h3", "dex-sub", "짝 효과 · 두 무기를 함께 들면 작은 덤이 붙는다"), ui.row(duoCards(ui, save), "dex-grid dex-duos")] : [];
   ui.show([head, ...duos, ui.row(BUILD[tab](ui, save), `dex-grid dex-${tab}`), ui.row([ui.button("뒤로", ui.back, "btn ghost")])], "panel dex");
   // 고른 탭에 초점 (LB·RB로 바꿔도 패드 A가 보이는 탭을 누른다)

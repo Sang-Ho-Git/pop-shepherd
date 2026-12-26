@@ -132,7 +132,7 @@ export interface Tally {
 }
 
 /** 수집 현황 (항목별). 새 항목을 더해도 percent에 저절로 들어간다 */
-export function collection(save: SaveData): Record<"characters" | "weapons" | "enemies" | "achievements" | "decor", Tally> {
+export function collection(save: SaveData): Record<"characters" | "weapons" | "enemies" | "achievements" | "decor" | "stamps", Tally> {
   const d = knownDex(save);
   const tally = (flags: boolean[]): Tally => ({ have: flags.filter(Boolean).length, total: flags.length });
   const chars = Object.keys(CHARACTERS);
@@ -146,6 +146,8 @@ export function collection(save: SaveData): Record<"characters" | "weapons" | "e
     enemies: tally(obtainableEnemies().map((e) => d.seen.includes(e))),
     achievements: tally(ACHIEVEMENTS.map((a) => got.has(a.id))),
     decor: tally(DECOR.map((x) => save.decor.owned.includes(x.id))),
+    // 주간 도전 도장: 종류마다 한 번
+    stamps: tally(save.weekly.stamps.map((n) => n > 0)),
   };
 }
 
