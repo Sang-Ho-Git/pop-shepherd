@@ -167,18 +167,31 @@ function smoke(win) {
         }
       }
       const second = process.env.SMOKE_SECOND ? await secondRun() : null;
-      // 창을 가장 작게·크게 바꾸고 전체 화면을 오가도 화면이 창 크기를 따라온다
+      // 창을 가장 작게·크게 바꾸고 전체 화면을 오가도 화면이 창을 따라온다.
+      // 크기(outer)는 테두리·제목 줄까지라 화면 안쪽(inner)은 운영체제마다 다르다 (윈도우 960×540 → 944×501)
       const sizes = [];
       if (process.env.SMOKE_SECOND) {
         win.showInactive();
+        const measure = async (step) => {
+          const read = () => run(`const c = document.querySelector("canvas").getBoundingClientRect(); return { inner: [innerWidth, innerHeight], canvas: [Math.round(c.width), Math.round(c.height)], over: document.documentElement.scrollWidth - innerWidth };`);
+          const since = Date.now();
+          await run(`await wait(500);`);
+          let v = await read();
+          // 창 크기 변경은 비동기라 화면이 따라올 때까지 기다린다 (최대 5초)
+          while ((v.canvas[0] !== v.inner[0] || v.canvas[1] !== v.inner[1]) && Date.now() - since < 5000) {
+            await run(`await wait(200);`);
+            v = await read();
+          }
+          sizes.push({ step, outer: win.getSize(), content: win.getContentSize(), fullScreen: win.isFullScreen(), ...v, waitedMs: Date.now() - since });
+        };
         for (const [w, h] of [[960, 540], [1600, 900], [400, 300]]) {
           win.setSize(w, h);
-          sizes.push(await run(`await wait(500); const c = document.querySelector("canvas").getBoundingClientRect(); return [innerWidth, innerHeight, Math.round(c.width), Math.round(c.height), document.documentElement.scrollWidth - innerWidth];`));
+          await measure(`${w}×${h}`);
         }
         win.setFullScreen(true);
-        await run(`await wait(700);`);
+        await measure("전체 화면");
         win.setFullScreen(false);
-        sizes.push(await run(`await wait(700); const c = document.querySelector("canvas").getBoundingClientRect(); return [innerWidth, innerHeight, Math.round(c.width), Math.round(c.height), document.documentElement.scrollWidth - innerWidth];`));
+        await measure("전체 화면에서 돌아옴");
       }
       const file = fs.existsSync(saveFile()) ? fs.readFileSync(saveFile(), "utf8") : null;
       const broken = path.join(app.getPath("userData"), "save.broken.json");
