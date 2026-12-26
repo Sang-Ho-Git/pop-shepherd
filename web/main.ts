@@ -2567,6 +2567,7 @@ function handleEvents(game: Game): void {
       case "swap": {
         // 바꿔치기: 두 자리를 잇는 휜 줄 (방울이 순간이동한 것처럼 보이지 않게)
         sfx.swap();
+        dbg.swaps = (dbg.swaps ?? 0) + 1;
         fx.push({ kind: "swap", x: e.ax, y: e.ay, x2: e.bx, y2: e.by, t: 0, life: 0.6, color: "#c89bff" });
         fx.push({ kind: "ring", x: e.ax, y: e.ay, t: 0, life: 0.45, color: "#ff8fd8", radius: 34 });
         fx.push({ kind: "ring", x: e.bx, y: e.by, t: 0, life: 0.45, color: "#8ff0d0", radius: 34 });
@@ -3427,6 +3428,8 @@ interface PopDebug {
   puddle?: number;
   /** 점검용: 바닥의 색 폭탄 수 */
   bombs?: number;
+  /** 점검용(스크린샷 시점): 바꿔치기가 일어난 횟수 */
+  swaps?: number;
   /** 점검용: 언 방울 수, 도화선이 타는 폭죽 통 수, 부채 바람을 부친 횟수 */
   frozen?: number;
   kegs?: number;
