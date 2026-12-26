@@ -3,6 +3,7 @@
 //   node tools/build-art.mjs block coin   고른 것만 굽기
 // 게임은 이 파일들을 그대로 불러 쓴다 (web/art.ts). 원화를 고치면 다시 돌리고 npm run build:web.
 // 같은 이름의 webp를 다른 그림(직접 그린 그림, 외주 그림)으로 바꿔 넣어도 된다: 크기 비율만 맞추면 된다.
+import { toWebp } from "./webp.mjs";
 import { createRequire } from "node:module";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -1427,36 +1428,36 @@ function iconsSvg() {
 
 /** [이름, 원화, 저장 너비, 저장 높이, 품질, 저장할 폴더(없으면 web/art: 게임에 들어가는 그림)] */
 const ASSETS = [
-  ["floor1", floorSvg(FLOORS[0]), 1440, 810, 0.78],
-  ["floor2", floorSvg(FLOORS[1]), 1440, 810, 0.78],
-  ["floor3", floorSvg(FLOORS[2]), 1440, 810, 0.78],
-  ["floor4", floorSvg(FLOORS[3]), 1440, 810, 0.76],
-  ["menu", menuSvg(), 1920, 1080, 0.75],
-  ["block", blockSvg(), 300, 300, 0.9],
-  ["bumper", bumperSvg(), 300, 300, 0.9],
-  ["cherry", cherrySvg(), 160, 160, 0.9],
-  ["coin", coinSvg(), 128, 128, 0.9],
-  ["bomb", bombSvg(), 160, 160, 0.9],
-  ["chest", chestSvg(false), 260, 210, 0.9],
-  ["chest-boss", chestSvg(true), 260, 210, 0.9],
-  ["post", postSvg(), 128, 128, 0.9],
-  ["shadow", shadowSvg(), 128, 64, 0.8],
-  ["keg", kegSvg(), 144, 144, 0.9],
-  ["ice", iceSvg(), 128, 128, 0.88],
+  ["floor1", floorSvg(FLOORS[0]), 1440, 810, 0.72],
+  ["floor2", floorSvg(FLOORS[1]), 1440, 810, 0.72],
+  ["floor3", floorSvg(FLOORS[2]), 1440, 810, 0.72],
+  ["floor4", floorSvg(FLOORS[3]), 1440, 810, 0.7],
+  ["menu", menuSvg(), 1920, 1080, 0.69],
+  ["block", blockSvg(), 300, 300, 0.84],
+  ["bumper", bumperSvg(), 300, 300, 0.84],
+  ["cherry", cherrySvg(), 160, 160, 0.84],
+  ["coin", coinSvg(), 128, 128, 0.84],
+  ["bomb", bombSvg(), 160, 160, 0.84],
+  ["chest", chestSvg(false), 260, 210, 0.84],
+  ["chest-boss", chestSvg(true), 260, 210, 0.84],
+  ["post", postSvg(), 128, 128, 0.84],
+  ["shadow", shadowSvg(), 128, 64, 0.74],
+  ["keg", kegSvg(), 144, 144, 0.84],
+  ["ice", iceSvg(), 128, 128, 0.82],
   ...Object.keys(HEROES).flatMap((id) => [
-    [`hero-${id}`, heroSvg(id), 176, 176, 0.9],
-    [`portrait-${id}`, portraitSvg(id), 360, 270, 0.8],
+    [`hero-${id}`, heroSvg(id), 176, 176, 0.84],
+    [`portrait-${id}`, portraitSvg(id), 360, 270, 0.74],
   ]),
-  ...["wool_giant", "moon_bubble", "rainbow_shepherd"].map((id) => [`boss-${id}`, foeSvg(id, 288, 80), 288, 288, 0.9]),
-  ...["chief_jelly", "chameleon", "armored"].map((id) => [`elite-${id}`, foeSvg(id, 180, 50), 180, 180, 0.9]),
-  ...["stone", "twin", "baby", "umbrella", "umbrella-broken"].map((id) => [`charm-${id}`, charmSvg(id), 160, 160, 0.9]),
-  ["charm-squirt", charmSvg("squirt"), 120, 99, 0.9],
-  ["altar", altarSvg(), 240, 240, 0.86],
-  ["blade", bladeSvg(), 128, 128, 0.88],
-  ["cotton", cottonSvg(), 96, 96, 0.9],
-  ["glove", gloveSvg(), 96, 96, 0.9],
-  ["drop", dropSvg(), 108, 72, 0.9],
-  ["icons", iconsSvg(), 640, 1040, 0.82],
+  ...["wool_giant", "moon_bubble", "rainbow_shepherd"].map((id) => [`boss-${id}`, foeSvg(id, 288, 80), 288, 288, 0.84]),
+  ...["chief_jelly", "chameleon", "armored"].map((id) => [`elite-${id}`, foeSvg(id, 180, 50), 180, 180, 0.84]),
+  ...["stone", "twin", "baby", "umbrella", "umbrella-broken"].map((id) => [`charm-${id}`, charmSvg(id), 160, 160, 0.84]),
+  ["charm-squirt", charmSvg("squirt"), 120, 99, 0.84],
+  ["altar", altarSvg(), 240, 240, 0.8],
+  ["blade", bladeSvg(), 128, 128, 0.82],
+  ["cotton", cottonSvg(), 96, 96, 0.84],
+  ["glove", gloveSvg(), 96, 96, 0.84],
+  ["drop", dropSvg(), 108, 72, 0.84],
+  ["icons", iconsSvg(), 640, 1040, 0.76],
   // 게임에 넣지 않는 상점용 그림
   ["keyart", keyartSvg(), 1920, 1080, 0.92, "assets/store"],
 ];
@@ -1491,7 +1492,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   let total = 0;
   for (const [name, src, w, h, q, dir = "web/art"] of ASSETS) {
     if (only.length && !only.includes(name)) continue;
-    const buf = await bake(page, src, w, h, q);
+    // 게임 그림은 용량이 빠듯해 png로 구운 뒤 따로 압축한다
+    const buf = dir === "web/art" ? toWebp(await bake(page, src, w, h, 1, "image/png"), q) : await bake(page, src, w, h, q);
     mkdirSync(dir, { recursive: true });
     writeFileSync(`${dir}/${name}.webp`, buf);
     if (dir === "web/art") total += buf.length;

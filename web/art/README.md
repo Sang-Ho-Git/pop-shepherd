@@ -49,3 +49,7 @@
 
 - 바닥: "top-down 2D game arena floor, dark navy night candy playground, soft rounded glossy tiles, faint court lines and a star emblem in the center, very dark and low contrast, stylized casual game art, orthographic view from directly above, no characters, no text, 16:9"
 - 물건: "single game item icon, glossy candy style, thick dark navy outline, soft highlights, centered, transparent background, casual arcade game art" + 물건 이름 (octagonal jelly gem block / pink flower bumper / pair of cherries / gold star coin / round black bomb / purple treasure chest with gold bands)
+
+## 압축
+
+게임에 들어가는 그림은 png로 구운 뒤 `tools/webp.mjs`(→ `tools/webp.py`, `python3`와 `pip install pillow` 필요)로 압축한다. 브라우저가 바로 굽는 것보다 같은 품질에서 6%쯤 작다. 품질 값은 `tools/build-art.mjs`의 `ASSETS`, 업적 시트는 `tools/build-badges.mjs`에 있다. 이미 구운 webp를 다시 압축하지 말고 늘 원화에서 다시 굽는다.

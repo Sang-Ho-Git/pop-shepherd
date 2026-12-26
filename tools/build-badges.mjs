@@ -5,6 +5,7 @@
  */
 import { createRequire } from "node:module";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { toWebp } from "./webp.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const dir = new URL("../assets/store/achievements/", import.meta.url);
@@ -25,10 +26,10 @@ const url = await page.evaluate(async ({ pngs, CELL, COLS }) => {
     await img.decode();
     x.drawImage(img, (i % COLS) * CELL, Math.floor(i / COLS) * CELL, CELL, CELL);
   }
-  return c.toDataURL("image/webp", 0.78);
+  return c.toDataURL("image/png");
 }, { pngs: ids.map((id) => `data:image/png;base64,${readFileSync(new URL(`${id}.png`, dir)).toString("base64")}`), CELL, COLS });
 await browser.close();
-writeFileSync(new URL("../web/art/badges.webp", import.meta.url), Buffer.from(url.split(",")[1], "base64"));
+writeFileSync(new URL("../web/art/badges.webp", import.meta.url), toWebp(Buffer.from(url.split(",")[1], "base64"), 0.72));
 writeFileSync(new URL("../web/badges.ts", import.meta.url), `// tools/build-badges.mjs가 만든 파일
 export const BADGE_COLS = ${COLS};
 export const BADGE_IDS: readonly string[] = ${JSON.stringify(ids)};
