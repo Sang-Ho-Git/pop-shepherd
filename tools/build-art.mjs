@@ -726,7 +726,7 @@ function shadowSvg() {
   );
 }
 
-/* ───────────── 주인공 열넷 ─────────────
+/* ───────────── 주인공 15명 ─────────────
  * 몸 반지름을 100으로 놓고 (0, 0) 둘레에 그린다. 판 안 그림·초상·대표 그림이 같은 원화를 쓴다.
  * 적 방울과 다른 점: 크림색 몸, 색 모자, 까만 콩 눈(적은 흰자 있는 눈), 발과 손, 소품. */
 const HEROES = {
@@ -744,10 +744,12 @@ const HEROES = {
   prank: { tint: "#b87aff", deep: "#5c22b4", bg: ["#b86a2a", "#3a1a4c"] },
   gulp: { tint: "#d99058", deep: "#7a3c1e", bg: ["#a85a6a", "#3a1640"] },
   echo: { tint: "#c9d3f2", deep: "#6574ae", bg: ["#5a86b8", "#1c2358"] },
+  stack: { tint: "#ff8683", deep: "#c8405a", bg: ["#2a8a86", "#20245e"] },
 };
 /** 표정: 눈·입·볼. mood = calm(둥근 눈 웃음) | brave(눈썹) | wink | joy(입 벌림) | blow(호 부는 입) | grin(이 보이는 웃음) | serene(눈 감은 웃음)
  * | zap(송곳니 웃음) | bloom(속눈썹) | tongue(윙크하며 메롱)
  * | sleepy(반쯤 감긴 눈) | smirk(한쪽 눈썹을 올린 능청)
+ * | gleam(눈에 금빛 별이 반짝, 흐뭇한 웃음)
  * | munch(볼 가득 오물오물) | shout(눈을 꼭 감고 크게 외침) */
 function heroFace(mood, w) {
   const eye = (x) => `<ellipse cx="${x}" cy="4" rx="15.500" ry="22" fill="${INK}"/><ellipse cx="${x + 1}" cy="14" rx="9.500" ry="9" fill="#6a4fd0" fill-opacity="0.75"/><ellipse cx="${x - 4.5}" cy="-5" rx="6" ry="7.500" fill="#fff"/><circle cx="${x + 5}" cy="12" r="3" fill="#fff" fill-opacity="0.9"/>`;
@@ -760,6 +762,7 @@ function heroFace(mood, w) {
   const lid = (x, y0, y1) => `<path d="M${x - 19} ${y0}V-22Q${x} -30 ${x + 19} -22V${y1}Q${x} ${(y0 + y1) / 2 + 3} ${x - 19} ${y0}Z" fill="#fff0d8"/>` + l(`M${x - 18} ${y0}Q${x} ${(y0 + y1) / 2 + 3} ${x + 18} ${y1}`, w * 1.05);
   if (mood === "munch") s += l("M-15 27Q-8 39 0 29Q8 39 15 27") + l("M-7 44Q0 48 7 44", w * 0.7) + `<g fill="#e8a860" stroke="${INK}" stroke-width="${w * 0.45}"><circle cx="24" cy="46" r="5"/><circle cx="-25" cy="42" r="4"/></g>`;
   else if (mood === "shout") s += `<path d="M-25 24Q0 16 25 24Q30 60 0 62Q-30 60 -25 24Z" fill="#8c1c48" stroke="${INK}" stroke-width="${w * 0.85}" stroke-linejoin="round"/><path d="M-19 25Q0 20 19 25L17 32Q0 28 -17 32Z" fill="#fff"/><path d="M-15 54Q0 40 15 54Q0 62 -15 54Z" fill="#ff8fa8"/>`;
+  else if (mood === "gleam") s += [-34, 34].map((x) => `<path d="${spark(x - 1, 2, 14)}" fill="#ffe14d"/>`).join("") + `<path d="M-19 25Q0 34 19 25Q17 47 0 47Q-17 47 -19 25Z" fill="#a8285a" stroke="${INK}" stroke-width="${w * 0.8}" stroke-linejoin="round"/><path d="M-9 42Q0 34 9 42Q0 48 -9 42Z" fill="#ff8fa8"/>`;
   else if (mood === "sleepy") s += lid(-34, 5, -6) + lid(34, -6, 5) + l("M-11 29Q0 39 11 29");
   else if (mood === "smirk") s += lid(-34, -9, -2) + l("M18 -32Q34 -42 50 -30") + `<path d="M-14 28Q8 38 30 20Q30 42 10 46Q-8 46 -14 28Z" fill="#fff" stroke="${INK}" stroke-width="${w * 0.85}" stroke-linejoin="round"/>` + l("M1 33L2 45M16 30L18 43", w * 0.45);
   else if (mood === "brave") s += l("M-52 -28L-24 -21M52 -28L24 -21") + l("M-13 30Q0 42 13 30");
@@ -781,7 +784,7 @@ function hero(id, o) {
   const { tint, deep } = HEROES[id];
   const w = o.w;
   const u = `${id}${o.key ?? ""}`;
-  const light = mix(tint, "#ffffff", 0.6);
+  const light = mix(tint, "#ffffff", id === "stack" ? 0.4 : 0.6);
   const ink = `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
   const defs = `<defs>
     ${rad(`${u}b`, [[0, "#ffffff"], [0.45, "#fff6e0"], [0.8, "#ffe6bd"], [1, "#eebf90"]], 0.38, 0.32, 0.75)}
@@ -962,6 +965,21 @@ function hero(id, o) {
       <path d="M-46 -8H6C24 -10 40 -22 54 -42Q62 -50 67 -40V40Q62 50 54 42C40 22 24 10 6 8H-46Z" fill="url(#${u}g)" ${ink}/><ellipse cx="64" cy="0" rx="13" ry="45" fill="#b8650c" ${ink}/><ellipse cx="66" cy="0" rx="6" ry="31" fill="#6a2c10"/>
       <path d="M-62 -13H-44V13H-62Z" fill="#fff6e0" ${ink}/><path d="M-8 -12V12M14 -13V13" stroke="#ff8a70" stroke-width="8"/>${shine("M-34 -3H0Q22 -5 42 -26", 5, 0.9)}</g>${hand(78, 60)}`;
     mark = `<path d="M-112 50Q0 96 112 50V80Q0 124 -112 80Z" fill="#ff8a70" stroke="${INK}" stroke-width="${w * 0.8}"/><path d="M-60 72L-68 90M-24 84L-28 102M16 86L18 104M54 76L62 92" stroke="#ffd9c8" stroke-width="7" stroke-linecap="round"/>`;
+  } else if (id === "stack") {
+    // 저축가: 돼지 저금통 모자(접힌 귀, 콧등, 동전 구멍에 꽂힌 금화), 가계부, 손바닥에 쌓은 동전
+    const coin = (x, y) => `<path d="M${x - 31} ${y}V${y + 21}A31 13 0 0 0 ${x + 31} ${y + 21}V${y}Z" fill="#f0a01c" stroke="${INK}" stroke-width="${w * 0.75}" stroke-linejoin="round"/><ellipse cx="${x}" cy="${y}" rx="31" ry="13" fill="#ffe27a" stroke="${INK}" stroke-width="${w * 0.6}"/>`;
+    const ear = (s) => `<g transform="scale(${s} 1)"><path d="M36 -116C50 -150 88 -160 116 -148C122 -118 110 -84 84 -70Q58 -84 36 -116Z" fill="url(#${u}h)" ${ink}/><path d="M60 -118C70 -134 88 -140 102 -135C104 -116 96 -98 84 -90Q70 -98 60 -118Z" fill="${deep}" fill-opacity="0.75"/></g>`;
+    hat = `<circle cx="0" cy="-139" r="35" fill="url(#${u}g)" ${ink}/><circle cx="0" cy="-139" r="22" fill="none" stroke="#c8780c" stroke-width="5"/>${shine(arc(0, -139, 27, 200, 252), 6)}
+      ${ear(-1)}${ear(1)}
+      <path d="M-103 -14C-108 -82 -64 -122 0 -122C64 -122 108 -82 103 -14Q54 -40 0 -40Q-54 -40 -103 -14Z" fill="url(#${u}h)" ${ink}/>
+      <path d="M-31 -117H31" stroke="${INK}" stroke-width="${8 + w * 0.7}" stroke-linecap="round"/>
+      <ellipse cx="0" cy="-68" rx="35" ry="24" fill="#ffd9d2" ${ink}/><ellipse cx="-12" cy="-68" rx="5.5" ry="9" fill="${INK}"/><ellipse cx="12" cy="-68" rx="5.5" ry="9" fill="${INK}"/>${shine("M-21 -78Q-14 -84 -4 -85", 5)}
+      <path d="M-66 -70Q-57 -81 -48 -70M48 -70Q57 -81 66 -70" fill="none" stroke="${INK}" stroke-width="${w * 0.8}" stroke-linecap="round"/>
+      ${shine("M-84 -56Q-76 -88 -48 -102", 10)}
+      <path d="M-107 -8C-110 -26 -98 -38 -82 -43Q0 -74 82 -43C98 -38 110 -26 107 -8Q54 -42 0 -42Q-54 -42 -107 -8Z" fill="#fff0dc" ${ink}/>${o.fine ? `<path d="M-84 -27Q0 -62 84 -27" fill="none" stroke="${deep}" stroke-opacity="0.5" stroke-width="5" stroke-dasharray="9 10" stroke-linecap="round"/>` : ""}`;
+    front = `<g transform="translate(-94 48) rotate(-13)"><path d="M-32 -38H24Q32 -38 32 -30V32Q32 40 24 40H-32Z" fill="#fff8e8" ${ink}/><path d="M-38 -42H20Q28 -42 28 -34V28Q28 36 20 36H-38Z" fill="#2fb8a2" ${ink}/><path d="M-38 -42H-24V36H-38Z" fill="#17786e"/><circle cx="3" cy="-4" r="16" fill="url(#${u}g)" stroke="${INK}" stroke-width="${w * 0.6}"/><path d="M3 -12V4" stroke="#c8780c" stroke-width="6" stroke-linecap="round"/>${shine("M-15 -33H12", 5, 0.75)}</g>${hand(-74, 74)}
+      ${coin(102, 28)}${coin(98, 3)}${coin(104, -22)}<ellipse cx="96" cy="-26" rx="10" ry="4" fill="#fff" fill-opacity="0.9"/>${hand(100, 66)}`;
+    mark = `<path d="M-110 60Q0 92 110 60V120H-110Z" fill="url(#${u}h)" stroke="${INK}" stroke-width="${w * 0.8}"/><circle cx="0" cy="88" r="15" fill="url(#${u}g)" stroke="${INK}" stroke-width="${w * 0.6}"/>`;
   } else {
     // 물감 장인: 비스듬한 베레모, 물감 듬뿍 묻은 큰 붓, 몸에 튄 물감
     back = `<path d="M84 104L112 -40" stroke="${INK}" stroke-width="${17 + w * 2}" stroke-linecap="round"/><path d="M84 104L112 -40" stroke="#c98a52" stroke-width="18" stroke-linecap="round"/><path d="M80 98L106 -36" stroke="#ffe0ae" stroke-width="5" stroke-linecap="round"/>
@@ -984,7 +1002,7 @@ function hero(id, o) {
     ${face}${hat}${front}`;
 }
 /** 초상과 상점 그림에서 짓는 표정 */
-const HERO_MOOD = { shepherd: "brave", cue: "wink", olly: "calm", pale: "joy", frost: "blow", boomer: "grin", breeze: "serene", spark: "zap", sprout: "bloom", yoyo: "tongue", twinkle: "sleepy", prank: "smirk", gulp: "munch", echo: "shout" };
+const HERO_MOOD = { shepherd: "brave", cue: "wink", olly: "calm", pale: "joy", frost: "blow", boomer: "grin", breeze: "serene", spark: "zap", sprout: "bloom", yoyo: "tongue", twinkle: "sleepy", prank: "smirk", gulp: "munch", echo: "shout", stack: "gleam" };
 /** 판 안 그림: 176×176, 몸 가운데 (88, 103), 몸 반지름 56 (render.ts의 HERO_ART와 맞물린다) */
 const heroSvg = (id) => svg(176, 176, `<g transform="translate(88 103) scale(0.56)">${hero(id, { w: 13 })}</g>`);
 /** 선택 화면 초상: 360×270, 배경까지 꽉 찬 그림 */
@@ -1003,7 +1021,7 @@ function portraitSvg(id) {
     <rect width="360" height="270" fill="url(#bg)"/><circle cx="180" cy="130" r="165" fill="url(#halo)"/>${deco}
     <path d="M-20 270V236Q60 196 180 212T380 230V270Z" fill="url(#hill)"/><path d="M-20 236Q60 196 180 212T380 230" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="3"/>
     <ellipse cx="180" cy="241" rx="92" ry="13" fill="#0b0830" fill-opacity="0.55" filter="url(#sh)"/>
-    <g transform="translate(${{ olly: 180, pale: 176, cue: 176, shepherd: 172, frost: 176, boomer: 184, breeze: 182, spark: 176, sprout: 176, yoyo: 172, twinkle: 184, prank: 178, gulp: 172, echo: 172 }[id]} ${{ olly: 160, frost: 162, boomer: 164, spark: 164, sprout: 166, yoyo: 164, twinkle: 163, prank: 165, gulp: 166, echo: 167 }[id] ?? 154}) scale(${{ olly: 0.79, frost: 0.76, boomer: 0.75, breeze: 0.8, spark: 0.78, sprout: 0.77, yoyo: 0.77, twinkle: 0.77, prank: 0.76, gulp: 0.74, echo: 0.75 }[id] ?? 0.84})">${hero(id, { w: 8.5, face: mood, fine: true })}</g>`,
+    <g transform="translate(${{ olly: 180, pale: 176, cue: 176, shepherd: 172, frost: 176, boomer: 184, breeze: 182, spark: 176, sprout: 176, yoyo: 172, twinkle: 184, prank: 178, gulp: 172, echo: 172, stack: 180 }[id]} ${{ olly: 160, frost: 162, boomer: 164, spark: 164, sprout: 166, yoyo: 164, twinkle: 163, prank: 165, gulp: 166, echo: 167, stack: 168 }[id] ?? 154}) scale(${{ olly: 0.79, frost: 0.76, boomer: 0.75, breeze: 0.8, spark: 0.78, sprout: 0.77, yoyo: 0.77, twinkle: 0.77, prank: 0.76, gulp: 0.74, echo: 0.75, stack: 0.76 }[id] ?? 0.84})">${hero(id, { w: 8.5, face: mood, fine: true })}</g>`,
   );
 }
 
@@ -1332,6 +1350,8 @@ const ICON_ORDER = [
   // 바로 팡 카드 셋 (고르면 그 자리에서 터지는 것이라 폭발 모양 바탕)
   "burst_paint", "burst_bombs", "burst_push",
   "cheek_pouch", "echo_horn", "gulp_bib", "gulp_cheek", "gulp_belly", "echo_cape", "echo_voice", "echo_peak",
+  // 차곡: 저금통과 전용 강화 셋
+  "piggy_bank", "stack_book", "stack_pocket", "stack_interest",
 ];
 function iconsSvg() {
   const w = 6.5;
@@ -1441,11 +1461,15 @@ function iconsSvg() {
     echo_cape: p("M-16 -38Q0 -30 16 -38L24 -24C38 0 42 18 40 34Q28 26 20 36Q10 28 0 38Q-10 28 -20 36Q-28 26 -40 34C-42 18 -38 0 -24 -24Z", "#ff8a70") + p("M-19 -40Q0 -30 19 -40L22 -27Q0 -14 -22 -27Z", "#c9d3f2") + c(0, -24, 7, "url(#igd)", `stroke="${INK}" stroke-width="4"`) + line("M-10 -4Q-14 14 -12 26M10 -4Q14 14 12 26", 4, "#c8503c") + hi("M-26 -10Q-31 4 -31 16", 5, 0.8),
     echo_voice: p("M-42 -2C-36 -20 -22 -28 -10 -20C2 -28 14 -20 18 -2C14 22 2 32 -12 32S-38 22 -42 -2Z", "url(#ird)") + p("M-32 -2Q-12 -10 8 -2Q6 20 -12 22Q-30 20 -32 -2Z", "#6a1238", `stroke="${INK}" stroke-width="4.500" stroke-linejoin="round"`) + p("M-29 -3Q-12 -9 5 -3L3 4Q-12 0 -27 4Z", "#fff", "") + p("M-22 16Q-12 6 -2 16Q-12 22 -22 16Z", "#ff8fa8", "") + [18, 32].map((q, k) => line(arc(8, 0, 12 + q, 325, 395), 6 + w * 1.6, INK) + line(arc(8, 0, 12 + q, 325, 395), 6, k ? "#8fe8ff" : "#ffffff")).join(""),
     echo_peak: p("M-44 34L-22 -2Q-18 -8 -13 -2L-8 5L6 -28Q11 -36 16 -28L44 34Q44 38 40 38H-40Q-44 38 -44 34Z", "#9fb0e6") + p("M6 -28Q11 -36 16 -28L29 0L21 6L14 -2L5 8L-3 -6Z", "#fff", `stroke="${INK}" stroke-width="4" stroke-linejoin="round"`) + p("M-22 -2Q-18 -8 -13 -2L-6 9L-14 14L-20 8L-30 12Z", "#fff", `stroke="${INK}" stroke-width="4" stroke-linejoin="round"`) + line("M11 -32V-46", 4 + w, INK) + line("M11 -32V-46", 4, "#fff6e0") + p("M13 -48L32 -42L13 -35Z", "#ff5470", `stroke="${INK}" stroke-width="4" stroke-linejoin="round"`),
+    piggy_bank: c(4, -34, 14, "url(#igd)", `stroke="${INK}" stroke-width="5"`) + line("M36 0Q46 -8 42 -16", 5 + w, INK) + line("M36 0Q46 -8 42 -16", 5, "#ff9c94") + p("M-22 22H-8V40H-22ZM14 22H28V40H14Z", "#d1505e") + p("M-6 -26C22 -28 40 -12 40 6C40 24 24 32 4 32C-14 32 -26 26 -31 16L-42 12V-2L-33 -6C-28 -18 -20 -25 -6 -26Z", "#ff9c94") + p("M-28 -34L-6 -26L-20 -10Q-28 -20 -28 -34Z", "#ff9c94") + line("M-6 -26H16", 6, INK) + p("M-47 -6H-32V15H-47Z", "#ffd9d2", `stroke="${INK}" stroke-width="5"`) + c(-17, 1, 4.6, INK, "") + hi("M8 -14Q24 -13 29 0", 5),
+    stack_book: p("M-26 -38H28Q36 -38 36 -30V34Q36 40 30 40H-26Z", "#fff6e0") + p("M-32 -42H22Q30 -42 30 -34V26Q30 34 22 34H-32Q-36 34 -36 28V-36Q-36 -42 -32 -42Z", "#2fb8a2") + p("M-36 -42H-21V34H-36Z", "#17786e") + c(5, -5, 16, "url(#igd)", `stroke="${INK}" stroke-width="5"`) + line("M5 -13V3", 5.5, "#c8780c") + hi("M-12 -33H14", 4.5, 0.8),
+    stack_pocket: p("M-20 -14C-46 6 -46 42 -14 42H14C46 42 46 6 20 -14Z", "#b9703c") + c(-14, -24, 11, "url(#igd)", `stroke="${INK}" stroke-width="5"`) + c(13, -26, 12, "url(#igd)", `stroke="${INK}" stroke-width="5"`) + c(0, -33, 11, "url(#igd)", `stroke="${INK}" stroke-width="5"`) + p("M-28 -20H28V-8H-28Z", "#e8a860") + c(0, 17, 13, "url(#igd)", `stroke="${INK}" stroke-width="5"`) + line("M0 11V23", 5, "#c8780c") + hi("M-29 24Q-30 8 -20 0", 5, 0.8),
+    stack_interest: [[-20, 1], [18, 2]].map(([x, n]) => Array.from({ length: n }, (_, k) => `<path d="M${x - 18} ${24 - k * 17}V${35 - k * 17}A18 8 0 0 0 ${x + 18} ${35 - k * 17}V${24 - k * 17}Z" fill="#f0a01c" stroke="${INK}" stroke-width="5"/><ellipse cx="${x}" cy="${24 - k * 17}" rx="18" ry="8" fill="#ffe27a" stroke="${INK}" stroke-width="4.5"/>`).join("")).join("") + tube("M-36 0L-14 -18L16 -32", 8, "#5fe08a") + p("M8 -46L38 -42L24 -16Z", "#5fe08a"),
     aim: c(0, 0, 34, "#fff") + c(0, 0, 23, "#ff5470", "") + c(0, 0, 12, "#fff", "") + c(0, 0, 5.5, "#ff5470", "") + tube("M0 -44V-30M0 44V30M-44 0H-30M44 0H30", 5, "#ffd43b"),
   };
   // 뜻이 같은 항목은 무기·패시브 그림을 청록 바탕에 다시 얹는다
   Object.assign(ICON, { fleece: ICON.thick_fleece, shock: ICON.shockwave, boots: ICON.swift_hooves, sh_pen: ICON.hurdle, cue_rail: ICON.reflect_wall, cue_break: ICON.break_shot, olly_rope: ICON.herd_dog, breeze_fan: ICON.fan_wind });
-  const kind = (i) => (i < 11 || ["frost_breath", "firework_keg", "fan_wind", "spark_wire", "seed_pot", "yoyo", "star_dust", "swap_hand", "cheek_pouch", "echo_horn"].includes(ICON_ORDER[i]) ? "weapon" : ICON_ORDER[i].startsWith("burst_") ? "burst" : i < 22 ? "passive" : i < 24 ? "dare" : "etc");
+  const kind = (i) => (i < 11 || ["frost_breath", "firework_keg", "fan_wind", "spark_wire", "seed_pot", "yoyo", "star_dust", "swap_hand", "cheek_pouch", "echo_horn", "piggy_bank"].includes(ICON_ORDER[i]) ? "weapon" : ICON_ORDER[i].startsWith("burst_") ? "burst" : i < 22 ? "passive" : i < 24 ? "dare" : "etc");
   const PLATE = {
     weapon: `<rect x="-44" y="-44" width="88" height="88" rx="22" fill="url(#pw)" stroke="${INK}" stroke-width="5"/><rect x="-39.500" y="-39.500" width="79" height="79" rx="18" fill="none" stroke="#8fd8ff" stroke-width="4"/>`,
     passive: `<circle r="45" fill="url(#pp)" stroke="${INK}" stroke-width="5"/><circle r="40.500" fill="none" stroke="#ffb0dc" stroke-width="4"/>`,

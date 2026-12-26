@@ -2827,7 +2827,8 @@ function handleEvents(game: Game): void {
           fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.6, color: "#ffffff", radius: 40 + e.size * 8 });
           // 글자는 무기마다 처음 다섯 번만 (고리 효과는 계속 보인다. 후반에는 같은 글자가 네댓 곳에 동시에 떴다)
           const key = `pop:${e.by}`;
-          if ((weaponNameShown[key] = (weaponNameShown[key] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y + 26, t: 0, life: 1.2, color: "#fff3c4", text: euro(weaponName(e.by)) ? `${weaponName(e.by)}으로 터짐` : `${weaponName(e.by)}로 터짐` });
+          // 저금통은 무리마다 같은 글이 겹쳐 뜬다: 주인공 위의 "저금 팡!" 하나로 알린다
+          if (e.by !== "piggy_bank" && (weaponNameShown[key] = (weaponNameShown[key] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y + 26, t: 0, life: 1.2, color: "#fff3c4", text: euro(weaponName(e.by)) ? `${weaponName(e.by)}으로 터짐` : `${weaponName(e.by)}로 터짐` });
         }
         shake = Math.min(14, shake + 3 + e.size * 1.5 + e.chainDepth * 2);
         lastPop = { x: e.x, y: e.y, t: game.time };
@@ -2956,7 +2957,7 @@ function handleEvents(game: Game): void {
           paint_gun: { color: "#c9b6ff", w: 3 },
         };
         // 무기 이름은 무기마다 처음 다섯 번만 띄운다 (배우는 동안만. 무기가 여럿이면 글자가 겹쳐 화면을 가렸다)
-        if (e.hits > 0 && e.weapon !== "shockwave" && (weaponNameShown[e.weapon] = (weaponNameShown[e.weapon] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: p.x, y: p.y + 48, t: 0, life: 0.5, color: "#d9e4ea", text: weaponName(e.weapon) });
+        if (e.hits > 0 && e.weapon !== "shockwave" && e.weapon !== "piggy_bank" && (weaponNameShown[e.weapon] = (weaponNameShown[e.weapon] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: p.x, y: p.y + 48, t: 0, life: 0.5, color: "#d9e4ea", text: weaponName(e.weapon) });
         const st = look[e.weapon];
         if (st) {
           for (const id of e.ids) {
@@ -3028,11 +3029,12 @@ function handleEvents(game: Game): void {
         sfx.bank();
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.55, color: "#ffd43b", radius: e.radius });
         fx.push({ kind: "ring", x: e.x, y: e.y, t: -0.1, life: 0.5, color: "#fff3c4", radius: e.radius * 0.7 });
-        for (let k = 0; k < 14; k++) {
-          const a = (k / 14) * Math.PI * 2;
-          fx.push({ kind: "star", x: e.x, y: e.y, t: 0, life: 0.6, color: "#ffd43b", radius: 8, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260 });
+        // 머리 위 저금통에서 동전이 솟구쳐 흩어진다
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 11) * 2 - 1;
+          fx.push({ kind: "coin", x: e.x + a * 10, y: e.y - 26, t: -(k % 3) * 0.05, life: 0.95, color: "#ffd43b", radius: 9 + (k % 3) * 2, vx: a * 190, vy: -250 - (1 - a * a) * 130 });
         }
-        fx.push({ kind: "text", x: e.x, y: e.y - 48, t: 0, life: 1.1, color: "#ffd43b", text: "저금 팡!", size: 1.3 });
+        fx.push({ kind: "text", x: e.x, y: e.y - 74, t: 0, life: 1.1, color: "#ffd43b", text: "저금 팡!", size: 1.3 });
         break;
       }
       case "zap": {
