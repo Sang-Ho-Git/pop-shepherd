@@ -1519,6 +1519,27 @@ function drawWires(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number
   }
 }
 
+/** 저금통: 발밑의 반원 눈금이 차오른다 (다 차면 노랗게 빛난다) */
+function drawBankGauge(ctx: CanvasRenderingContext2D, g: Game, v: View): void {
+  const w = g.weapons.find((x) => x.level.params.bankpop);
+  if (!w || g.player.dead) return;
+  const full = (w.charge ?? 0) / (w.level.params.need ?? 1);
+  const [x, y] = toScreen(v, g.player.x, g.player.y);
+  const r = (g.player.radius + 12) * v.scale;
+  ctx.lineCap = "round";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 7 * v.scale;
+  ctx.beginPath();
+  ctx.arc(x, y, r, Math.PI * 0.15, Math.PI * 0.85);
+  ctx.stroke();
+  if (full <= 0) return;
+  ctx.strokeStyle = full >= 1 ? "#ffe14d" : "#c9a227";
+  ctx.lineWidth = 4 * v.scale;
+  ctx.beginPath();
+  ctx.arc(x, y, r, Math.PI * 0.85 - Math.PI * 0.7 * Math.min(1, full), Math.PI * 0.85);
+  ctx.stroke();
+}
+
 /** 요요: 손에서 알까지 곧게 당긴 줄, 알은 도는 원판 (바람개비 무늬) */
 function drawYoyos(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
   const u = v.scale;
@@ -2234,6 +2255,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     ctx.stroke();
   }
   drawYoyos(ctx, g, v, time);
+  drawBankGauge(ctx, g, v);
   drawChainHints(ctx, g, v, time);
 
   // 회오리 칼날: 지나간 자리에 바람 꼬리. 색 공 규칙에서 이번 바퀴 cap을 다 쓰면 무뎌져 흐려진다

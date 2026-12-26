@@ -1,0 +1,23 @@
+{
+  "id": "piggy_bank",
+  "name": "저금통",
+  "behavior": "pulse",
+  "tags": ["pop", "bank"],
+  "evolvesWith": "prism_lens",
+  "chars": ["stack"],
+  "implemented": true,
+  "levels": [
+    {"lv": 1, "branch": null, "knock": 0, "support": 600, "targets": 4.17, "aim": 0.8, "cooldown": 4.0, "damage": 2, "params": {"bankpop": 1, "need": 60, "radius": 260, "min": 3, "xpMul": 1}, "note": "기본: 터뜨린 방울을 저금한다. 다 차면 둘레에 닿아 있는 같은 색 셋 이상의 무리가 한꺼번에 터진다"},
+    {"lv": 2, "branch": null, "knock": 0, "support": 620, "targets": 4.72, "aim": 0.8, "cooldown": 3.6, "damage": 2, "params": {"bankpop": 1, "need": 50, "radius": 280, "min": 3, "xpMul": 1}, "note": "더 빨리 찬다"},
+    {"lv": 3, "branch": null, "knock": 0, "support": 650, "targets": 5.54, "aim": 0.8, "cooldown": 3.6, "damage": 2, "params": {"bankpop": 1, "need": 50, "radius": 330, "min": 3, "xpMul": 1}, "note": "더 넓게 터진다"},
+    {"lv": 4, "branch": "A", "knock": 0, "support": 700, "targets": 6.43, "aim": 0.8, "cooldown": 3.6, "damage": 2, "params": {"bankpop": 1, "need": 45, "radius": 340, "min": 2, "xpMul": 1}, "note": "알뜰: 둘만 닿아 있어도 터진다"},
+    {"lv": 4, "branch": "B", "knock": 0, "support": 700, "targets": 6.43, "aim": 0.8, "cooldown": 3.6, "damage": 2, "params": {"bankpop": 1, "need": 50, "radius": 400, "min": 3, "xpMul": 1.5}, "note": "왕창: 더 넓게, 경험치가 크다"},
+    {"lv": 5, "branch": "A", "knock": 0, "support": 720, "targets": 6.25, "aim": 0.8, "cooldown": 3.0, "damage": 2, "params": {"bankpop": 1, "need": 40, "radius": 360, "min": 2, "xpMul": 1}, "note": "더 빨리 찬다"},
+    {"lv": 5, "branch": "B", "knock": 0, "support": 720, "targets": 6.25, "aim": 0.8, "cooldown": 3.0, "damage": 2, "params": {"bankpop": 1, "need": 45, "radius": 430, "min": 3, "xpMul": 1.6}, "note": "왕창 경험치 ↑"},
+    {"lv": 6, "branch": "A", "knock": 0, "support": 750, "targets": 7.25, "aim": 0.8, "cooldown": 3.0, "damage": 2, "params": {"bankpop": 1, "need": 35, "radius": 380, "min": 2, "xpMul": 1}, "note": "알뜰살뜰"},
+    {"lv": 6, "branch": "B", "knock": 0, "support": 750, "targets": 7.25, "aim": 0.8, "cooldown": 3.0, "damage": 2, "params": {"bankpop": 1, "need": 40, "radius": 480, "min": 3, "xpMul": 1.8}, "note": "더 넓게"},
+    {"lv": 7, "branch": "A", "knock": 0, "support": 780, "targets": 7.08, "aim": 0.8, "cooldown": 2.6, "damage": 2, "params": {"bankpop": 1, "need": 28, "radius": 420, "min": 2, "xpMul": 1}, "note": "완성: 금방 차고 둘만 닿아도 터진다"},
+    {"lv": 7, "branch": "B", "knock": 0, "support": 780, "targets": 7.08, "aim": 0.8, "cooldown": 2.6, "damage": 2, "params": {"bankpop": 1, "need": 35, "radius": 560, "min": 3, "xpMul": 2}, "note": "완성: 화면을 덮는 왕창"},
+    {"lv": "evo", "branch": null, "knock": 0, "support": 850, "targets": 8.82, "aim": 0.8, "cooldown": 2.4, "damage": 2, "params": {"bankpop": 1, "need": 25, "radius": 600, "min": 2, "xpMul": 2}, "note": "황금 저금통 (Lv7 + 프리즘 렌즈): 금방 차서 화면의 무리를 쓸어 터뜨린다"}
+  ]
+}

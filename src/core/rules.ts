@@ -322,7 +322,7 @@ export const RULES = {
   hard: {
     enemyHpMul: 1.85, earlyEnemyHpMul: 1.7, contactMul: 1.85, earlyContactMul: 1.3, speedMul: 1.07, earlyStages: 5, coinMul: 2,
     /** 하드에서 유독 쉽거나 어려운 캐릭터의 방울 체력·접촉 피해에 더 곱한다 (6스테이지부터, 일반 모드에는 없다) */
-    charMul: { boomer: 1.2, pale: 1.07, cue: 0.95, yoyo: 0.93 } as Record<string, number>,
+    charMul: { pale: 1.07, cue: 0.95, yoyo: 0.93 } as Record<string, number>,
   },
 
   /**
@@ -352,6 +352,11 @@ export const RULES = {
     speed: 2.4,
     speedPerStage: 0.07,
     speedCap: 3.6,
+    /**
+     * late.from스테이지를 넘으면 오름폭을 거의 멈춘다 (25 = 총총 해금까지는 위 값 그대로. 1 아래면 조금씩 누그러진다).
+     * late.until을 넘으면 다시 위의 처음 오름폭으로 올라, 아주 깊은 밤(50)은 드문 기록으로 남는다.
+     */
+    late: { from: 25, until: 36, hpPerStage: 1.0, contactPerStage: 0.96, bossHpPerStage: 0.93, intervalPerStage: 1, speedPerStage: 0 },
     bossEvery: 5,
     /** 섞여 나올 수 있는 적과 가중치 (말랑 방울은 1) */
     kinds: ["spiky", "runner", "stone", "twin", "squirt", "umbrella"],

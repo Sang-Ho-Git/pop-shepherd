@@ -2,6 +2,7 @@ import { DT, RULES } from "../core/rules.ts";
 import { MATCH_COLORS } from "../core/types.ts";
 import type { Enemy, Game, LaunchFx, MatchColor, Totem, Wall, WeaponDef, WeaponInstance, WeaponLevel } from "../core/types.ts";
 import { damage, popCluster, shockwave } from "../combat/pops.ts";
+import { guarded } from "../combat/traits.ts";
 import { launch, MAX_ENEMY_RADIUS, WEAPON_LAUNCH } from "../world/physics.ts";
 import { bankShots, launchAuxBall, readyClusters } from "../combat/ball.ts";
 
@@ -35,7 +36,7 @@ export function weaponLevel(def: WeaponDef, lv: number | "evo", branch: string |
 }
 
 /** 작을수록 좋은 수치 (나머지는 클수록 좋다) */
-export const LOWER_IS_BETTER = new Set(["cooldown", "fuse", "minCushions", "minCluster", "secondDelay"]);
+export const LOWER_IS_BETTER = new Set(["cooldown", "fuse", "minCushions", "minCluster", "secondDelay", "need", "min"]);
 
 function better(key: string, a: number, b: number): number {
   return LOWER_IS_BETTER.has(key) ? Math.min(a, b) : Math.max(a, b);
@@ -831,7 +832,7 @@ export function fireWeapons(g: Game): void {
     let hits: number;
     switch (w.def.behavior) {
       case "pulse":
-        hits = w.level.params.frost ? fireFrost(g, w, buf) : w.level.params.fuse ? fireKegs(g, w, buf) : firePulse(g, w, buf);
+        hits = w.level.params.bankpop ? fireBankPop(g, w, buf) : w.level.params.frost ? fireFrost(g, w, buf) : w.level.params.fuse ? fireKegs(g, w, buf) : firePulse(g, w, buf);
         break;
       case "directional":
         hits = w.level.params.fan ? fireFan(g, w, buf) : fireDirectional(g, w, buf);
@@ -1861,6 +1862,8 @@ function fireEcho(g: Game, w: WeaponInstance): number {
 
 /** 볼주머니가 뿜은 방울이 겨눈 자리에 닿을 때의 빠르기, 한 마리씩 벌려 놓는 간격 */
 const SPIT_ARRIVE = 90;
+/** 삼킨 몫이 대장에게 들어가는 배수 */
+const GULP_BOSS = 3;
 /**
  * 볼주머니 (pull 모듈 재사용): suck 안의 같은 색 방울을 mouth마리까지 삼켜, range 안에서 가장 큰 같은 색 무리 쪽으로 쏟아 낸다.
  * 뿜은 방울은 날아가는 방울이라 무리에 닿아 붙는다 (터뜨리는 것은 내 색 공). 삼킬 색은 지금 공 색을 먼저 본다.
@@ -1916,8 +1919,43 @@ function fireGulp(g: Game, w: WeaponInstance, buf: number[]): number {
   });
   // 대장이 범위 안에 있으면 삼킨 몫만큼 한 입 맞힌다 (뿜은 방울만으로는 엘리트·보스를 못 건드린다)
   const boss = enemiesWithin(g, p.x, p.y, range, []).filter((e) => e.rank !== "normal").sort((a, b) => dist(a) - dist(b) || a.id - b.id)[0];
-  if (boss) damage(g, boss, lv.damage * food.length);
+  if (boss) damage(g, boss, lv.damage * food.length * GULP_BOSS);
   g.events.push({ type: "gulp", from, x: at.x, y: at.y, ...(boss ? { boss: { x: boss.x, y: boss.y } } : {}) });
   firedIds = ids;
   return ids.length;
+}
+
+/**
+ * 저금통 (pulse 모듈 재사용): 저금이 need만큼 차면, 둘레 radius에서 같은 색이 min마리 이상 닿아 있는 무리를 한꺼번에 터뜨린다.
+ * 터뜨릴 무리가 없으면 저금을 그대로 둔다.
+ */
+function fireBankPop(g: Game, w: WeaponInstance, buf: number[]): number {
+  const p = g.player;
+  const lv = w.level;
+  if ((w.charge ?? 0) < param(lv, "need")) return -1;
+  const radius = param(lv, "radius") * p.stats.area;
+  const near = enemiesWithin(g, p.x, p.y, radius, buf)
+    .filter((e) => matchable(e) && e.rank === "normal" && !guarded(g, e))
+    .sort((a, b) => a.id - b.id);
+  const seen = new Set<Enemy>();
+  const groups: Enemy[][] = [];
+  for (const e of near) {
+    if (seen.has(e)) continue;
+    const group = touchingGroup(near, [e], RULES.physics.contactSlack);
+    for (const o of group) seen.add(o);
+    if (group.length >= param(lv, "min")) groups.push(group);
+  }
+  if (groups.length === 0) return -1;
+  let hits = 0;
+  for (const group of groups) {
+    const alive = group.filter((e) => !e.dead);
+    if (alive.length === 0) continue;
+    popCluster(g, alive.map((e) => g.enemies.indexOf(e)), alive[0]!, alive[0]!.color as MatchColor, { by: w.def.id, mul: lv.params.xpMul ?? 1 });
+    hits += alive.length;
+  }
+  // 이 팝들로 다시 차지 않게 마지막에 비운다
+  w.charge = 0;
+  g.events.push({ type: "bank", x: p.x, y: p.y, radius });
+  firedIds = [];
+  return hits;
 }

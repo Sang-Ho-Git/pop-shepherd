@@ -6,7 +6,7 @@ const LEVEL_KEYS = ["1", "2", "3", "4A", "4B", "5A", "5B", "6A", "6B", "7A", "7B
 
 describe("데이터: 무기 (밸런스 시트와 같은 값)", () => {
   it("무기 19종이 있다 (공용 7 + 캐릭터 전용 12)", () => {
-    expect(Object.keys(WEAPONS).sort()).toEqual(["break_shot", "cheek_pouch", "color_puddle", "echo_horn", "fan_wind", "firework_keg", "frost_breath", "herd_dog", "hurdle", "kick", "lasso", "magnet_totem", "paint_gun", "reflect_wall", "seed_pot", "shockwave", "spark_wire", "star_dust", "swap_hand", "whirlwind", "yoyo"]);
+    expect(Object.keys(WEAPONS).sort()).toEqual(["break_shot", "cheek_pouch", "color_puddle", "echo_horn", "fan_wind", "firework_keg", "frost_breath", "herd_dog", "hurdle", "kick", "lasso", "magnet_totem", "paint_gun", "piggy_bank", "reflect_wall", "seed_pot", "shockwave", "spark_wire", "star_dust", "swap_hand", "whirlwind", "yoyo"]);
   });
 
   for (const w of Object.values(WEAPONS)) {
@@ -58,11 +58,11 @@ describe("데이터: 캐릭터·적·스테이지", () => {
     // 11/24 런 조정: 마무리 시간·반사벽 변경 뒤 큐가 47~82에서 2/36으로 처져 100 → 110 (docs/2026-11-24-런조정.md)
     // 12/26: 강화 없는 첫 판이 17%라 접촉 피해 -30%를 기본으로 (전용 첫 칸을 사면 그 값과 같아 더 세지지 않는다)
     expect(CHARACTERS.cue?.stats).toMatchObject({ max_hp: 125, move_speed: 1.2, knock_power: 1.25, area: 1 });
-    expect(CHARACTERS.cue?.contactCut).toBe(0.3);
+    expect(CHARACTERS.cue?.contactCut).toBe(0.4);
     expect(CHARACTERS.cue?.trait).toBe("three_cushion");
     expect(CHARACTERS.olly?.stats).toMatchObject({ max_hp: 130, armor: 2, pickup: 1.4 });
     // 11/24: 난이도를 올리자 팔레만 크게 앞섰다 (72시드 23 vs 9~11). 쿨다운 −10%가 색 공 쿨다운에도 들어가서라 0으로 (팔레 23 → 13)
-    expect(CHARACTERS.pale?.stats).toMatchObject({ cooldown: 0, chain_radius: 1.2 });
+    expect(CHARACTERS.pale?.stats).toMatchObject({ cooldown: 0, chain_radius: 1 });
     // 11/24: 양치기 체력 120 → 140 (가장 약해서)
     expect(CHARACTERS.shepherd?.stats).toMatchObject({ max_hp: 135, armor: 1 });
   });

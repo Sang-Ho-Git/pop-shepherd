@@ -13,6 +13,18 @@ import { runCampaign, startStage } from "../src/sim/campaign.ts";
 import { emptyGame, put } from "./helpers.ts";
 
 describe("끝없는 밤: 스테이지", () => {
+  it("25까지는 처음 오름폭, 그 뒤 36까지는 누그러지고 다시 오른다", () => {
+    const hp = (n: number): number => endlessStage(n, 1).enemyHpMul;
+    const contact = (n: number): number => endlessStage(n, 1).contactMul!;
+    // 26부터 36까지 (보스 아닌 판): 방울 체력은 그대로, 닿는 피해는 조금씩 준다
+    expect(hp(24) / hp(23)).toBeCloseTo(ENDLESS.hpPerStage);
+    expect(hp(34) / hp(33)).toBeCloseTo(ENDLESS.late.hpPerStage);
+    expect(contact(34) / contact(33)).toBeCloseTo(ENDLESS.late.contactPerStage);
+    expect(hp(38) / hp(37)).toBeCloseTo(ENDLESS.hpPerStage);
+    expect(contact(38) / contact(37)).toBeCloseTo(ENDLESS.contactPerStage);
+    expect(hp(50)).toBeGreaterThan(hp(36));
+  });
+
   it("1~15는 같은 구성을 짧게, 16부터는 시드로 만든 스테이지", () => {
     const s = endlessStage(1, 5);
     expect(s.duration).toBe(Math.round(stage("stage01").duration * ENDLESS.timeScale));
