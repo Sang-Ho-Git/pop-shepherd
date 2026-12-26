@@ -919,6 +919,9 @@ function renderDaily(): void {
   ], "panel title daily");
 }
 
+/** 방금 끝난 판의 결과 (자동 플레이 점검이 읽는다. 화면 글자에서 뽑으면 결과 화면을 바꿀 때 어긋난다) */
+let lastOutcome = { won: false, reached: 0 };
+
 /** 오늘의 도전이 끝난 뒤: 그날의 최고 기록과 코인 덤만 남긴다 */
 function finishDaily(won: boolean): null {
   if (!run || !g || !run.daily) return null;
@@ -927,6 +930,7 @@ function finishDaily(won: boolean): null {
     addRunStats();
   }
   const out = runOutcome(run.stageIndex, CAMPAIGN.length, won, g.phase === "cleared");
+  lastOutcome = out;
   const rec: DailyRecord = { date: run.daily.date, reached: out.reached, won: out.won, time: Math.round(run.dex.playSeconds), pops: run.popped, character: run.character };
   const before = save;
   const res = botOnly() ? { save, bonus: 0, best: false } : recordDaily(save, rec);
@@ -1013,6 +1017,7 @@ function finishRun(won: boolean): RunNews | null {
   // 클리어 연출 중에 판을 접어도 방금 깬 스테이지는 센다
   const endless = run.endless === true;
   const out = runOutcome(run.stageIndex, endless ? Infinity : CAMPAIGN.length, won, g.phase === "cleared");
+  lastOutcome = out;
   const reached = out.reached;
   won = out.won;
   // 남은 인게임 골드도 코인으로 바뀐다 (완주·실패 모두)
@@ -3986,8 +3991,7 @@ function autoTick(dt: number): void {
   if (screen === "result") {
     if (!dbg.result) {
       const lede = koText(overlay.querySelector(".lede"));
-      const won = koText(overlay).includes("ALL CLEAR");
-      const reached = Number(/클리어 (\d+)/.exec(lede)?.[1] ?? 0);
+      const { won, reached } = lastOutcome;
       dbg.result = { won, reached, level: Number(/Lv(\d+)/.exec(lede)?.[1] ?? 0) };
       dbg.log.push(`결과: ${won ? "완주" : "실패"} · ${lede}`);
       a.runs++;
