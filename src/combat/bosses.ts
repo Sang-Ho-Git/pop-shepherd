@@ -330,7 +330,7 @@ export function inHazard(h: Hazard, x: number, y: number, pad = 0): boolean {
 function strike(g: Game, dmg: number, act: string): void {
   const p = g.player;
   if (p.iframes > 0 || p.dead) return;
-  const d = Math.max(1, dmg - p.stats.armor);
+  const d = Math.max(1, dmg * (g.specialMul ?? 1) - p.stats.armor);
   g.stats.damageFromAttacks += d;
   g.stats.damageFromSpecial += d;
   g.events.push({ type: "hazard-hit", act, damage: d });

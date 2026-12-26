@@ -109,7 +109,7 @@ export function popCluster(g: Game, indices: number[], trigger: Enemy, color: Ma
   g.stats.popsBy[by] = (g.stats.popsBy[by] ?? 0) + n;
   g.events.push({ type: "pop", ids, size: n, color, chainDepth: depth, xp, cushion, cushions, x: cx, y: cy, by });
 
-  const radius = popShockRadius(n) * g.player.stats.chain_radius * (master ? 1 + RULES.threeCushion.shockBonus : 1) * popShockMul(g) * (heavy ? RULES.traits.heavyShock : 1) * (g.shockMul ?? 1);
+  const radius = popShockRadius(n) * g.player.stats.chain_radius * (master ? 1 + RULES.threeCushion.shockBonus : 1) * popShockMul(g) * (heavy ? RULES.traits.heavyShock : 1);
   // 엘리트·보스는 곁의 팝에 피해를 입는다 (충격파가 없는 압축 팝도 같은 반경으로 친다)
   hitSpecials(g, cx, cy, radius, n, color, depth);
   if (n >= RULES.match.shockwaveMin && opts.shock !== false) {

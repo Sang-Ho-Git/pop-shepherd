@@ -299,13 +299,17 @@ export const RULES = {
    */
   pranks: {
     maxBonus: 1,
+    /** 겹쳐 켤 때 각 장난의 세기 (켠 수 1~6). 효과가 곱해져 둘만 켜도 완주가 막히던 것을 막는다 */
+    stack: [1, 0.5, 0.36, 0.28, 0.23, 0.19],
+    /** 오늘의 도전은 고른 장난이 아니라 주어지는 장난이라 세기를 덜어 낸다 */
+    dailyPower: 0.4,
     list: {
-      swift: { bonus: 0.2, speedMul: 1.15 },
-      prickly: { bonus: 0.4, contactMul: 1.5 },
-      echo: { bonus: 0.25, shockMul: 0.65 },
-      dry: { bonus: 0.15 },
-      pockets: { bonus: 0.1, slots: 3 },
-      bigshot: { bonus: 0.1, hpMul: 2 },
+      swift: { bonus: 0.15, speedMul: 1.75 },
+      prickly: { bonus: 0.2, contactMul: 3 },
+      bare: { bonus: 0.2, iframeMul: 0.5 },
+      dry: { bonus: 0.1, hpMul: 0.5 },
+      pockets: { bonus: 0.1, slots: 1 },
+      bigshot: { bonus: 0.1, hpMul: 2, damageMul: 6 },
     },
   },
   dare: { tough: { hpMul: 1.3 }, spicy: { contactMul: 1.3 }, spicyGold: 80, fromStage: 3 },

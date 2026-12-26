@@ -779,7 +779,11 @@ export interface Game {
   effects: DelayedEffect[];
   /** 오늘의 장난: 우유가 안 나온다, 무기 칸 수 */
   noMilk?: boolean;
-  shockMul?: number;
+  noRegen?: boolean;
+  hpMul?: number;
+  iframeMul?: number;
+  bare?: boolean;
+  specialMul?: number;
   weaponSlots?: number;
   /** 새순 화분의 꽃밭 */
   flowers: Flower[];

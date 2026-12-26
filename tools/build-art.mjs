@@ -1383,7 +1383,7 @@ const ASSETS = [
   ["floor2", floorSvg(FLOORS[1]), 1920, 1080, 0.82],
   ["floor3", floorSvg(FLOORS[2]), 1920, 1080, 0.82],
   ["floor4", floorSvg(FLOORS[3]), 1440, 810, 0.76],
-  ["menu", menuSvg(), 1920, 1080, 0.85],
+  ["menu", menuSvg(), 1920, 1080, 0.75],
   ["block", blockSvg(), 300, 300, 0.9],
   ["bumper", bumperSvg(), 300, 300, 0.9],
   ["cherry", cherrySvg(), 160, 160, 0.9],
