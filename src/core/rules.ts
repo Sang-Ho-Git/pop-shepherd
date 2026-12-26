@@ -138,7 +138,7 @@ export const RULES = {
     /** 보호막은 이 시간이 지나면 저절로 풀린다 (그로기 없이). 못 깨도 판이 멈추지 않게 */
     shieldTimeout: 25,
     /** 공격 피해 배율 (기준: 적 params.hit × 스테이지 contactMul) */
-    attackMul: { slam: 1, dash: 1, fan: 0.45, splash: 0.9, tongue: 0.8 } as Record<string, number>,
+    attackMul: { slam: 1, dash: 1, fan: 0.45, splash: 0.9, tongue: 0.8, rain: 0.5, ring: 0.4 } as Record<string, number>,
     /** 탄: 반지름, 속도(px/s), 수명(s) */
     shotRadius: 11,
     shotSpeed: 360,
@@ -291,6 +291,21 @@ export const RULES = {
     } as Record<string, Partial<Record<"rainbow" | "gold_find" | "luck" | "move_speed" | "chain_radius", number>>>,
   },
   /** 도전 카드: 상점에서 다음 스테이지에 걸 수 있는 위험과 보상 (안 골라도 된다) */
+  /**
+   * 오늘의 장난 (src/progression/pranks.ts). bonus = 코인 몫, 켠 것끼리 더하고 maxBonus에서 멈춘다.
+   * 몫은 봇 측정(docs/2026-12-26-주말-작업.md 할 일 26)의 완주율 하락에 맞춰 잡는다
+   */
+  pranks: {
+    maxBonus: 1,
+    list: {
+      swift: { bonus: 0.3, speedMul: 1.3 },
+      prickly: { bonus: 0.4, contactMul: 1.5 },
+      echo: { bonus: 0.2, shockMul: 0.65 },
+      dry: { bonus: 0.2 },
+      pockets: { bonus: 0.2, slots: 3 },
+      bigshot: { bonus: 0.15, hpMul: 2 },
+    },
+  },
   dare: { tough: { hpMul: 1.3 }, spicy: { contactMul: 1.3 }, spicyGold: 80, fromStage: 3 },
   /** 하드 모드 배율. 앞 earlyStages개 스테이지는 early 값을 쓰고 속도 배율은 걸지 않는다 */
   hard: { enemyHpMul: 2, earlyEnemyHpMul: 1.7, contactMul: 2, earlyContactMul: 1.3, speedMul: 1.1, earlyStages: 5, coinMul: 2 },

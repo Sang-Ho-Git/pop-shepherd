@@ -387,6 +387,8 @@ export interface StageDef {
   xpMul?: number;
   /** 엘리트 체력 배율 (기본 1). 후반 스테이지 엘리트가 바로 녹지 않게 */
   eliteHpMul?: number;
+  /** 보스 체력 배율 (오늘의 장난) */
+  bossHpMul?: number;
   /** 짝으로 나오는 적 종류의 가중치 (젤리는 1). 예: { spiky: 0.15 } */
   mix?: Record<string, number>;
   /** 맵 기믹: 개울 (가로 띠, y부터 h 높이). 안에서는 걷는 속도가 느려진다 */
@@ -402,7 +404,7 @@ export interface StageDef {
   /** 정해진 시각에 나오는 엘리트 (시각 순) */
   elites?: { at: number; kind: string }[];
   /** 보스 (처치형 스테이지) */
-  boss?: { at: number; kind: string };
+  boss?: { at: number; kind: string; /** 끝없는 밤: 다른 보스에게서 빌려 와 섞는 공격 */ extra?: string[] };
   /** 정해진 시각의 짧은 사건: 화면 밖 사방에서 같은 종류의 방울이 pairs쌍 몰려온다 (시각 순) */
   events?: { at: number; enemy: string; pairs: number; name: string; sub: string }[];
   /** 스테이지 시작 알림에 덧붙이는 글 (새 방울 소개) */
@@ -761,6 +763,10 @@ export interface Game {
   stats: Stats;
   /** 지연 효과 (이중파, 착지 충격파) */
   effects: DelayedEffect[];
+  /** 오늘의 장난: 우유가 안 나온다, 무기 칸 수 */
+  noMilk?: boolean;
+  shockMul?: number;
+  weaponSlots?: number;
   /** 새순 화분의 꽃밭 */
   flowers: Flower[];
   /** 번개 줄 번호 (다음에 쓸 값) */

@@ -1,4 +1,5 @@
 import { CHARACTERS, WEAPONS } from "../data/index.ts";
+import { PRANK_IDS } from "./pranks.ts";
 import type { SaveData } from "./save.ts";
 import { treeProgress } from "./save.ts";
 import { FULL_STARS, SHINE_STARS, starCount } from "./mastery.ts";
@@ -23,6 +24,7 @@ export const THRESHOLD = {
   /** 끝없는 밤 업적 두 개 (넘긴 스테이지 수) */
   endlessFirst: 20,
   endlessSecond: 25,
+  pranks: 3,
 } as const;
 
 /** 판 안에서만 알 수 있어 세이브에 따로 남기는 기록 (옛 세이브에는 없어 0·빈 값) */
@@ -101,6 +103,9 @@ export interface Achievement {
 const chars = (): string[] => Object.keys(CHARACTERS);
 const unlock = (id: string, name: string): Achievement => ({ id: `UNLOCK_${id.toUpperCase()}`, name: `${name} 합류`, desc: `${name}을 연다`, met: (s) => s.unlocked.includes(id) });
 
+/** 어느 캐릭터로든 장난을 가장 많이 켜고 완주한 수 */
+export const prankBest = (s: SaveData): number => Math.max(0, ...Object.values(s.characters).map((c) => c.prankBest ?? 0));
+
 export const ACHIEVEMENTS: Achievement[] = [
   { id: "WIN_RUN", name: "밤을 지켰다", desc: "15스테이지를 완주한다", met: (s) => s.wins > 0 },
   { id: "WIN_HARD", name: "매운 밤도 거뜬", desc: "하드 모드로 완주한다", met: (s) => s.hardWins > 0 },
@@ -133,6 +138,8 @@ export const ACHIEVEMENTS: Achievement[] = [
 ACHIEVEMENTS.push(
   { id: "ENDLESS_20", name: "잠 못 드는 밤", desc: `끝없는 밤에서 ${THRESHOLD.endlessFirst}스테이지를 넘긴다`, met: (s) => s.endlessBest >= THRESHOLD.endlessFirst },
   { id: "ENDLESS_25", name: "새벽이 올 때까지", desc: `끝없는 밤에서 ${THRESHOLD.endlessSecond}스테이지를 넘긴다`, met: (s) => s.endlessBest >= THRESHOLD.endlessSecond },
+  { id: "PRANK_3", name: "장난꾸러기", desc: `오늘의 장난을 ${THRESHOLD.pranks}개 이상 켜고 완주한다`, met: (s) => prankBest(s) >= THRESHOLD.pranks },
+  { id: "PRANK_ALL", name: "장난의 달인", desc: "오늘의 장난을 모두 켜고 완주한다", met: (s) => prankBest(s) >= PRANK_IDS.length },
 );
 
 /** 이 세이브의 기록이 채우는 업적 id */

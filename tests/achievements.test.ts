@@ -50,6 +50,8 @@ const CASES: Record<string, [SaveData, SaveData]> = {
   ALL_HARD_WIN: [feats({ hardWinners: chars }), feats({ hardWinners: chars.slice(1) })],
   ENDLESS_20: [{ ...base, endlessBest: 20 }, { ...base, endlessBest: 19 }],
   ENDLESS_25: [{ ...base, endlessBest: 25 }, { ...base, endlessBest: 24 }],
+  PRANK_3: [{ ...base, characters: { olly: { runs: 1, wins: 1, bestStage: 15, prankBest: 3 } } }, { ...base, characters: { olly: { runs: 1, wins: 1, bestStage: 15, prankBest: 2 } } }],
+  PRANK_ALL: [{ ...base, characters: { cue: { runs: 1, wins: 1, bestStage: 15, prankBest: 6 } } }, { ...base, characters: { cue: { runs: 1, wins: 1, bestStage: 15, prankBest: 5 } } }],
 };
 
 describe("업적", () => {

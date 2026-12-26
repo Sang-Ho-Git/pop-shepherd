@@ -57,7 +57,7 @@ export function candidates(g: Game): Record<"weaponUp" | "newWeapon" | "passiveU
   return {
     weaponUp: ups,
     newWeapon:
-      g.weapons.length < RULES.cards.weaponSlots
+      g.weapons.length < (g.weaponSlots ?? RULES.cards.weaponSlots)
         ? Object.values(WEAPONS)
             .filter((d) => d.implemented && !owned.has(d.id) && weaponAllowed(p.charId, d) && !g.lockedWeapons.includes(d.id))
             .map((d) => ({ kind: "newWeapon", id: d.id }) as Card)
@@ -141,6 +141,7 @@ export function applyCard(g: Game, c: Card): void {
       const def = WEAPONS[c.id];
       if (!def) throw new Error(`알 수 없는 무기: ${c.id}`);
       g.weapons.push(makeWeapon(def, 1));
+      recomputeStats(g); // 짝 효과
       break;
     }
     case "passiveUp":

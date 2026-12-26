@@ -162,6 +162,15 @@
   .panel.dex { width: min(100%, 1180px); }
   .dex-head { display: flex; flex-direction: column; gap: 10px; }
   .dex-count { margin: 0; }
+  .pranks { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .prank-list { gap: 8px; }
+  .prank { display: flex; flex-direction: column; gap: 2px; width: 172px; box-sizing: border-box; padding: 8px 8px; text-align: center; font-size: 12px; line-height: 1.35; word-break: keep-all; cursor: pointer; color: var(--cream); border: 2px solid var(--plank-edge); border-radius: 14px; background: linear-gradient(180deg, #34308c 0%, #1d1b5c 100%); }
+  .prank strong { font-family: var(--display); font-weight: 400; font-size: 16px; }
+  .prank strong::before, .pranks > button::before { content: ""; display: inline-block; width: 22px; height: 22px; margin: -4px 5px -5px -4px; background-size: 800% 1100%; background-repeat: no-repeat; }
+  .pranks > button::before { width: 26px; height: 26px; margin: -6px 7px -7px -6px; }
+  .prank .bonus { color: var(--gold); }
+  .prank.on { border-color: #ffe14d; background: linear-gradient(180deg, #8a4a9c 0%, #54246e 100%); box-shadow: 0 0 10px rgba(255,212,59,0.4); }
+  .prank:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
   /* 끝없는 밤 단추: 깊은 밤 바탕, 금테, 초승달 */
   .btn.night { background: linear-gradient(180deg, #2a1f5c 0%, #0f0f2c 100%); color: #ffe6a0; border-color: #ffd98a; box-shadow: inset 0 2px 0 rgba(255,230,160,0.35), 0 5px 0 var(--ink); }
   .btn.night::before { content: ""; display: inline-block; width: 0.85em; height: 0.85em; margin-right: 0.4em; vertical-align: -0.08em; border-radius: 50%; box-shadow: inset 0.26em -0.1em 0 0 #ffd43b; transform: rotate(-20deg); }
@@ -174,10 +183,11 @@
   .dex-card.locked { border-style: dashed; opacity: 0.75; }
   .dex-card.done { border-color: #ffe14d; }
   /* 솜씨 별 */
-  .stars { display: inline-flex; gap: 2px; letter-spacing: 0; }
-  .stars i { font-style: normal; color: rgba(255,255,255,0.22); }
-  .stars i.on { color: #ffe14d; }
-  .char .stars { font-size: 14px !important; justify-self: center; }
+  /* 글자 별 대신 금빛 별 모양 (글자는 자리만 지킨다) */
+  .stars { display: inline-flex; gap: 2px; letter-spacing: 0; filter: drop-shadow(0 0 0.8px var(--ink)) drop-shadow(0 1.5px 0 var(--ink)); }
+  .stars i { font-style: normal; color: transparent; background: #58559c; clip-path: polygon(50% 3%, 64% 33%, 97% 37%, 73% 60%, 79% 93%, 50% 77%, 21% 93%, 27% 60%, 3% 37%, 36% 33%); }
+  .stars i.on { background: linear-gradient(160deg, #fff6b0 12%, #ffd43b 48%, #f09a18 90%); }
+  .char .stars { font-size: 16px !important; line-height: 18px; justify-self: center; }
   .char.mastered, .dex-card.mastered { border-color: #ffd43b !important; box-shadow: 0 0 0 3px #a86a00, 0 0 14px rgba(255,212,59,0.55); }
   .char.mastered .portrait { box-shadow: 0 0 0 3px #ffd43b; }
   .star-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; font-size: 12px; color: var(--mute); word-break: keep-all; }

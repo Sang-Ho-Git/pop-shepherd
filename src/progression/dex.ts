@@ -3,7 +3,8 @@
  * 옛 세이브에는 dex가 없다. 남아 있는 기록(깬 스테이지, 해 본 캐릭터, 진화한 무기)으로 알 수 있는 것은 본 것으로 친다.
  */
 import { CAMPAIGN, CHARACTERS, ENEMIES, STAGES, WEAPONS } from "../data/index.ts";
-import { ACHIEVEMENTS, earned } from "./achievements.ts";
+import { ACHIEVEMENTS, earned, prankBest, THRESHOLD } from "./achievements.ts";
+import { PRANK_IDS } from "./pranks.ts";
 import { ENDLESS } from "./endless.ts";
 import { treeProgress } from "./save.ts";
 import type { SaveData } from "./save.ts";
@@ -115,6 +116,8 @@ export function achievementProgress(save: SaveData, id: string): [number, number
   if (id.startsWith("MISSION_")) return at(save.feats.missions, Number(id.slice(8) || num));
   if (id === "META_FULL") return at(Math.floor(100 * Math.max(0, ...chars.map((c) => treeProgress(save, c)))), 100);
   if (id.startsWith("ENDLESS_")) return at(save.endlessBest, Number(id.slice(8)));
+  if (id === "PRANK_3") return at(prankBest(save), THRESHOLD.pranks);
+  if (id === "PRANK_ALL") return at(prankBest(save), PRANK_IDS.length);
   if (id === "ALL_EVOLVE") return at(save.feats.evolved.length, Object.keys(WEAPONS).length);
   if (id === "ALL_WIN") return at(chars.filter((c) => (save.characters[c]?.wins ?? 0) > 0).length, chars.length);
   if (id === "ALL_HARD_WIN") return at(chars.filter((c) => save.feats.hardWinners.includes(c)).length, chars.length);

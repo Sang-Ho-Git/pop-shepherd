@@ -1249,6 +1249,8 @@ const ICON_ORDER = [
   "spark_wire", "seed_pot", "yoyo",
   "spark_boots", "spark_coil", "spark_core", "sprout_bark", "sprout_sun", "sprout_rain", "yoyo_glove", "yoyo_string",
   "yoyo_bead",
+  // 오늘의 장난: 단추의 광대 모자, 따끔따끔, 우유 없는 밤 (나머지 넷은 뜻이 같은 위의 그림을 쓴다: web/art.ts의 PRANK_ICON)
+  "prank", "prank_prickly", "prank_dry",
 ];
 function iconsSvg() {
   const w = 6.5;
@@ -1336,6 +1338,9 @@ function iconsSvg() {
     yoyo_glove: p("M-22 14C-40 2 -44 -14 -34 -18Q-28 -20 -20 -8V-30Q-19 -40 -11 -39T-3 -30Q-2 -42 7 -42T16 -30Q18 -36 25 -35T32 -25V6Q32 18 24 24H-16Z", "url(#ior)") + line("M-3 -28V-12M15 -28V-12", 4.5, INK) + p("M-22 20H28V40H-22Z", "#2fd3c6") + line("M-8 25V35M4 25V35M16 25V35", 4, "#127a78") + hi("M-12 -30V-16", 4.5, 0.8),
     yoyo_string: tube("M12 20C24 38 34 22 44 38", 5, "#fff3d6") + p("M-32 -40H24V-27H-32ZM-32 26H24V39H-32Z", "#2fd3c6") + p("M-24 -27H16V26H-24Z", "#fff3d6") + line("M-21 -17L13 -23M-21 -6L13 -12M-21 5L13 -1M-21 16L13 10M-14 23L13 19", 4, "#d49a52") + hi("M-25 -34H0", 4),
     yoyo_bead: c(-2, 4, 32, "url(#ior)") + `<ellipse cx="-2" cy="4" rx="32" ry="11" transform="rotate(-24 -2 4)" fill="#2fd3c6" stroke="${INK}" stroke-width="4.5"/>` + c(-2, 4, 32, "none") + hi(arc(-2, 4, 23, 200, 250), 7) + `<path d="${spark(30, -29, 16)}" fill="#fff" stroke="${INK}" stroke-width="7" stroke-linejoin="round" paint-order="stroke"/>`,
+    prank: p("M-34 20C-38 -8 -44 -14 -46 0C-50 -26 -22 -40 -8 -8L-6 20ZM34 20C38 -8 44 -14 46 0C50 -26 22 -40 8 -8L6 20Z", "url(#ird)") + p("M-18 20C-16 -8 -8 -28 0 -36C8 -28 16 -8 18 20Z", "url(#igr)") + p("M-36 16Q0 6 36 16V32Q0 22 -36 32Z", "url(#igd)") + [[-43, 2], [0, -38], [43, 2]].map(([x, y]) => c(x, y, 7, "#ffe27a", `stroke="${INK}" stroke-width="4.5"`)).join("") + hi("M-7 -14Q-10 -4 -10 6", 4.5),
+    prank_prickly: p(Array.from({ length: 20 }, (_, k) => `${k ? "L" : "M"}${polar(0, 0, k % 2 ? 28 : 45, k * 18 - 90).map(n1)}`).join("") + "Z", "#efe8ff") + c(0, 0, 26, "url(#ird)") + line("M-16 -10L-5 -4M16 -10L5 -4", 5, INK) + c(-9, 1, 3.8, INK, "") + c(9, 1, 3.8, INK, "") + line("M-8 14Q0 8 8 14", 5, INK) + hi(arc(0, 0, 19, 200, 245), 4.5),
+    prank_dry: p("M-10 -40H10V-26C22 -20 24 -12 24 -2V32Q24 39 17 39H-17Q-24 39 -24 32V-2C-24 -12 -22 -20 -10 -26Z", "url(#iwh)") + p("M-13 -44H13V-33H-13Z", "#7ee8ff") + p("M-20 6Q-8 0 0 6T20 6V20H-20Z", "#ffb0d8", "") + hi("M-15 -6V-1", 5) + line("M-34 -30L34 34", 9 + w * 1.9, INK) + line("M-34 -30L34 34", 9, "#ff4a68"),
     aim: c(0, 0, 34, "#fff") + c(0, 0, 23, "#ff5470", "") + c(0, 0, 12, "#fff", "") + c(0, 0, 5.5, "#ff5470", "") + tube("M0 -44V-30M0 44V30M-44 0H-30M44 0H30", 5, "#ffd43b"),
   };
   // 뜻이 같은 항목은 무기·패시브 그림을 청록 바탕에 다시 얹는다
@@ -1389,7 +1394,7 @@ const ASSETS = [
   ["blade", bladeSvg(), 128, 128, 0.88],
   ["cotton", cottonSvg(), 96, 96, 0.9],
   ["drop", dropSvg(), 108, 72, 0.9],
-  ["icons", iconsSvg(), 768, 1056, 0.86],
+  ["icons", iconsSvg(), 768, 1056, 0.82],
   // 게임에 넣지 않는 상점용 그림
   ["keyart", keyartSvg(), 1920, 1080, 0.92, "assets/store"],
 ];
