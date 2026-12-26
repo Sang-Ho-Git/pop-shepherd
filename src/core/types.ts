@@ -169,6 +169,55 @@ export interface Enemy {
   /** 얼어 있을 때 팝 충격파에 맞으면 적용되는 값: 날리는 힘 배율, 비행 배율, 같은 색을 찾아가는 회전 속도 */
   ice?: { boost: number; flight: number; homing?: number };
   dead: boolean;
+  /** 번개 줄로 이어진 상태: 같은 id끼리 한 줄. 이 중 하나가 팝에 들면 나머지도 따라 터진다 (combat/pops.ts) */
+  link?: WireLink;
+}
+
+export interface WireLink {
+  id: number;
+  /** 남은 시간 (s) */
+  t: number;
+  /** 줄을 이은 차례 (화면에서 선을 긋는 순서) */
+  ord: number;
+  /** 이을 때의 색 (칠해져 색이 바뀌면 줄에서 빠진다) */
+  color: Color;
+  weapon: WeaponInstance;
+  /** 따라 터진 자리의 충격파 반경과 힘 */
+  shock: number;
+  knock: number;
+}
+
+/** 새순 화분의 꽃밭 */
+export interface Flower {
+  x: number;
+  y: number;
+  radius: number;
+  /** 다 크기까지 남은 시간 (s)과 처음 값 (화면용) */
+  grow: number;
+  growTotal: number;
+  /** 핀 뒤 남은 시간 (s) */
+  t: number;
+  weapon: WeaponInstance;
+  /** 방울마다 마지막으로 붙잡은 시각 */
+  caught: Map<number, number>;
+  /** 다음에 붙잡을 때까지 남은 시간 (s) */
+  cd: number;
+}
+
+/** 요요 알 하나 */
+export interface YoyoHead {
+  x: number;
+  y: number;
+  phase: "out" | "hang" | "back";
+  /** 끝에서 도는 남은 시간 (s) */
+  t: number;
+  /** 던질 때 벌어진 각 (라디안): 조준에서 이만큼 비켜 간다 */
+  spread: number;
+  /** 던지는 목표 (플레이어 기준 상대 자리) */
+  tx: number;
+  ty: number;
+  /** 적마다 마지막으로 친 시각 */
+  hit: Map<number, number>;
 }
 
 /** 캐릭터 능력치 (기획서 v2 3. 능력치 체계) */
@@ -266,6 +315,8 @@ export interface Player {
   contactCut?: number;
   /** 마지막으로 겨눈 방향(단위 벡터)과 그 시각 (부채 바람이 쓴다) */
   aim?: { x: number; y: number; t: number };
+  /** 마지막으로 겨눈 자리 (경기장 좌표). 요요가 따라간다 */
+  aimAt?: { x: number; y: number };
   dead: boolean;
 }
 
@@ -353,7 +404,7 @@ export interface StageDef {
   /** 정해진 시각에 나오는 엘리트 (시각 순) */
   elites?: { at: number; kind: string }[];
   /** 보스 (처치형 스테이지) */
-  boss?: { at: number; kind: string };
+  boss?: { at: number; kind: string; /** 끝없는 밤: 다른 보스에게서 빌려 와 섞는 공격 */ extra?: string[] };
   /** 정해진 시각의 짧은 사건: 화면 밖 사방에서 같은 종류의 방울이 pairs쌍 몰려온다 (시각 순) */
   events?: { at: number; enemy: string; pairs: number; name: string; sub: string }[];
   /** 스테이지 시작 알림에 덧붙이는 글 (새 방울 소개) */
@@ -416,6 +467,8 @@ export interface WeaponInstance {
   herdClusters?: { color: MatchColor; x: number; y: number; ids: Set<number>; n: number; r: number }[];
   /** 이동 울타리: 마지막으로 발사 횟수를 센 시각 */
   hurdleAt?: number;
+  /** 요요: 지금 나가 있는 알들 */
+  yoyos?: YoyoHead[];
 }
 
 /** 반사벽 한 장 (선분) */
@@ -515,6 +568,8 @@ export type GameEvent =
   | { type: "chest-open"; kind: "elite" | "boss"; evolved: string[]; picked: string[] }
   | { type: "gold-pickup"; amount: number }
   | { type: "ball-throw"; color: MatchColor }
+  /** 번개 줄을 타고 따라 터짐 (pts: 터진 자리들) */
+  | { type: "zap"; color: MatchColor; pts: { x: number; y: number }[] }
   | { type: "ball-miss"; x: number; y: number }
   | { type: "ball-cushion"; x: number; y: number; n: number }
   | { type: "ball-swap" }
@@ -712,4 +767,8 @@ export interface Game {
   noMilk?: boolean;
   shockMul?: number;
   weaponSlots?: number;
+  /** 새순 화분의 꽃밭 */
+  flowers: Flower[];
+  /** 번개 줄 번호 (다음에 쓸 값) */
+  nextWire: number;
 }

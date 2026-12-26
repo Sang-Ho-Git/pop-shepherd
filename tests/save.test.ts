@@ -26,7 +26,7 @@ describe("5.5 세이브", () => {
     s = recordRun(s, { character: "cue", reached: 2, won: false, coins: 15 });
     expect(s.coins).toBe(175);
     expect([s.runs, s.wins, s.bestStage]).toEqual([3, 1, 10]);
-    expect(s.characters.olly).toEqual({ runs: 2, wins: 1, bestStage: 10 });
+    expect(s.characters.olly).toMatchObject({ runs: 2, wins: 1, bestStage: 10 });
     expect(s.characters.cue?.bestStage).toBe(2);
   });
 
@@ -80,7 +80,7 @@ describe("5.5 세이브", () => {
     expect(treeProgress(s, "olly")).toBe(1);
     expect(treeProgress(s, "shepherd")).toBe(0);
     expect(s.coins).toBe(0);
-    expect(allTreesProgress(s)).toBeCloseTo(1 / 7);
+    expect(allTreesProgress(s)).toBeCloseTo(1 / 10);
     expect(s.meta.olly).toEqual(profileForCoins(totalTreeCost("olly"), "olly"));
   });
 

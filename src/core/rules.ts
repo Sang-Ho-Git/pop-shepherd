@@ -138,7 +138,7 @@ export const RULES = {
     /** 보호막은 이 시간이 지나면 저절로 풀린다 (그로기 없이). 못 깨도 판이 멈추지 않게 */
     shieldTimeout: 25,
     /** 공격 피해 배율 (기준: 적 params.hit × 스테이지 contactMul) */
-    attackMul: { slam: 1, dash: 1, fan: 0.45, splash: 0.9, tongue: 0.8 } as Record<string, number>,
+    attackMul: { slam: 1, dash: 1, fan: 0.45, splash: 0.9, tongue: 0.8, rain: 0.5, ring: 0.4 } as Record<string, number>,
     /** 탄: 반지름, 속도(px/s), 수명(s) */
     shotRadius: 11,
     shotSpeed: 360,
@@ -307,7 +307,8 @@ export const RULES = {
     },
   },
   dare: { tough: { hpMul: 1.3 }, spicy: { contactMul: 1.3 }, spicyGold: 80, fromStage: 3 },
-  hard: { enemyHpMul: 1.7, contactMul: 1.7, earlyContactMul: 1.3, earlyStages: 5, coinMul: 2 },
+  /** 하드 모드 배율. 앞 earlyStages개 스테이지는 early 값을 쓰고 속도 배율은 걸지 않는다 */
+  hard: { enemyHpMul: 2, earlyEnemyHpMul: 1.7, contactMul: 2, earlyContactMul: 1.3, speedMul: 1.1, earlyStages: 5, coinMul: 2 },
 
   /**
    * 판 안의 작은 사건 (src/combat/incidents.ts): fromStage~toStage의 보스가 아니고 소식이 없는 스테이지에서 chance로 하나.

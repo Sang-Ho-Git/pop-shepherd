@@ -1,5 +1,5 @@
 /**
- * 시뮬 불변식 퍼즈: 일곱 캐릭터 × 일반·하드 × 영구 강화 없음·있음으로 캠페인을 돌리며 매 틱 불변식을 검사한다.
+ * 시뮬 불변식 퍼즈: 열 캐릭터 × 일반·하드 × 영구 강화 없음·있음으로 캠페인을 돌리며 매 틱 불변식을 검사한다.
  *   node tools/fuzz.ts [--seeds 30] [--from 1] [--chars olly,cue] [--jobs 4] [--mode bot,chaos,god] [--all-modes] [--json 파일]
  * 강제 조합 (봇이 안 고르는 갈래·보상까지): node tools/fuzz.ts --force weapons|items [--seeds 1] [--jobs 4] [--json 파일]
  *   weapons = 무기 × 갈래 × (Lv7·진화)를 그 무기를 쓰는 캐릭터로 초·중·후반·보스 스테이지에서 (죽은 무기도 보고)
@@ -143,6 +143,9 @@ export function checkState(g: Game, bad: (rule: string, detail: string) => void,
     }
   }
   for (const f of g.effects) num("effect.t", f.t);
+  for (const f of g.flowers) for (const v of [f.x, f.y, f.t, f.grow, f.radius]) num("flower", v);
+  for (const w of g.weapons) for (const y of w.yoyos ?? []) for (const v of [y.x, y.y, y.t, y.tx, y.ty]) num("yoyo", v);
+  for (const e of g.enemies) if (e.link) num("link.t", e.link.t);
   for (const b of g.balls) for (const v of [b.x, b.y, b.vx, b.vy, b.travel]) num("ball", v);
   for (const s of g.shots) for (const v of [s.x, s.y, s.vx, s.vy, s.t]) num("shot", v);
   for (const h of g.hazards) for (const v of [h.x, h.y, h.t, h.dmg]) num("hazard", v);
@@ -153,7 +156,7 @@ export function checkState(g: Game, bad: (rule: string, detail: string) => void,
     num("weapon.hits", w.hits);
   }
 
-  const sizes: Record<string, number> = { effects: g.effects.length, totems: g.totems.length, walls: g.walls.length, balls: g.balls.length, shots: g.shots.length, hazards: g.hazards.length, golds: g.golds.length, milks: g.milks.length, bombs: g.bombs.length, chests: g.chests.length, held: g.held.length, lastHit: Math.max(0, ...g.weapons.map((w) => w.lastHit?.size ?? 0)) };
+  const sizes: Record<string, number> = { effects: g.effects.length, flowers: g.flowers.length, yoyos: Math.max(0, ...g.weapons.map((w) => w.yoyos?.length ?? 0)), totems: g.totems.length, walls: g.walls.length, balls: g.balls.length, shots: g.shots.length, hazards: g.hazards.length, golds: g.golds.length, milks: g.milks.length, bombs: g.bombs.length, chests: g.chests.length, held: g.held.length, lastHit: Math.max(0, ...g.weapons.map((w) => w.lastHit?.size ?? 0)) };
   for (const [k, v] of Object.entries(sizes)) peak(peaks, k, v);
   peak(peaks, "적", alive);
   if (g.stage) peak(peaks, "적 상한 초과", alive - g.stage.maxAlive);

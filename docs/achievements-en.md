@@ -12,6 +12,9 @@ API names match `docs/achievements.md`. Generated from `src/i18n/en.ts`; hidden 
 | UNLOCK_FROST | Chilly joins | Unlock Chilly |
 | UNLOCK_BOOMER | Boomy joins | Unlock Boomy |
 | UNLOCK_BREEZE | Breezy joins | Unlock Breezy |
+| UNLOCK_SPARK | Zappy joins | Unlock Zappy |
+| UNLOCK_SPROUT | Sprouty joins | Unlock Sprouty |
+| UNLOCK_YOYO | Twirly joins | Unlock Twirly |
 | CHAIN_6 | Pop Pop Chain | Make a ×6 chain |
 | CHAIN_12 | Chain Artisan | Make a ×12 chain |
 | LEVEL_40 | Level Rich | Reach level 40 in one run |
@@ -21,10 +24,12 @@ API names match `docs/achievements.md`. Generated from `src/i18n/en.ts`; hidden 
 | MISSION_3 | Goal Getter | Complete 3 goals in one run |
 | POP_50000 | 50,000 Pops | Pop 50,000 bubbles in total |
 | ELITE_100 | Elite Solver | Defeat 100 elites in total |
-| ALL_EVOLVE | Evolution Album | Evolve all 14 weapons |
+| ALL_EVOLVE | Evolution Album | Evolve all 17 weapons |
 | META_FULL | Fully Grown | Max one character's upgrades |
-| ALL_WIN | Seven Friends | Win with all seven characters |
-| ALL_HARD_WIN | Seven Spicy Friends | Win Hard with all seven characters |
+| ALL_WIN | Ten Friends | Win with all ten characters |
+| ALL_HARD_WIN | Ten Spicy Friends | Win Hard with all ten characters |
+| STAR_FIVE | Five-Star Friend | Earn all five mastery stars with one character |
+| STAR_ALL | Three Stars for Everyone | Earn at least three mastery stars with every character |
 | ENDLESS_20 | Sleepless Night | Pass stage 20 in Endless Night |
 | ENDLESS_25 | Until Dawn | Pass stage 25 in Endless Night |
 | PRANK_3 | Little Rascal | Win with 3 or more mischief rules |
