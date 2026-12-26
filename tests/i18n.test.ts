@@ -19,6 +19,9 @@ describe("영어 번역", () => {
     expect(translate("넓은 모으기 0/2")).toBe("Wide gather 0/2");
     expect(translate("소식: 골드 바람 (골드가 1.5배로 떨어진다)")).toBe("News: Gold breeze (Gold drops ×1.5)");
     expect(translate("2분 버텨라")).toBe("Survive 2 min");
+    // 장난 접힌 줄과 결과 줄 (처음에 "Mischief ×· 2"로 나왔다)
+    expect(translate("오늘의 장난 · 2개 · 코인 ×1.5")).toBe("Tonight's mischief · 2 on · coins ×1.5");
+    expect(translate("장난 2개 · 코인 ×1.5")).toBe("Mischief 2 · coins ×1.5");
     // 좁은 화면 HUD의 진화 무기 표시
     expect(translate("충격파 ★")).toBe("Shockwave ★");
     // 새 항목이 여섯을 넘는 줄 (흐름 점검에서 끝부분이 한국어로 남았다)

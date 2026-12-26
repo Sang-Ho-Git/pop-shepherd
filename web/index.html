@@ -162,6 +162,13 @@
   .panel.dex { width: min(100%, 1180px); }
   .dex-head { display: flex; flex-direction: column; gap: 10px; }
   .dex-count { margin: 0; }
+  .pranks { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .prank-list { gap: 8px; }
+  .prank { display: flex; flex-direction: column; gap: 2px; width: 172px; box-sizing: border-box; padding: 8px 8px; text-align: center; font-size: 12px; line-height: 1.35; word-break: keep-all; cursor: pointer; color: var(--cream); border: 2px solid var(--plank-edge); border-radius: 14px; background: rgba(11,13,42,0.45); }
+  .prank strong { font-family: var(--display); font-weight: 400; font-size: 16px; }
+  .prank .bonus { color: var(--gold); }
+  .prank.on { border-color: #ffe14d; background: rgba(120,90,20,0.55); }
+  .prank:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
   .btn.has-news { border-color: #ffe14d; color: #ffe14d; }
   .dex-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
   @media (max-width: 560px) { .dex-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

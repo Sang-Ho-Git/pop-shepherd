@@ -106,6 +106,7 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
         ? [
             ui.el("span", "", `${r?.runs ?? 0}판 · 최고 ${r?.bestStage ?? 0}스테이지`),
             ...(r?.endlessBest ? [ui.el("span", "", `끝없는 밤 ${r.endlessBest}스테이지`)] : []),
+            ...(r?.prankBest ? [ui.el("span", "", `장난 ${r.prankBest}개 켜고 완주`)] : []),
             ui.el("span", "", `${mark((r?.wins ?? 0) > 0, `완주 ${r?.wins ?? 0}`)}  ${mark(save.feats.hardWinners.includes(id), "하드 완주")}`),
           ]
         : [ui.el("span", "", ui.lockText(id))]),

@@ -10,6 +10,8 @@
  *       god = chaos에 체력을 계속 채워 뒤 스테이지까지 간다.
  * 위반이 나오면 캐릭터·모드·시드·스테이지·틱을 찍는다 (같은 인자로 다시 돌리면 그대로 재현된다).
  */
+import { PRANK_IDS } from "../src/progression/pranks.ts";
+import type { PrankId } from "../src/progression/pranks.ts";
 import { fork } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -45,6 +47,8 @@ export interface FuzzOptions {
   force?: Force;
   /** 끝없는 밤으로 돌린다 */
   endless?: boolean;
+  /** 오늘의 장난 (--pranks: 모두 켠다) */
+  pranks?: PrankId[];
 }
 
 export interface Force {
@@ -275,7 +279,7 @@ export function fuzzCampaign(o: FuzzOptions): FuzzResult {
     };
     try {
       if (f) carry = forcedCarry(o.character, f);
-      g = startStage(o.seed * 100 + i, o.character, id, carry, meta, manual, true, { hard: o.hard, dare: f?.dare ? RULES.dare[f.dare] : undefined, news: f?.news ? false : undefined, endless: o.endless ? { seed: o.seed } : undefined });
+      g = startStage(o.seed * 100 + i, o.character, id, carry, meta, manual, true, { hard: o.hard, dare: f?.dare ? RULES.dare[f.dare] : undefined, news: f?.news ? false : undefined, endless: o.endless ? { seed: o.seed } : undefined, pranks: o.pranks });
       checkFresh(g, bad);
       if (f?.news) {
         g.news = f.news;
@@ -413,6 +417,8 @@ interface Job {
   strong: boolean;
   force?: Force;
   endless?: boolean;
+  /** 오늘의 장난 (--pranks: 모두 켠다) */
+  pranks?: PrankId[];
   stages?: number;
 }
 
@@ -459,7 +465,7 @@ function forceJobs(kind: string, seeds: number, from: number, chars: string[]): 
 }
 
 function runJob(j: Job): FuzzResult & { job: Job; deterministic: boolean | null } {
-  const opts = { character: j.character, seed: j.seed, mode: j.mode, hard: j.hard, meta: j.strong ? strongMeta(j.character) : null, force: j.force, endless: j.endless, stages: j.stages };
+  const opts = { character: j.character, seed: j.seed, mode: j.mode, hard: j.hard, meta: j.strong ? strongMeta(j.character) : null, force: j.force, endless: j.endless, stages: j.stages, pranks: j.pranks };
   const a = fuzzCampaign(opts);
   // 다섯 시드에 하나는 두 번 돌려 결과가 같은지 본다
   const deterministic = j.seed % 5 === 1 ? fuzzCampaign(opts).fingerprint === a.fingerprint : null;
@@ -488,7 +494,7 @@ async function main(): Promise<void> {
         for (const strong of [false, true]) {
           const one = modes[(s + c + (hard ? 1 : 0) + (strong ? 2 : 0)) % modes.length]!;
           if (endless && hard) continue;
-          for (const mode of all ? modes : [one]) jobs.push({ character, seed: s, mode, hard, strong, ...(endless ? { endless, stages: Number(arg("stages", "30")) } : {}) });
+          for (const mode of all ? modes : [one]) jobs.push({ character, seed: s, mode, hard, strong, ...(process.argv.includes("--pranks") ? { pranks: [...PRANK_IDS] } : {}), ...(endless ? { endless, stages: Number(arg("stages", "30")) } : {}) });
         }
   const workers = Number(arg("jobs", "4"));
   const results: ReturnType<typeof runJob>[] = [];

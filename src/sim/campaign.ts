@@ -1,3 +1,5 @@
+import { prankCoinMul, prankGame, prankStage } from "../progression/pranks.ts";
+import type { PrankId } from "../progression/pranks.ts";
 import { createGame, step } from "../core/game.ts";
 import { Rng } from "../core/rng.ts";
 import { RULES } from "../core/rules.ts";
@@ -111,6 +113,8 @@ export interface CampaignOptions {
   lockedWeapons?: string[];
   /** 하드 모드 */
   hard?: boolean;
+  /** 오늘의 장난 */
+  pranks?: PrankId[];
   /** 영구 강화 (기본: 없음) */
   meta?: MetaProfile;
   /** 정비 상점을 쓰는지 (기본 true) */
@@ -142,14 +146,16 @@ export function startStage(
   /** 색 공 규칙 (실험) */
   ballMode = false,
   /** 잠긴 무기(해금 전), 하드 모드 */
-  extra: { lockedWeapons?: string[]; hard?: boolean; /** false면 방울 나라 소식을 끈다 */ news?: boolean; /** 도전 카드 배율 */ dare?: { hpMul?: number; contactMul?: number }; endless?: { seed: number } } = {},
+  extra: { lockedWeapons?: string[]; hard?: boolean; /** false면 방울 나라 소식을 끈다 */ news?: boolean; /** 도전 카드 배율 */ dare?: { hpMul?: number; contactMul?: number }; endless?: { seed: number }; /** 오늘의 장난 */ pranks?: PrankId[] } = {},
 ): Game {
   const startLv = meta?.specials.startWeaponLevel ?? 1;
   const n = Number(/\d+$/.exec(stageId)?.[0] ?? 0);
   const index = extra.endless ? n - 1 : CAMPAIGN.indexOf(stageId);
   const def = extra.endless ? endlessStage(n, extra.endless.seed) : stage(stageId);
   const base = extra.hard && !extra.endless ? hardStage(def, index) : def;
-  const st0 = extra.dare ? { ...base, enemyHpMul: base.enemyHpMul * (extra.dare.hpMul ?? 1), contactMul: (base.contactMul ?? 1) * (extra.dare.contactMul ?? 1) } : base;
+  const dared = extra.dare ? { ...base, enemyHpMul: base.enemyHpMul * (extra.dare.hpMul ?? 1), contactMul: (base.contactMul ?? 1) * (extra.dare.contactMul ?? 1) } : base;
+  const pranks = extra.endless ? [] : (extra.pranks ?? []);
+  const st0 = prankStage(dared, pranks);
   const g = createGame({
     seed,
     character: meta?.character ?? character(characterId),
@@ -161,6 +167,7 @@ export function startStage(
     manualChoices: manual,
     ballMode,
   });
+  prankGame(g, pranks);
   if (carry) {
     g.player.level = carry.level;
     g.player.passives = { ...carry.passives };
@@ -219,7 +226,7 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
   const meta = opts.meta ? applyMeta(character(characterId), opts.meta) : null;
   const list = opts.endless ? Array.from({ length: opts.maxStage ?? 60 }, (_, i) => `stage${String(i + 1).padStart(2, "0")}`) : stages;
   for (const [i, id] of list.entries()) {
-    const g = startStage(seed * 100 + i, characterId, id, carry, meta, false, opts.ballMode ?? false, { lockedWeapons: opts.lockedWeapons, hard: opts.hard, endless: opts.endless ? { seed } : undefined });
+    const g = startStage(seed * 100 + i, characterId, id, carry, meta, false, opts.ballMode ?? false, { lockedWeapons: opts.lockedWeapons, hard: opts.hard, endless: opts.endless ? { seed } : undefined, pranks: opts.pranks });
     const goldStart = g.player.gold;
     const revivesStart = g.player.revives;
     const hpStart = g.player.hp / g.player.maxHp;
@@ -296,7 +303,8 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
   // 런이 끝날 때(완주·실패 모두) 남은 골드: 마지막으로 돌린 스테이지가 끝난 순간의 골드
   const goldLeft = out[out.length - 1]?.gold ?? 0;
   const normal = runCoins(reached, poppedEnemies, goldLeft, list.length);
-  const c = opts.endless ? { total: endlessCoins(reached, poppedEnemies, goldLeft).total, fromGold: 0 } : normal;
+  const c0 = opts.endless ? { total: endlessCoins(reached, poppedEnemies, goldLeft).total, fromGold: 0 } : normal;
+  const c = { ...c0, total: Math.round(c0.total * prankCoinMul(opts.endless ? [] : (opts.pranks ?? []))) };
   return {
     seed,
     character: characterId,

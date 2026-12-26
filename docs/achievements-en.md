@@ -27,3 +27,5 @@ API names match `docs/achievements.md`. Generated from `src/i18n/en.ts`; hidden 
 | ALL_HARD_WIN | Seven Spicy Friends | Win Hard with all seven characters |
 | ENDLESS_20 | Sleepless Night | Pass stage 20 in Endless Night |
 | ENDLESS_25 | Until Dawn | Pass stage 25 in Endless Night |
+| PRANK_3 | Little Rascal | Win with 3 or more mischief rules |
+| PRANK_ALL | Master of Mischief | Win with every mischief rule on |

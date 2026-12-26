@@ -44,7 +44,7 @@ Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three
 - Spend coins on upgrades; meet goals to unlock heroes and weapons.
 - Even a short first run buys one upgrade, and "Play again" starts the next one at once.
 - A collection screen tracks heroes, weapons, bubbles and awards.
-- Steam achievements. Hard mode after a win: tougher bubbles, double coins.
+- Steam achievements. After a win: Hard mode (tougher bubbles, double coins) and mischief rules for extra coins.
 
 **On PC**
 - Keyboard and mouse or gamepad, rebindable keys, colorblind colors, UI size, fullscreen, reduced effects. English and Korean.
